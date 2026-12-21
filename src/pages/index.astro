@@ -240,20 +240,18 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 </div>
 </section>
 
-<div id="tryit" style="margin-top: 104px; border-top: 1.5px solid #5A564F">
-<Piece name="H-Stack" minHeight="900px" fallback="The tolerance stack-up toy needs JavaScript." />
-</div>
-
-<section id="play" aria-label="Gambit, playable" style="margin-top: 0; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F">
-<div style="display: flex; align-items: center; gap: 18px; padding: 40px 40px 0">
+<section id="tryit" aria-label="Things to try" class="try">
+<div style="display: flex; align-items: center; gap: 18px; margin-bottom: 32px">
 <span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #F0894A; font-size: 18px; color: #F0894A">G</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Gambit</h2>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Try it</h2>
 <span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<a href="/work/gambit/" class="mono" style="font-size: 12px">Read the project page →</a>
+<span class="mono secmeta" style="font-size: 12px; color: #A49F96">Four things you can operate</span>
 </div>
-<Piece name="F-Play" minHeight="900px" fallback="The playable Gambit board needs JavaScript." />
-<div style="border-top: 1px solid #5A564F">
-<Piece name="F-CAD" minHeight="700px" fallback="The Gambit model viewer needs JavaScript." />
+<div class="try-grid">
+<a href="/play/" class="try-card hot"><span class="mono k">01 · Game</span><span class="cond t">Play Gambit</span><span class="d">A full game of chess against the board. You are white, and you can watch the gantry move its pieces.</span><span class="mono go">Play a game →</span></a>
+<a href="/play/#cad" class="try-card"><span class="mono k">02 · Model</span><span class="cond t">Take it apart</span><span class="d">Spin a model of Gambit, pull its four layers apart and hide parts to see what is underneath.</span><span class="mono go">Open the model →</span></a>
+<a href="/lab/" class="try-card"><span class="mono k">03 · Tolerances</span><span class="cond t">Will it fit?</span><span class="d">Loosen and tighten the tolerances on a small assembly and watch how many builds get rejected.</span><span class="mono go">Run the stack-up →</span></a>
+<a href="/work/gambit/#case" class="try-card"><span class="mono k">04 · Case file</span><span class="cond t">Find the root cause</span><span class="d">A gantry that would not run straight, from my build log. You get six hours on the bench.</span><span class="mono go">Open the case →</span></a>
 </div>
 </section>
 
@@ -314,22 +312,7 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 
 <section id="toolbox" aria-label="Toolbox" style="border-top: 1.5px solid #5A564F; margin-top: 104px">
 <Piece name="H-Tools" minHeight="520px" fallback="The live bolt circle needs JavaScript. The full toolbox is at /tools/." />
-<div class="ht tb">
-<div class="tb-bar">
-<input class="find" id="tb-find" type="search" aria-label="Find a tool" placeholder="Find a tool: torque, Cpk, kerf…" autocomplete="off" />
-<div class="chips" role="group" aria-label="Group">
-<button type="button" class="on" aria-pressed="true" data-cat="All">All {tools.length}</button>
-{toolCats.map((c) => <button type="button" aria-pressed="false" data-cat={c}>{c} {tools.filter((t) => t.cat === c).length}</button>)}
-</div>
-</div>
-<span class="mono" role="status" id="tb-count" style="font-size: 12px; color: #A49F96">Showing {tools.length} of {tools.length}</span>
-<div class="grid short" id="tb-grid">
-{tools.map((t) => <a class="card" href={`/tools/#${t.id}`} data-cat={t.cat}><span class="code"><span>{t.cat}</span><span>Open →</span></span><span class="nm">{t.name}</span><span class="blurb">{t.blurb}</span></a>)}
-</div>
-<div><button type="button" id="tb-more" class="tb-more">Show all {tools.length} tools</button></div>
-<p id="tb-none" hidden style="margin: 0; color: #A49F96">No tool by that name. Tell me which one is missing and I will probably build it.</p>
-<p style="margin: 0; font-size: 16px; color: #A49F96">Every tool is tested against published values or a hand calculation, and says what it does not cover. <a href="/tools/#checks">See the checks →</a></p>
-</div>
+<div class="ht tb"><p style="margin: 0; font-size: 16px; color: #A49F96">{tools.length} tools in seven groups: {toolCats.map((c) => `${c} ${tools.filter((t) => t.cat === c).length}`).join(", ")}. Every one is tested against published values or a hand calculation. <a href="/tools/">Open the toolbox →</a> <a href="/tools/#checks" style="margin-left: 12px">See the checks →</a></p></div>
 </section>
 
 <section id="experience" style="margin-top: 0; padding: 72px 40px 80px; background: #1B1A18; border-top: 1px solid #5A564F; border-bottom: 1px solid #5A564F; color: #EDEBE4">
@@ -375,30 +358,7 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 </Base>
 
 <script>
-  import '../dc/F-Play.js';
-  import '../dc/F-CAD.js';
-  import '../dc/H-Stack.js';
   import '../dc/H-Tools.js';
-  {
-    const find = document.getElementById('tb-find') as HTMLInputElement;
-    const cards = [...document.querySelectorAll<HTMLElement>('.tb .card')];
-    const chips = [...document.querySelectorAll<HTMLButtonElement>('.tb .chips button')];
-    let cat = 'All';
-    const apply = () => {
-      const q = find.value.trim().toLowerCase();
-      let n = 0;
-      cards.forEach((c) => { const ok = (cat === 'All' || c.dataset.cat === cat) && (!q || c.textContent!.toLowerCase().includes(q)); c.hidden = !ok; if (ok) n++; });
-      document.getElementById('tb-count')!.textContent = 'Showing ' + n + ' of ' + cards.length;
-      document.getElementById('tb-none')!.hidden = n > 0;
-    };
-    const grid = document.getElementById('tb-grid')!, more = document.getElementById('tb-more')!;
-    const open = () => { grid.classList.remove('short'); more.hidden = true; };
-    more.addEventListener('click', open);
-    find.addEventListener('input', open);
-    chips.forEach((b) => b.addEventListener('click', open));
-    find.addEventListener('input', apply);
-    chips.forEach((b) => b.addEventListener('click', () => { cat = b.dataset.cat!; chips.forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); }); apply(); }));
-  }
 
   const asm = document.getElementById('asm');
   let pinned = 0;

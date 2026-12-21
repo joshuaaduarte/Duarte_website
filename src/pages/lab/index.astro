@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import Piece from '../../components/Piece.astro';
+---
+<Base title="Will it fit? Tolerance stack-up · Joshua Duarte" description="A tolerance stack-up you can operate: loosen and tighten the tolerances on a small assembly and see how many builds get rejected." sheet="Lab · Tolerance stack-up">
+<Piece name="H-Stack" minHeight="900px" fallback="The tolerance stack-up toy needs JavaScript." />
+<nav aria-label="More" class="pg-next">
+  <a href="/tools/#stack"><span class="mono">Use the real one →</span><span class="cond">Tolerance stack calculator</span></a>
+  <a href="/work/gambit/#case"><span class="mono">Try →</span><span class="cond">Find the root cause</span></a>
+  <a href="/play/"><span class="mono">Try →</span><span class="cond">Play Gambit</span></a>
+</nav>
+</Base>
+<script>
+  import '../../dc/H-Stack.js';
+</script>
