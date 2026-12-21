@@ -119,11 +119,13 @@
   C.proof = function (cls, d) {
     return { '4.8': 310, '8.8': d <= 16 ? 580 : 600, '10.9': 830, '12.9': 970, 'A2-70': 450, 'A4-80': 600 }[cls];
   };
+  /* Short-form torque equation. F in N, d in mm, result in N·m. */
+  C.torqueKFd = function (k, force, d) { return k * force * d / 1000; };
   /* Torque from the short-form equation T = K F d. Returns preload in N and torque in N·m. */
   C.boltTorque = function (d, pitch, cls, pctProof, k) {
     var area = C.stressArea(d, pitch), sp = C.proof(cls, d);
     var preload = pctProof / 100 * sp * area;
-    return { area: area, proof: sp, preload: preload, torque: k * preload * d / 1000 };
+    return { area: area, proof: sp, preload: preload, torque: C.torqueKFd(k, preload, d) };
   };
   /* Tap drill for a given thread engagement. D - P is about 77 %. */
   C.tapDrill = function (d, pitch, pct) { return d - pct * pitch / 76.98; };
@@ -379,6 +381,136 @@
   C.awgDiameter = function (awg) { return 0.127 * Math.pow(92, (36 - awg) / 39); };
   /* Resistance in ohms of a copper wire at 20 °C. Area in mm², length in m. */
   C.copperResistance = function (areaMm2, lengthM) { return 0.017241 * lengthM / areaMm2; };
+
+
+  /* ---------- Wood ---------- */
+  /* Equilibrium moisture content of wood in % from relative humidity (%) and temperature (°C).
+     Hailwood-Horrobin fit used in the USDA Wood Handbook. */
+  C.emc = function (rh, tempC) {
+    var T = tempC * 1.8 + 32, h = rh / 100;
+    var W = 330 + 0.452 * T + 0.00415 * T * T;
+    var K = 0.791 + 0.000463 * T - 0.000000844 * T * T;
+    var K1 = 6.34 + 0.000775 * T - 0.0000935 * T * T;
+    var K2 = 1.09 + 0.0284 * T - 0.0000904 * T * T;
+    var kh = K * h;
+    return 1800 / W * (kh / (1 - kh) + (K1 * kh + 2 * K1 * K2 * kh * kh) / (1 + K1 * kh + K1 * K2 * kh * kh));
+  };
+  /* [label, radial coefficient, tangential coefficient, E in GPa at 12 % moisture, confirmed in research?]
+     Coefficients are the fraction of width gained per 1 % rise in moisture content (Wood Handbook table 13-5). */
+  C.WOODS = {
+    redoak: ['Red oak', 0.00158, 0.00369, 12.5, true],
+    whiteoak: ['White oak', 0.00180, 0.00365, 12.3, true],
+    maple: ['Hard maple', 0.00165, 0.00353, 12.6, true],
+    cherry: ['Cherry', 0.00126, 0.00248, 10.3, true],
+    walnut: ['Walnut', 0.00190, 0.00274, 11.6, true],
+    ash: ['White ash', 0.00169, 0.00274, 12.0, false],
+    poplar: ['Yellow poplar', 0.00158, 0.00289, 10.9, false],
+    pine: ['Eastern white pine', 0.00071, 0.00212, 8.5, false],
+    fir: ['Douglas fir', 0.00165, 0.00267, 13.4, false],
+    birch: ['Yellow birch', 0.00256, 0.00338, 13.9, false]
+  };
+  /* Change in width for a change in moisture content (in % points). */
+  C.woodMove = function (width, coefficient, mcFrom, mcTo) { return width * coefficient * (mcTo - mcFrom); };
+  /* Board feet from thickness and width in inches and length in feet. */
+  C.boardFeet = function (thicknessIn, widthIn, lengthFt) { return thicknessIn * widthIn * lengthFt / 12; };
+  /* Saw settings for a compound miter with the board flat on the table.
+     tilt = lean of the sides from vertical (crown spring angle), corner = angle between the two walls. Degrees. */
+  C.compoundMiter = function (tilt, corner) {
+    var r = Math.PI / 180, s = tilt * r, half = corner / 2 * r;
+    return { miter: Math.atan(Math.sin(s) / Math.tan(half)) / r, bevel: Math.asin(Math.cos(s) * Math.cos(half)) / r };
+  };
+  /* First-fit-decreasing plan for cutting parts from stock lengths. parts: [{length, qty}]. */
+  C.cutList = function (stock, kerf, parts) {
+    var all = [], boards = [];
+    parts.forEach(function (p) { for (var i = 0; i < p.qty; i++) all.push(p.length); });
+    all.sort(function (a, b) { return b - a; });
+    for (var j = 0; j < all.length; j++) {
+      var len = all[j], placed = false;
+      if (len > stock) return { error: len };
+      for (var b = 0; b < boards.length && !placed; b++) {
+        if (boards[b].used + len <= stock + 1e-9) { boards[b].cuts.push(len); boards[b].used += len + kerf; placed = true; }
+      }
+      if (!placed) boards.push({ cuts: [len], used: len + kerf });
+    }
+    var total = all.reduce(function (a, x) { return a + x; }, 0);
+    boards.forEach(function (bd) { bd.left = Math.max(0, stock - bd.used); });
+    return { boards: boards, parts: all.length, total: total, yield: boards.length ? total / (boards.length * stock) : 0 };
+  };
+  /* Nearest fraction with the given denominator, reduced. Returns {whole, num, den, error}. */
+  C.fraction = function (value, den) {
+    var sign = value < 0 ? -1 : 1, v = Math.abs(value), n = Math.round(v * den), d = den;
+    while (n % 2 === 0 && d > 1 && n !== 0) { n /= 2; d /= 2; }
+    var whole = Math.floor(n / d), num = n - whole * d;
+    if (num === 0) d = 1;
+    return { sign: sign, whole: whole, num: num, den: d, error: sign * (Math.round(v * den) / den - v) };
+  };
+  /* Reads '3 5/8', '5/8', '3.625', '2\' 3 1/2"' as inches. Returns NaN if it cannot. */
+  C.parseInches = function (text) {
+    var t = String(text).trim().replace(/["”″]|in(ch(es)?)?\.?$/gi, '').trim(), feet = 0;
+    var f = /^(-?\d+(?:\.\d+)?)\s*(?:'|′|ft)\s*(.*)$/i.exec(t);
+    if (f) { feet = parseFloat(f[1]); t = f[2].trim(); if (!t) return feet * 12; }
+    var m = /^(-?\d+(?:\.\d+)?)?\s*[- ]?\s*(?:(\d+)\s*\/\s*(\d+))?$/.exec(t);
+    if (!m || (m[1] === undefined && m[2] === undefined) || (m[3] !== undefined && +m[3] === 0)) return NaN;
+    var whole = m[1] !== undefined ? parseFloat(m[1]) : 0, frac = m[2] !== undefined ? +m[2] / +m[3] : 0;
+    return feet * 12 + (whole < 0 ? whole - frac : whole + frac);
+  };
+
+  /* ---------- Laser ---------- */
+  /* Finger-jointed panel outline. w, h = outer size. Each side is {n, even} where n is the (odd) number of
+     segments and even says whether even-numbered segments keep their material. t = notch depth.
+     Returns the polygon as [[x, y], ...] walking clockwise from the top-left, y down. */
+  C.fingerPanel = function (w, h, t, sides) {
+    function run(side, length) {
+      var out = [], n = side ? side.n : 1;
+      for (var i = 0; i < n; i++) out.push({ a: length * i / n, b: length * (i + 1) / n, inset: side && ((i % 2 === 0) !== side.even) ? t : 0 });
+      return out;
+    }
+    var top = run(sides.top, w), right = run(sides.right, h), bottom = run(sides.bottom, w), left = run(sides.left, h), pts = [];
+    var push = function (x, y) { var l = pts[pts.length - 1]; if (!l || Math.abs(l[0] - x) > 1e-9 || Math.abs(l[1] - y) > 1e-9) pts.push([x, y]); };
+    var i;
+    /* top side, left to right */
+    push(left[0].inset, top[0].inset);
+    for (i = 0; i < top.length; i++) { if (i) { push(top[i].a, top[i - 1].inset); push(top[i].a, top[i].inset); } }
+    push(w - right[0].inset, top[top.length - 1].inset);
+    /* right side, top to bottom */
+    for (i = 1; i < right.length; i++) { push(w - right[i - 1].inset, right[i].a); push(w - right[i].inset, right[i].a); }
+    push(w - right[right.length - 1].inset, h - bottom[bottom.length - 1].inset);
+    /* bottom side, right to left */
+    for (i = bottom.length - 1; i > 0; i--) { push(bottom[i].a, h - bottom[i].inset); push(bottom[i].a, h - bottom[i - 1].inset); }
+    push(left[left.length - 1].inset, h - bottom[0].inset);
+    /* left side, bottom to top */
+    for (i = left.length - 1; i > 0; i--) { push(left[i].inset, left[i].a); push(left[i - 1].inset, left[i].a); }
+    return pts;
+  };
+  C.polygonArea = function (pts) {
+    var a = 0;
+    for (var i = 0; i < pts.length; i++) { var p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; }
+    return Math.abs(a) / 2;
+  };
+  /* Grow an axis-aligned polygon outward by a distance (kerf compensation). */
+  C.offsetRectilinear = function (pts, dist) {
+    var n = pts.length, signed = 0, i;
+    for (i = 0; i < n; i++) { var p = pts[i], q = pts[(i + 1) % n]; signed += p[0] * q[1] - q[0] * p[1]; }
+    var dir = signed > 0 ? 1 : -1, normals = [];
+    for (i = 0; i < n; i++) {
+      var a = pts[i], b = pts[(i + 1) % n], dx = Math.sign(b[0] - a[0]), dy = Math.sign(b[1] - a[1]);
+      normals.push([dy * dir, -dx * dir]);
+    }
+    return pts.map(function (pt, k) { var prev = normals[(k + n - 1) % n], next = normals[k]; return [pt[0] + (prev[0] + next[0]) * dist, pt[1] + (prev[1] + next[1]) * dist]; });
+  };
+  /* The panels of a finger-jointed box. Outer size w x d x h, material thickness t, target finger width. */
+  C.boxPanels = function (w, d, h, t, finger, lid) {
+    var count = function (len) { var n = Math.max(3, Math.round(len / finger)); if (n % 2 === 0) n += 1; while (n > 3 && len / n <= t) n -= 2; return n; };
+    var nw = count(w), nd = count(d), nh = count(h);
+    var keep = function (n) { return { n: n, even: true }; }, give = function (n) { return { n: n, even: false }; };
+    var wall = function (name, len, nlen, vertical) {
+      return { name: name, w: len, h: h, pts: C.fingerPanel(len, h, t, { top: lid ? keep(nlen) : null, bottom: keep(nlen), left: vertical(nh), right: vertical(nh) }) };
+    };
+    var flat = function (name) { return { name: name, w: w, h: d, pts: C.fingerPanel(w, d, t, { top: give(nw), bottom: give(nw), left: give(nd), right: give(nd) }) }; };
+    var panels = [wall('Front', w, nw, keep), wall('Back', w, nw, keep), wall('Left', d, nd, give), wall('Right', d, nd, give), flat('Bottom')];
+    if (lid) panels.push(flat('Lid'));
+    return { panels: panels, fingers: { w: w / nw, d: d / nd, h: h / nh } };
+  };
 
   /* ---------- Units ---------- */
   /* Each unit is a factor to the group's base unit. Temperature is handled separately. */

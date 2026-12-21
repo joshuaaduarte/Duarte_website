@@ -152,3 +152,22 @@ button.link:hover { background: var(--accent); color: var(--bg); }
 @media (prefers-reduced-motion: no-preference) {
   button, .index a { transition: color .12s, border-color .12s; }
 }
+
+/* verification */
+.verify { display: inline-block; margin: 0 0 18px; font: 400 13px/1.4 var(--mono); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px; }
+.verify:hover { color: var(--accent); }
+.checks-link { font: 600 14px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; color: var(--good); border: 1px solid currentColor; padding: 9px 12px; }
+.checks-link:hover, .checks-link.on { background: var(--good); color: var(--bg); }
+.checkblock { margin-top: 28px; display: grid; gap: 10px; scroll-margin-top: 12px; }
+.checkblock h2 { margin: 0; font: 600 20px/1.2 var(--display); letter-spacing: .05em; text-transform: uppercase; }
+.checkblock h2 a { text-decoration: none; }
+.checkblock h2 a:hover { color: var(--accent); }
+table.checks td.wrap, table.checks th { white-space: normal; text-align: left; }
+table.checks td.wrap { font-family: var(--body); font-size: 14px; color: var(--ink); min-width: 180px; }
+table.checks td.wrap + td.wrap { color: var(--dim); }
+table.checks td.good, table.checks td.bad { font: 600 13px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; }
+.datalist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; color: var(--dim); max-width: 90ch; }
+.datalist li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; align-items: start; }
+.pill { font: 600 11px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; border: 1px solid currentColor; padding: 5px 7px; justify-self: start; }
+.notes strong { color: var(--ink); font-weight: 500; }
+@media (max-width: 760px) { .datalist li { grid-template-columns: 1fr; gap: 4px; } }

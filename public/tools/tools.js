@@ -95,7 +95,7 @@
       { id: 'pitch', label: 'Pitch', value: 'coarse', options: [['coarse', 'Coarse'], ['fine', 'Fine']] },
       { id: 'cls', label: 'Property class', value: '8.8', options: ['4.8', '8.8', '10.9', '12.9', 'A2-70', 'A4-80'].map(function (c) { return [c, c]; }) },
       { id: 'pct', label: 'Preload target', unit: '% of proof', value: 75, step: 'any' },
-      { id: 'cond', label: 'Thread condition', value: '0.20', options: [['0.12', 'Anti-seize or moly, K 0.12'], ['0.15', 'Oiled, K 0.15'], ['0.20', 'Zinc plated or plain, dry, K 0.20'], ['0.30', 'Stainless, dry, K 0.30']] },
+      { id: 'cond', label: 'Thread condition', value: '0.20', options: [['0.12', 'Anti-seize, K 0.12'], ['0.16', 'Cadmium plated, K 0.16'], ['0.18', 'Lubricated, K 0.18'], ['0.20', 'Zinc plated, K 0.20'], ['0.30', 'Plain black finish, dry, K 0.30']] },
       { id: 'k', label: 'Nut factor K override', value: '', step: 'any', placeholder: 'optional' }
     ],
     run: function (v) {
@@ -118,6 +118,7 @@
     notes: [
       'Uses the short-form equation <code>T = K · F · d</code> with clamp load <code>F = % × proof strength × stress area</code>.',
       'K is the biggest unknown. The same torque can give clamp loads 25 % either side of the target, so treat the result as a starting point for joints that matter and follow the drawing or a torque-angle spec where one exists.',
+      'Nut factors are the published values from Shigley, table 8-15. Use 0.20 when you do not know the condition.',
       'Stainless classes use the 0.2 % proof stress in place of proof strength. Stainless on stainless galls, so use anti-seize.'
     ]
   });
@@ -1301,6 +1302,427 @@
     ]
   });
 
+  /* ================================================================== WOOD */
+  var woodOptions = Object.keys(C.WOODS).map(function (k) { return [k, C.WOODS[k][0]]; });
+  var lenUnit = { id: 'u', label: 'Units', value: 'in', options: [['in', 'Inches'], ['mm', 'Millimetres']] };
+  /* Inches shown as a shop fraction next to the decimal. */
+  var inFrac = function (inches) {
+    var f = C.fraction(inches, 32), s = (f.sign < 0 ? '−' : '') + (f.whole || !f.num ? f.whole : '') + (f.num ? (f.whole ? ' ' : '') + f.num + '/' + f.den : '');
+    return s + '"';
+  };
+
+  TOOLS.push({
+    id: 'wood', cat: 'Wood', name: 'Wood movement',
+    blurb: 'How much a panel swells and shrinks across the grain between a dry winter and a humid summer, so you can size gaps, slots and breadboard ends.',
+    fields: [
+      { id: 'w', label: 'Width across the grain', value: 36 }, lenUnit,
+      { id: 'sp', label: 'Species', value: 'redoak', options: woodOptions },
+      { id: 'cut', label: 'How it was sawn', value: 't', options: [['t', 'Flatsawn'], ['r', 'Quartersawn'], ['m', 'Mixed or unknown']] },
+      { id: 'lo', label: 'Driest humidity', unit: '% RH', value: 30 },
+      { id: 'hi', label: 'Dampest humidity', unit: '% RH', value: 65 },
+      { id: 'temp', label: 'Room temperature', unit: '°C', value: 21 }
+    ],
+    run: function (v) {
+      if (!(v.w > 0)) return { error: 'Enter the width of the panel across the grain.' };
+      if (!(v.lo >= 5 && v.hi <= 95 && v.hi >= v.lo)) return { error: 'Enter humidity as driest then dampest, between 5 and 95 %.' };
+      var wd = C.WOODS[v.sp], coef = v.cut === 't' ? wd[2] : v.cut === 'r' ? wd[1] : (wd[1] + wd[2]) / 2;
+      var temp = num(v.temp) ? v.temp : 21, m0 = C.emc(v.lo, temp), m1 = C.emc(v.hi, temp), move = C.woodMove(v.w, coef, m0, m1);
+      var show = function (x) { return v.u === 'in' ? fx(x, 3) + ' in' : fx(x, 2) + ' mm'; };
+      var out = m0 < 6 || m1 > 14;
+      return {
+        status: out ? ['Outside 6 to 14 % moisture, where the straight-line rule is less exact', 'warn'] : null,
+        tiles: [
+          { k: 'Seasonal movement', v: show(move), key: true, wide: true, s: (v.u === 'in' ? 'about ' + inFrac(move) + ', ' : '') + fx(move / v.w * 100, 2) + ' % of the width, from driest to dampest' },
+          { k: 'Moisture when driest', v: fx(m0, 1), u: '%', s: 'at ' + sig(v.lo, 3) + ' % RH' },
+          { k: 'Moisture when dampest', v: fx(m1, 1), u: '%', s: 'at ' + sig(v.hi, 3) + ' % RH' },
+          { k: 'Coefficient', v: fx(coef, 5), s: wd[0] + (wd[4] ? ', checked' : ', from memory, not yet checked') },
+          { k: 'If quartersawn instead', v: show(C.woodMove(v.w, wd[1], m0, m1)), s: 'flatsawn: ' + show(C.woodMove(v.w, wd[2], m0, m1)) }
+        ]
+      };
+    },
+    notes: [
+      'Moisture content comes from humidity through the Hailwood-Horrobin equation in the USDA Wood Handbook (chapter 4). Movement is <code>width × coefficient × change in moisture</code> with the handbook\'s dimensional change coefficients (table 13-5).',
+      'Wood takes weeks to catch up with the air, and a film finish slows it further, so real movement is usually less than this figure. Treat it as the gap to allow for.',
+      'Movement along the grain is about a tenth of a percent in total and is ignored. Plywood and MDF move far less than solid wood.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'boardfeet', cat: 'Wood', name: 'Board feet',
+    blurb: 'Board feet and cost for rough lumber, with an allowance for waste.',
+    fields: [
+      { id: 't', label: 'Thickness', value: '1', options: [['0.75', '3/4 in'], ['1', '4/4 (1 in)'], ['1.25', '5/4'], ['1.5', '6/4'], ['2', '8/4'], ['2.5', '10/4'], ['3', '12/4'], ['4', '16/4']] },
+      { id: 'w', label: 'Width', unit: 'in', value: 7.5 },
+      { id: 'l', label: 'Length', unit: 'ft', value: 8 },
+      { id: 'q', label: 'Boards', value: 4, step: 1 },
+      { id: 'price', label: 'Price per board foot', value: 9.5, placeholder: 'optional' },
+      { id: 'waste', label: 'Waste allowance', unit: '%', value: 20 }
+    ],
+    run: function (v) {
+      if (!(v.w > 0 && v.l > 0)) return { error: 'Enter the width in inches and the length in feet.' };
+      var q = num(v.q) && v.q > 0 ? v.q : 1, each = C.boardFeet(Math.max(1, +v.t), v.w, v.l), total = each * q;
+      var waste = num(v.waste) ? Math.max(0, v.waste) : 0, buy = total * (1 + waste / 100);
+      var tiles = [
+        { k: 'Board feet', v: fx(total, 2), u: 'BF', key: true, s: fx(each, 2) + ' BF per board' },
+        { k: 'To buy with waste', v: fx(buy, 1), u: 'BF', s: 'adds ' + sig(waste, 3) + ' %' },
+        { k: 'Volume', v: sig(total * 2359.737 / 1e6, 3), u: 'm³', s: sig(total / 12, 3) + ' cubic feet' }
+      ];
+      if (num(v.price) && v.price > 0) tiles.push({ k: 'Cost', v: fx(buy * v.price, 2), key: true, s: fx(total * v.price, 2) + ' before waste' });
+      return { status: +v.t < 1 ? ['Lumber under 1 in thick is billed as 1 in', 'plain'] : null, tiles: tiles };
+    },
+    notes: [
+      '<code>board feet = thickness (in) × width (in) × length (ft) / 12</code>, using the rough (nominal) thickness. Stock thinner than one inch is counted as one inch.',
+      'Allow 15 to 30 % for defects, grain matching and milling. Use more for figured or lower-grade stock.'
+    ]
+  });
+
+  var SHEET = { ply: ['Plywood (typical)', 8.0], mdf: ['MDF', 3.6], pb: ['Particleboard', 2.8] };
+  var shelfOptions = woodOptions.concat(Object.keys(SHEET).map(function (k) { return [k, SHEET[k][0]]; }));
+  TOOLS.push({
+    id: 'shelf', cat: 'Wood', name: 'Shelf sag',
+    blurb: 'Will the shelf sag? Deflection of a loaded shelf by material, with the long-term creep that books cause.',
+    fields: [
+      lenUnit,
+      { id: 'span', label: 'Span between supports', value: 32 },
+      { id: 'depth', label: 'Shelf depth', value: 10 },
+      { id: 'thick', label: 'Thickness', value: 0.75 },
+      { id: 'mat', label: 'Material', value: 'redoak', options: shelfOptions },
+      { id: 'load', label: 'Total load', value: 60 },
+      { id: 'lu', label: 'Load unit', value: 'lbf', options: [['lbf', 'lb'], ['kgf', 'kg']] },
+      { id: 'ends', label: 'Ends', value: 'ss', options: [['ss', 'Resting on pins or cleats'], ['fixed', 'Glued into dados, both ends']] }
+    ],
+    run: function (v) {
+      if (!(v.span > 0 && v.depth > 0 && v.thick > 0)) return { error: 'Enter the span, depth and thickness.' };
+      if (!num(v.load)) return { error: 'Enter the load on the shelf.' };
+      var k = v.u === 'in' ? 25.4 : 1, L = v.span * k, E = (C.WOODS[v.mat] ? C.WOODS[v.mat][3] : SHEET[v.mat][1]) * 1000;
+      var sec = C.section('rect', v.depth * k, v.thick * k), W = C.convert(v.load, v.lu, 'N');
+      var sag = C.beam('ss-udl', W, L, E, sec.I).deflection * (v.ends === 'fixed' ? 0.2 : 1), creep = sag * 1.5;
+      var limit = L / 300, show = function (mm) { return v.u === 'in' ? fx(mm / 25.4, 3) + ' in' : fx(mm, 2) + ' mm'; };
+      var tone = creep <= limit ? 'good' : sag <= limit ? 'warn' : 'bad';
+      var need = v.thick * Math.pow(creep / limit, 1 / 3);
+      return {
+        status: [tone === 'good' ? 'Stays flat to the eye' : tone === 'warn' ? 'Fine at first, visible sag over the years' : 'Visible sag from day one', tone],
+        tiles: [
+          { k: 'Sag when loaded', v: show(sag), key: true, s: 'span / ' + fx(L / sag, 0) },
+          { k: 'Sag after years', v: show(creep), key: true, s: 'with 50 % creep' },
+          { k: 'Visible above', v: show(limit), s: 'span / 300, about 1/32 in per foot' },
+          { k: 'Thickness to stay flat', v: v.u === 'in' ? fx(need, 2) + ' in' : fx(need, 1) + ' mm', s: creep <= limit ? 'you have margin' : 'or shorten the span to ' + (v.u === 'in' ? fx(v.span * Math.pow(limit / creep, 1 / 3), 1) + ' in' : fx(v.span * Math.pow(limit / creep, 1 / 3), 0) + ' mm') }
+        ]
+      };
+    },
+    notes: [
+      'Evenly loaded beam on two supports: <code>sag = 5 W L³ / (384 E I)</code>. Stiffness values are the Wood Handbook averages for clear wood at 12 % moisture, bending with the grain along the span.',
+      'Wood under a steady load keeps sagging. The handbook suggests adding about half again for long-term loads, which is the 50 % used here.',
+      'Fully fixed ends cut the sag to a fifth in theory. A real dado gives less than that, so treat the fixed result as the best case.',
+      'A hardwood edging strip glued to the front adds a lot of stiffness and is not counted. Sheet goods vary by brand and grade.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'miter', cat: 'Wood', name: 'Miter angles',
+    blurb: 'Saw settings for frames, many-sided boxes, flared sides and crown molding cut flat on the table.',
+    fields: [
+      { id: 'mode', label: 'Corner set by', value: 'sides', options: [['sides', 'Number of sides'], ['corner', 'Corner angle']] },
+      { id: 'n', label: 'Sides', value: 4, step: 1, show: function (v) { return v.mode === 'sides'; } },
+      { id: 'corner', label: 'Corner angle', unit: '°', value: 90, show: function (v) { return v.mode === 'corner'; } },
+      { id: 'tilt', label: 'Lean of the sides from vertical', unit: '°', value: 15 }
+    ],
+    presets: [['Square box, straight sides', { mode: 'sides', n: 4, tilt: 0 }], ['Flat picture frame', { mode: 'sides', n: 4, tilt: 90 }], ['Hexagon, straight sides', { mode: 'sides', n: 6, tilt: 0 }], ['Crown 52/38', { mode: 'corner', corner: 90, tilt: 38 }], ['Crown 45/45', { mode: 'corner', corner: 90, tilt: 45 }]],
+    run: function (v) {
+      var corner = v.mode === 'sides' ? 180 - 360 / Math.round(v.n) : v.corner;
+      if (v.mode === 'sides' && !(v.n >= 3 && v.n <= 64)) return { error: 'Enter between 3 and 64 sides.' };
+      if (!(corner > 0 && corner < 180)) return { error: 'Enter a corner angle between 0 and 180°.' };
+      if (!(v.tilt >= 0 && v.tilt <= 90)) return { error: 'Lean is 0° for upright sides and 90° for a frame lying flat.' };
+      var r = C.compoundMiter(v.tilt, corner);
+      return {
+        tiles: [
+          { k: 'Miter (turn the table)', v: fx(r.miter, 2) + '°', key: true },
+          { k: 'Bevel (tilt the blade)', v: fx(r.bevel, 2) + '°', key: true },
+          { k: 'Corner angle', v: fx(corner, 2) + '°', s: v.mode === 'sides' ? Math.round(v.n) + ' equal sides' : 'between the two walls' },
+          { k: 'Joint angle on each piece', v: fx(corner / 2, 2) + '°', s: 'half the corner' }
+        ]
+      };
+    },
+    notes: [
+      'For a board lying flat on the saw table: <code>miter = atan(sin(lean) / tan(corner / 2))</code> and <code>bevel = asin(cos(lean) × cos(corner / 2))</code>.',
+      'Lean is measured from vertical. For crown molding it is the spring angle, the angle between the back of the molding and the wall (38° for common 52/38 crown).',
+      'Half a degree of error on an eight-sided ring opens a visible gap. Cut test pieces in scrap and adjust before cutting the real stock.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'cutlist', cat: 'Wood', name: 'Cut list',
+    blurb: 'Fit a list of part lengths into stock boards, counting the saw kerf, and see what is left of each board.',
+    groups: [
+      { cls: 'full', fields: [{ id: 'parts', label: 'Parts: length x quantity, one per line', kind: 'area', value: '30 x 4\n22.5 x 4\n16 x 6\n9.25 x 8', placeholder: '30 x 4' }] },
+      { fields: [{ id: 'stock', label: 'Stock length', value: 96 }, { id: 'kerf', label: 'Saw kerf', value: 0.125 }] }
+    ],
+    run: function (v) {
+      if (!(v.stock > 0)) return { error: 'Enter the stock length.' };
+      var parts = [], bad = '';
+      String(v.parts).split(/\n/).forEach(function (line) {
+        if (!line.trim()) return;
+        var m = /^\s*([\d.]+)\s*(?:[x×*,@]\s*(\d+))?\s*$/i.exec(line);
+        if (!m || !(parseFloat(m[1]) > 0)) { bad = bad || line.trim(); return; }
+        parts.push({ length: parseFloat(m[1]), qty: m[2] ? +m[2] : 1 });
+      });
+      if (bad) return { error: 'Could not read "' + bad + '". Write each line as length x quantity, for example 30 x 4.' };
+      if (!parts.length) return { error: 'Add at least one part.' };
+      if (parts.reduce(function (a, p) { return a + p.qty; }, 0) > 2000) return { error: 'That is more than 2000 parts. Split the job up.' };
+      var kerf = num(v.kerf) ? Math.max(0, v.kerf) : 0, r = C.cutList(v.stock, kerf, parts);
+      if (r.error) return { error: 'A ' + sig(r.error, 6) + ' part is longer than the stock.' };
+      var floor = Math.ceil(r.total / v.stock - 1e-9), H = 20 * r.boards.length + 6;
+      var fig = '<svg viewBox="0 0 360 ' + H + '" role="img" aria-label="Cutting plan">';
+      var rows = '';
+      r.boards.forEach(function (b, i) {
+        var x = 0, y = 4 + i * 20;
+        fig += '<rect x="24" y="' + y + '" width="332" height="14" fill="none" class="hair"/><text x="0" y="' + (y + 11) + '">' + (i + 1) + '</text>';
+        b.cuts.forEach(function (c) {
+          var wpx = c / v.stock * 332;
+          fig += '<rect x="' + (24 + x + 0.5).toFixed(1) + '" y="' + (y + 0.5) + '" width="' + Math.max(0.5, wpx - 1).toFixed(1) + '" height="13" class="f-acc" opacity=".85"/>';
+          x += (c + kerf) / v.stock * 332;
+        });
+        rows += '<tr><td>' + (i + 1) + '</td><td style="text-align:left;white-space:normal">' + b.cuts.map(function (c) { return sig(c, 6); }).join(' · ') + '</td><td>' + sig(b.left, 4) + '</td></tr>';
+      });
+      return {
+        status: r.boards.length === floor ? ['Uses the fewest boards possible', 'good'] : null,
+        tiles: [
+          { k: 'Boards needed', v: r.boards.length, key: true, s: r.parts + ' parts, ' + sig(r.total, 6) + ' in total' },
+          { k: 'Material used', v: fx(r.yield * 100, 0), u: '%', s: 'the rest is kerf and offcuts' },
+          { k: 'Longest offcut', v: sig(Math.max.apply(null, r.boards.map(function (b) { return b.left; })), 4), s: 'same units as your parts' }
+        ],
+        figure: fig + '</svg>', caption: 'One bar per board. Filled blocks are parts, the gap at the end is the offcut.',
+        table: '<table><thead><tr><th>Board</th><th style="text-align:left">Cuts, longest first</th><th>Left</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      };
+    },
+    notes: [
+      'Works in whatever unit you type, as long as parts, stock and kerf all use the same one.',
+      'Uses the first-fit-decreasing method: longest parts first, each into the first board with room. It is proven to stay within about 22 % of the best possible plan and usually matches it. When the board count equals total length divided by stock length, rounded up, the plan cannot be beaten.',
+      'It does not plan around knots, grain match or snipe. Trim the ends square first and enter the usable length.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'fraction', cat: 'Wood', name: 'Fractions and decimals',
+    blurb: 'Convert between tape-measure fractions, decimal inches and millimetres, and see how far off the nearest fraction is.',
+    fields: [
+      { id: 'val', label: 'Measurement', kind: 'text', value: '3 5/8', placeholder: '3 5/8, 2\' 3 1/2", 92.1' },
+      { id: 'as', label: 'Read plain numbers as', value: 'in', options: [['in', 'Inches'], ['mm', 'Millimetres']] }
+    ],
+    run: function (v) {
+      var text = String(v.val || '').trim(), mmIn = /mm$/i.test(text), plain = /^-?\d+(\.\d+)?$/.test(text), inches;
+      if (mmIn || (plain && v.as === 'mm')) inches = parseFloat(text) / 25.4; else inches = C.parseInches(text);
+      if (!num(inches)) return { error: 'Type something like 3 5/8, 2\' 3 1/2", 0.3125 or 92 mm.' };
+      var rows = [8, 16, 32, 64].map(function (den) {
+        var f = C.fraction(inches, den), s = (f.sign < 0 ? '−' : '') + (f.whole || !f.num ? f.whole : '') + (f.num ? (f.whole ? ' ' : '') + f.num + '/' + f.den : '');
+        return '<tr><td>Nearest 1/' + den + '</td><td>' + s + '"</td><td>' + signed(f.error, 4) + ' in</td><td>' + signed(f.error * 25.4, 2) + ' mm</td></tr>';
+      }).join('');
+      var ft = Math.floor(Math.abs(inches) / 12), rest = Math.abs(inches) - ft * 12;
+      return {
+        tiles: [
+          { k: 'Inches', v: fx(inches, 4), u: 'in', key: true, s: 'nearest 1/32: ' + inFrac(inches) },
+          { k: 'Millimetres', v: fx(inches * 25.4, 2), u: 'mm', key: true },
+          { k: 'Feet and inches', v: (inches < 0 ? '−' : '') + ft + '\' ' + inFrac(rest), s: fx(inches / 12, 4) + ' ft' }
+        ],
+        table: '<table><thead><tr><th>Rounded to</th><th>Fraction</th><th>Error</th><th>Error</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      };
+    },
+    notes: ['Exact conversion at 25.4 mm per inch. Error is the rounded fraction minus what you typed, so a plus sign means the fraction is slightly long.']
+  });
+
+  /* ================================================================== LASER */
+  TOOLS.push({
+    id: 'kerf', cat: 'Laser', name: 'Kerf and slot fit',
+    blurb: 'Measure your laser\'s kerf from one test cut, then get the size to draw so slots and tabs come out right.',
+    groups: [
+      { fields: [
+        { id: 'drawn', label: 'Square as drawn', unit: 'mm', value: 20 },
+        { id: 'part', label: 'Cut-out piece measures', unit: 'mm', value: 19.86 },
+        { id: 'hole', label: 'Hole it left measures', unit: 'mm', value: 20.15, placeholder: 'optional' }
+      ] },
+      { fields: [
+        { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3.05 },
+        { id: 'fit', label: 'Fit wanted', value: '0.05', options: [['-0.1', 'Loose, slides freely (+0.10)'], ['0', 'Size for size'], ['0.05', 'Snug press, plywood (−0.05)'], ['0.1', 'Tight press, plywood or MDF (−0.10)']] },
+        { id: 'want', label: 'Part size wanted', unit: 'mm', value: 50 }
+      ] }
+    ],
+    run: function (v) {
+      if (!(v.drawn > 0) || !num(v.part)) return { error: 'Enter the size you drew and what the cut piece measures.' };
+      var kPart = v.drawn - v.part, kerf = num(v.hole) ? (v.hole - v.part) / 2 : kPart;
+      if (!(kerf > 0 && kerf < 2)) return { error: 'That gives a kerf of ' + fx(kerf, 2) + ' mm, which is not believable. Check the measurements.' };
+      var disagree = num(v.hole) && Math.abs(kPart - (v.hole - v.drawn)) > 0.06;
+      var tiles = [
+        { k: 'Kerf', v: fx(kerf, 3), u: 'mm', key: true, s: 'offset the path by ' + fx(kerf / 2, 3) + ' mm' },
+        { k: 'From the piece alone', v: fx(kPart, 3), u: 'mm', s: num(v.hole) ? 'from the hole alone: ' + fx(v.hole - v.drawn, 3) + ' mm' : 'measure the hole too for a cross-check' }
+      ];
+      if (v.t > 0) {
+        var tight = +v.fit, slot = v.t - kerf - tight;
+        tiles.push({ k: 'Draw slots', v: fx(slot, 2), u: 'mm wide', key: true, s: 'cuts to ' + fx(slot + kerf, 2) + ' mm for a ' + fx(v.t, 2) + ' mm sheet' });
+        tiles.push({ k: 'Draw tabs', v: '+' + fx(kerf, 2), u: 'mm wider', s: 'than the width you want. Tab length needs no change, draw it ' + fx(v.t, 2) + ' mm to finish flush.' });
+      }
+      if (v.want > 0) tiles.push({ k: 'For a ' + sig(v.want, 5) + ' mm part', v: 'draw ' + fx(v.want + kerf, 2), u: 'mm', s: 'and draw ' + fx(v.want - kerf, 2) + ' mm for a ' + sig(v.want, 5) + ' mm hole' });
+      return { status: disagree ? ['Piece and hole disagree by more than 0.06 mm. The edge is probably tapered, measure both faces.', 'warn'] : null, tiles: tiles };
+    },
+    notes: [
+      'The beam removes a strip of material, so a cut-out piece comes out one kerf smaller than drawn and the hole one kerf larger. <code>kerf = (hole − piece) / 2</code>.',
+      'Kerf changes with material, thickness, power, speed, focus and the number of passes. I found no published kerf figure for the xTool D1 Pro 10 W, so the example numbers here are placeholders. Measure your own for each material and write it on the offcut.',
+      'The D1 Pro\'s spot is not round (0.08 × 0.06 mm), so kerf can differ between cuts running along X and along Y. Measure the test square in both directions, and if they differ, use the larger value for slots.',
+      'A blue diode laser passes straight through clear and blue acrylic. It cuts opaque acrylic, with black working best.',
+      'Plywood crushes a little, so press fits can be 0.05 to 0.1 mm tight. Acrylic does not give and cracks: use size for size or looser.',
+      'Sheet thickness varies by a few tenths between batches. Measure the actual sheet with calipers every time.'
+    ]
+  });
+
+  /* Josh's laser: xTool D1 Pro 10 W diode. Bed taken as the smaller of the two published sizes. */
+  var BED = [430, 390], LASER_MAX_SPEED = 400;
+  var svgDoc = function (w, h, body) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + fx(w, 2) + 'mm" height="' + fx(h, 2) + 'mm" viewBox="0 0 ' + +w.toFixed(3) + ' ' + +h.toFixed(3) + '">\n' + body + '</svg>\n';
+  };
+  var cutPath = function (pts, dx, dy) {
+    return '<path d="M' + pts.map(function (p) { return +(p[0] + dx).toFixed(3) + ' ' + +(p[1] + dy).toFixed(3); }).join('L') + 'Z" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n';
+  };
+  /* Inline preview of a generated drawing, restyled for the dark page. */
+  var preview = function (svg, w, h) {
+    return svg.replace(/^<svg[^>]*>/, '<svg viewBox="-2 -2 ' + (w + 4) + ' ' + (h + 4) + '" role="img" aria-label="Preview of the drawing">')
+      .replace(/stroke="#ff0000" stroke-width="0.1"/g, 'class="acc" stroke-width="' + Math.max(0.3, w / 500).toFixed(2) + '"')
+      .replace(/fill="#0000ff"/g, 'class="f-dim" style="font-size:' + '3px"');
+  };
+
+  TOOLS.push({
+    id: 'coupon', cat: 'Laser', name: 'Fit test comb',
+    blurb: 'Generates a small test comb with slots in steps around your sheet thickness. Cut it once per material and read the best fit straight off the labels.',
+    fields: [
+      { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3.0 },
+      { id: 'step', label: 'Step between slots', unit: 'mm', value: 0.05 },
+      { id: 'n', label: 'Slots', value: 7, step: 1 },
+      { id: 'start', label: 'Narrowest slot, below thickness by', unit: 'mm', value: 0.3 }
+    ],
+    run: function (v) {
+      var n = Math.round(v.n);
+      if (!(v.t > 0.5 && v.t <= 20)) return { error: 'Enter a sheet thickness between 0.5 and 20 mm.' };
+      if (!(n >= 3 && n <= 15) || !(v.step > 0)) return { error: 'Use 3 to 15 slots and a step above zero.' };
+      var depth = Math.max(8, v.t * 3), gap = Math.max(7, v.t * 2.2), margin = 8, widths = [], x = margin, pts = [[0, 0]], labels = '';
+      for (var i = 0; i < n; i++) widths.push(v.t - (num(v.start) ? v.start : 0.3) + i * v.step);
+      widths.forEach(function (w) {
+        pts.push([x, 0], [x, depth], [x + w, depth], [x + w, 0]);
+        labels += '<text x="' + +(x + w / 2).toFixed(2) + '" y="' + +(depth + 5).toFixed(2) + '" font-size="2.6" font-family="sans-serif" text-anchor="middle" fill="#0000ff">' + w.toFixed(2) + '</text>\n';
+        x += w + gap;
+      });
+      var W = x - gap + margin, H = depth + 16;
+      pts.push([W, 0], [W, H], [0, H]);
+      var tab = '<rect x="' + +(W + 4).toFixed(2) + '" y="0" width="20" height="20" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n';
+      var svg = svgDoc(W + 24, Math.max(H, 20), cutPath(pts, 0, 0) + labels + tab);
+      return {
+        tiles: [
+          { k: 'Slots', v: fx(widths[0], 2) + ' to ' + fx(widths[n - 1], 2), u: 'mm', key: true, wide: true, s: n + ' slots as drawn, in ' + sig(v.step, 3) + ' mm steps. Each cuts wider than its label by your kerf.' },
+          { k: 'Drawing size', v: fx(W + 24, 0) + ' × ' + fx(Math.max(H, 20), 0), u: 'mm' },
+          { k: 'Also in the file', v: '20 mm square', s: 'measure it for the Kerf and slot fit tool' }
+        ],
+        figure: preview(svg, W + 24, Math.max(H, 20)),
+        caption: 'Red lines cut, blue numbers engrave. The square beside the comb is the 20 mm kerf test piece.',
+        copy: { label: 'Copy SVG', text: svg }
+      };
+    },
+    notes: [
+      'Push an offcut of the same sheet into each slot. The label on the slot that grips the way you want is the width to draw from then on, with no kerf sums needed.',
+      'Paste the copied SVG into a text file saved as comb.svg, or straight into Inkscape or LightBurn. Sizes are in millimetres. Check the 20 mm square measures 20 after import, because some programs rescale SVG.',
+      'Results only hold for the same sheet, power, speed and focus. Cut a new comb when any of them changes.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'box', cat: 'Laser', name: 'Finger joint box',
+    blurb: 'Draws the panels of a finger-jointed box from its outside size, sheet thickness and kerf, ready to cut.',
+    fields: [
+      { id: 'w', label: 'Width, outside', unit: 'mm', value: 120 },
+      { id: 'd', label: 'Depth, outside', unit: 'mm', value: 80 },
+      { id: 'h', label: 'Height, outside', unit: 'mm', value: 60 },
+      { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3 },
+      { id: 'finger', label: 'Finger width, about', unit: 'mm', value: 10 },
+      { id: 'kerf', label: 'Kerf', unit: 'mm', value: 0.15 },
+      { id: 'lid', label: 'Top', value: 'open', options: [['open', 'Open top'], ['lid', 'Closed, with a top panel']] }
+    ],
+    run: function (v) {
+      if (!(v.w > 0 && v.d > 0 && v.h > 0 && v.t > 0)) return { error: 'Enter the outside size and the sheet thickness.' };
+      if (!(v.finger > 0)) return { error: 'Enter a finger width.' };
+      if (Math.min(v.w, v.d, v.h) < v.t * 4) return { error: 'Every side must be at least four times the sheet thickness.' };
+      if (Math.max(v.w, v.d, v.h) > 1500) return { error: 'Keep each side under 1500 mm.' };
+      var kerf = num(v.kerf) ? Math.max(0, v.kerf) : 0, lid = v.lid === 'lid', b = C.boxPanels(v.w, v.d, v.h, v.t, v.finger, lid);
+      if (Math.min(b.fingers.w, b.fingers.d, b.fingers.h) <= v.t) return { error: 'The fingers would be narrower than the sheet is thick. Make the box bigger or the sheet thinner.' };
+      var gap = 4, x = gap, y = gap, rowH = 0, body = '', W = 0;
+      b.panels.forEach(function (p) {
+        if (x > gap && x + p.w + gap > BED[0]) { x = gap; y += rowH + gap; rowH = 0; } /* wrap rows to the bed width */
+        body += cutPath(C.offsetRectilinear(p.pts, kerf / 2), x, y) +
+          '<text x="' + +(x + p.w / 2).toFixed(2) + '" y="' + +(y + p.h / 2 + 1.5).toFixed(2) + '" font-size="4" font-family="sans-serif" text-anchor="middle" fill="#0000ff">' + p.name + '</text>\n';
+        x += p.w + gap; rowH = Math.max(rowH, p.h); W = Math.max(W, x);
+      });
+      var H = y + rowH + gap, svg = svgDoc(W, H, body);
+      var area = b.panels.reduce(function (a, p) { return a + C.polygonArea(p.pts); }, 0);
+      return {
+        status: W > BED[0] || H > BED[1] ? ['Layout is ' + fx(W, 0) + ' × ' + fx(H, 0) + ' mm, larger than the ' + BED[0] + ' × ' + BED[1] + ' mm bed. Cut it as two jobs.', 'warn'] : ['Fits the ' + BED[0] + ' × ' + BED[1] + ' mm bed in one job', 'good'],
+        tiles: [
+          { k: 'Inside size', v: fx(v.w - 2 * v.t, 1) + ' × ' + fx(v.d - 2 * v.t, 1) + ' × ' + fx(v.h - (lid ? 2 : 1) * v.t, 1), u: 'mm', key: true, wide: true, s: b.panels.length + ' panels. Fingers ' + fx(b.fingers.w, 1) + ', ' + fx(b.fingers.d, 1) + ' and ' + fx(b.fingers.h, 1) + ' mm along width, depth and height.' },
+          { k: 'Sheet needed', v: fx(W, 0) + ' × ' + fx(H, 0), u: 'mm', s: 'as laid out, 4 mm between panels' },
+          { k: 'Material in the box', v: sig(area / 100, 4), u: 'cm²', s: 'kerf offset ' + fx(kerf / 2, 3) + ' mm per edge' }
+        ],
+        figure: preview(svg, W, H).replace(/font-size:3px/g, 'font-size:' + Math.max(4, W / 60).toFixed(1) + 'px'),
+        caption: 'Red lines cut, blue names engrave (delete them if you do not want them). Outlines are already grown by half the kerf.',
+        copy: { label: 'Copy SVG', text: svg }
+      };
+    },
+    notes: [
+      'Each edge is split into an odd number of equal fingers close to the width you ask for. Front and back keep the corners, the sides fit between them, and the bottom sits inside all four walls.',
+      'Kerf is compensated by growing every outline by half the kerf, so tabs come out at full size and slots at full size. Set kerf slightly high for a tighter press fit, or to 0 to see the nominal geometry.',
+      'The geometry is tested by checking that the panels add up to exactly the volume of the box shell, with no overlap and no gap. The fit on your machine still depends on your measured kerf and sheet thickness, so cut the Fit test comb first.',
+      'Paste the copied SVG into a file saved as box.svg, or into Inkscape or LightBurn, and confirm one panel measures right after import.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'engrave', cat: 'Laser', name: 'Laser time and energy',
+    blurb: 'Estimate how long an engraving takes on the D1 Pro, and carry a known-good power and speed setting across to a new speed.',
+    groups: [
+      { fields: [
+        { id: 'w', label: 'Engraving width', unit: 'mm', value: 120 },
+        { id: 'h', label: 'Engraving height', unit: 'mm', value: 80 },
+        { id: 'speed', label: 'Scan speed', unit: 'mm/s', value: 150 },
+        { id: 'lpi', label: 'Line spacing', value: '0.1', options: [['0.2', '0.20 mm (127 lines per inch)'], ['0.1', '0.10 mm (254 lines per inch)'], ['0.08', '0.08 mm (318 lines per inch)'], ['0.05', '0.05 mm (508 lines per inch)']] },
+        { id: 'over', label: 'Overscan each side', unit: 'mm', value: 5 }
+      ] },
+      { fields: [
+        { id: 'p1', label: 'Known good power', unit: '%', value: 100 },
+        { id: 'v1', label: 'At speed', unit: 'mm/s', value: 4 },
+        { id: 'v2', label: 'New speed', unit: 'mm/s', value: 3 }
+      ] }
+    ],
+    run: function (v) {
+      var tiles = [];
+      if (v.w > 0 && v.h > 0 && v.speed > 0) {
+        var lines = Math.ceil(v.h / +v.lpi), over = num(v.over) ? Math.max(0, v.over) : 0, secs = lines * (v.w + 2 * over) / v.speed;
+        var hms = secs >= 3600 ? Math.floor(secs / 3600) + ' h ' + Math.round(secs % 3600 / 60) + ' min' : secs >= 60 ? Math.floor(secs / 60) + ' min ' + Math.round(secs % 60) + ' s' : fx(secs, 0) + ' s';
+        tiles.push({ k: 'Engraving time', v: hms, key: true, wide: true, s: lines + ' passes of ' + sig(v.w + 2 * over, 4) + ' mm. Real jobs run 10 to 30 % longer for the turn-around at each end.' });
+      }
+      var status = null;
+      if (v.speed > LASER_MAX_SPEED) status = ['The D1 Pro tops out at ' + LASER_MAX_SPEED + ' mm/s', 'warn'];
+      if (v.p1 > 0 && v.v1 > 0) {
+        var e = v.p1 / 100 * 10 / v.v1;
+        tiles.push({ k: 'Line energy', v: sig(e, 3), u: 'J/mm', s: sig(v.p1, 4) + ' % of 10 W at ' + sig(v.v1, 4) + ' mm/s' });
+        if (v.v2 > 0) {
+          var p2 = v.p1 * v.v2 / v.v1;
+          tiles.push({ k: 'Power at ' + sig(v.v2, 4) + ' mm/s', v: sig(Math.min(p2, 100), 3), u: '%', key: true, s: p2 > 100 ? 'would need ' + sig(p2, 3) + ' %. Slow to ' + sig(v.v1 * 100 / v.p1, 3) + ' mm/s or add a pass.' : 'for the same energy per millimetre' });
+          if (p2 > 100 && !status) status = ['Not enough power at that speed', 'warn'];
+        }
+      }
+      return tiles.length ? { status: status, tiles: tiles } : { error: 'Enter an engraving size and speed, or a known power and speed.' };
+    },
+    notes: [
+      '<code>time = lines × (width + overscan) / speed</code> and <code>line energy = power / speed</code>.',
+      'Set up for the xTool D1 Pro 10 W: 10 W of optical output and a top speed of 400 mm/s.',
+      'Equal line energy is a starting point, not a guarantee. A fast pass at high power chars less than a slow pass at low power with the same energy. Run a power and speed test grid on an offcut.',
+      'Published cut settings for 3 mm basswood plywood on this machine disagree: 100 % power at 3 to 5 mm/s, in one to three passes. Start from xTool\'s own figure of 3 mm/s, 100 %, 2 passes, and test on scrap.'
+    ]
+  });
+
   /* ================================================================== UI */
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
@@ -1356,6 +1778,7 @@
       html += '<div class="tiles">' + r.tiles.map(tileHtml).join('') + '</div>';
       if (r.figure) html += '<figure>' + r.figure + (r.caption ? '<figcaption>' + esc(r.caption) + '</figcaption>' : '') + '</figure>';
       if (r.table) html += '<div class="tablewrap">' + r.table + '</div>';
+      if (r.copy) html += '<button type="button" class="link" data-copytext>' + esc(r.copy.label) + '</button>';
       if (r.link) html += '<button type="button" class="link" data-link>' + esc(r.link.label) + ' →</button>';
     }
     tool.last = r; tool.lastValues = v;
@@ -1389,16 +1812,29 @@
     }
     return lines.join('\n');
   }
-  function copyResults(tool, button) {
-    var done = function (text) { button.textContent = text; setTimeout(function () { button.textContent = 'Copy results'; }, 1600); };
-    try { navigator.clipboard.writeText(summary(tool)).then(function () { done('Copied'); }, function () { done('Copy was blocked'); }); }
+  function copyText(text, button) {
+    var label = button.textContent, done = function (msg) { button.textContent = msg; setTimeout(function () { button.textContent = label; }, 1600); };
+    try { navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { done('Copy was blocked'); }); }
     catch (e) { done('Copy was blocked'); }
   }
   function defaults(tool) { var d = {}; fieldsOf(tool).forEach(function (f) { d[f.id] = f.value; }); return d; }
 
   /* Group the index by kind of work. Order inside a group follows the order tools are defined in. */
-  var CATS = ['Design', 'Quality', 'Shop', 'Motion', 'Craft'];
+  var CATS = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft'];
   TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
+  /* Run the verification suite once and index the results by tool. */
+  var RESULTS = window.Checks ? window.Checks.run() : [], DATA = window.Checks ? window.Checks.DATA : {};
+  var byTool = function (id) { return RESULTS.filter(function (r) { return r.tool === id; }); };
+  var PILL = { ok: ['Confirmed', 'good'], memory: ['Not yet confirmed', 'warn'], bench: ['Measure at the bench', 'plain'] };
+  function verifyLine(tool) {
+    var res = byTool(tool.id), pass = res.filter(function (r) { return r.pass; }).length, ref = res.filter(function (r) { return r.kind === 'ref'; }).length;
+    var data = DATA[tool.id] || [], open = data.filter(function (d) { return d[0] === 'memory'; }).length, bench = data.filter(function (d) { return d[0] === 'bench'; }).length;
+    var tone = !res.length ? 'plain' : pass < res.length ? 'bad' : open ? 'warn' : 'good';
+    var text = !res.length ? 'Simple arithmetic, no separate checks' : pass + ' of ' + res.length + (res.length === 1 ? ' check passes' : ' checks pass') + (ref ? ', ' + ref + ' against published values' : '');
+    if (open) text += '. Some reference data not yet confirmed';
+    if (bench) text += '. Needs a bench measurement';
+    return '<a class="verify ' + tone + '" href="#checks" data-jump="' + tool.id + '">' + esc(text) + ' →</a>';
+  }
   var nav = $('nav'), main = $('main'), lastCat = '';
   TOOLS.forEach(function (tool, i) {
     tool.code = 'T-' + (i < 9 ? '0' : '') + (i + 1);
@@ -1413,7 +1849,7 @@
     main.insertAdjacentHTML('beforeend',
       '<section class="tool" id="tool-' + tool.id + '" hidden>' +
       '<div class="tool-head"><div class="grow"><span class="code">' + tool.code + '</span><h1>' + esc(tool.name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
-      '<div class="actions"><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset to example</button></div></div>' + presets +
+      '<div class="actions"><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset to example</button></div></div>' + verifyLine(tool) + presets +
       '<div class="work"><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
       '<div class="notes"><h2>Method and limits</h2><ul>' + tool.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>' +
       '</section>');
@@ -1429,7 +1865,8 @@
     section.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
-      if (b.hasAttribute('data-copy')) copyResults(tool, b);
+      if (b.hasAttribute('data-copy')) copyText(summary(tool), b);
+      else if (b.hasAttribute('data-copytext') && tool.last && tool.last.copy) copyText(tool.last.copy.text, b);
       else if (b.hasAttribute('data-link') && tool.last && tool.last.link) {
         var target = TOOLS.filter(function (t) { return t.id === tool.last.link.tool; })[0];
         setValues(target, tool.last.link.set, true);
@@ -1442,18 +1879,63 @@
     render(tool);
   });
   $('sheet-count').textContent = TOOLS.length;
+  $('checks-count').textContent = RESULTS.filter(function (r) { return r.pass; }).length + ' / ' + RESULTS.length;
+
+  /* The Checks page: every test with its source, plus what is still unconfirmed for each tool. */
+  (function () {
+    var passed = RESULTS.filter(function (r) { return r.pass; }).length, refs = RESULTS.filter(function (r) { return r.kind === 'ref'; }).length;
+    var open = 0, bench = 0;
+    Object.keys(DATA).forEach(function (k) { DATA[k].forEach(function (d) { if (d[0] === 'memory') open++; if (d[0] === 'bench') bench++; }); });
+    var KIND = { ref: 'Published value', hand: 'Hand calculation', prop: 'Must always hold' };
+    var show = function (x) { return typeof x === 'number' ? sig(x, 7) : String(x); };
+    var blocks = TOOLS.map(function (t) {
+      var res = byTool(t.id), data = DATA[t.id] || [];
+      if (!res.length && !data.length) return '';
+      var rows = res.map(function (r) {
+        return '<tr><td class="wrap">' + esc(r.name) + '</td><td class="wrap">' + KIND[r.kind] + '. ' + esc(r.source) + '</td><td>' + show(r.want) + '</td><td>' + show(r.got) + '</td><td class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Pass' : 'FAIL') + '</td></tr>';
+      }).join('');
+      return '<div class="checkblock" id="checks-' + t.id + '"><h2><a href="#' + t.id + '">' + t.code + ' ' + esc(t.name) + '</a></h2>' +
+        (rows ? '<div class="tablewrap"><table class="checks"><thead><tr><th>Check</th><th>Expected value comes from</th><th>Expected</th><th>Tool gives</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
+        (data.length ? '<ul class="datalist">' + data.map(function (d) { return '<li><span class="pill ' + PILL[d[0]][1] + '">' + PILL[d[0]][0] + '</span><span>' + esc(d[1]) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
+    }).join('');
+    var untested = TOOLS.filter(function (t) { return !byTool(t.id).length; }).map(function (t) { return t.name; });
+    main.insertAdjacentHTML('beforeend',
+      '<section class="tool" id="tool-checks" hidden><div class="tool-head"><div class="grow"><span class="code">VERIFICATION</span><h1>Checks</h1>' +
+      '<p>Every tool is tested against numbers worked out somewhere else. These tests run in your browser each time this page loads, so what you see is the live result.</p></div></div>' +
+      '<div class="tiles">' +
+      tileHtml({ k: 'Checks passing', v: passed + ' of ' + RESULTS.length, key: true, s: 'run just now' }) +
+      tileHtml({ k: 'Against published values', v: refs, s: 'standards, handbooks, textbook examples' }) +
+      tileHtml({ k: 'Data not yet confirmed', v: open, s: 'typed from memory, flagged below' }) +
+      tileHtml({ k: 'Need a bench measurement', v: bench, s: 'depend on your machine or material' }) + '</div>' +
+      '<div class="notes"><h2>How to read this</h2><ul>' +
+      '<li><strong>Published value</strong> means the expected number comes from a standard, a handbook or a worked textbook example. Where it says confirmed by web search, the value was found in an independent source on that date. Otherwise it is a standard table value that has not been looked up again.</li>' +
+      '<li><strong>Hand calculation</strong> means the expected number was worked out separately from the formula. It proves the tool does the arithmetic it claims, not that the formula suits your case.</li>' +
+      '<li><strong>Must always hold</strong> is a property test, such as box panels adding up to exactly the volume of the box.</li>' +
+      '<li>None of this is a physical test. Anything marked Measure at the bench depends on your machine or material, and the tool tells you what to measure.</li>' +
+      (untested.length ? '<li>No separate checks yet for: ' + esc(untested.join(', ')) + '. These are single-formula tools whose method is stated on their page.</li>' : '') +
+      '</ul></div>' + blocks + '</section>');
+  })();
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-jump]');
+    if (a) setTimeout(function () { var el = $('checks-' + a.getAttribute('data-jump')); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
+  });
 
   function route() {
-    var id = location.hash.slice(1), tool = TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
+    var id = location.hash.slice(1), checks = id === 'checks', tool = checks ? null : TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
+    $('tool-checks').hidden = !checks;
+    $('checks-link').classList.toggle('on', checks);
     TOOLS.forEach(function (t) {
       $('tool-' + t.id).hidden = t !== tool;
       if (t === tool) $('nav-' + t.id).setAttribute('aria-current', 'page'); else $('nav-' + t.id).removeAttribute('aria-current');
     });
-    $('sheet-code').textContent = tool.code;
-    document.title = tool.name + ' · Maker toolbox';
-    var link = $('nav-' + tool.id);
-    nav.scrollLeft = link.offsetLeft - nav.clientWidth / 2 + link.offsetWidth / 2; /* keeps the current tool in view on the phone strip */
+    $('sheet-code').textContent = checks ? 'CHK' : tool.code;
+    document.title = (checks ? 'Checks' : tool.name) + ' · Maker toolbox';
+    if (tool) { var link = $('nav-' + tool.id); nav.scrollLeft = link.offsetLeft - nav.clientWidth / 2 + link.offsetWidth / 2; } /* keeps the current tool in view on the phone strip */
   }
+  window.addEventListener('hashchange', route);
+  route();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(route); /* widths change once the web fonts arrive */
+
   /* Filter the index as you type. Slash focuses the box, Enter opens the first match. */
   var find = $('find');
   var matches = function () {
@@ -1475,7 +1957,4 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); find.focus(); }
   });
-  window.addEventListener('hashchange', route);
-  route();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(route); /* widths change once the web fonts arrive */
 })();

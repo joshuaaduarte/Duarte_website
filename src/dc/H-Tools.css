@@ -1,0 +1,30 @@
+.ht a{color:#F0894A}.ht a:hover{color:#FFB27F}
+.ht .find{box-sizing:border-box;width:100%;min-height:48px;padding:8px 14px;border:1px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'Barlow',sans-serif;font-size:18px;border-radius:0}
+.ht .find::placeholder{color:#8F8A81}
+.ht .find:focus,.ht .num:focus{outline:none;border-color:#E8763A}
+.ht .chips{display:flex;flex-wrap:wrap;gap:8px}
+.ht .chips button{min-height:44px;padding:0 14px;border:1px solid #5A564F;background:transparent;color:#D8D3CA;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.ht .chips button:hover{color:#FFB27F}
+.ht .chips button.on{background:#F2EFE8;border-color:#F2EFE8;color:#121110}
+.ht .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0;border-top:1px solid #5A564F;border-left:1px solid #5A564F}
+.ht .card{box-sizing:border-box;padding:14px 16px 16px;border-right:1px solid #5A564F;border-bottom:1px solid #5A564F;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:128px}
+.ht .card:hover{background:#1B1612}
+.ht .card .code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96;display:flex;justify-content:space-between;gap:8px}
+.ht .card .nm{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:23px;line-height:1.1;color:#F2EFE8;text-transform:uppercase;letter-spacing:.02em}
+.ht .card .blurb{font-size:15px;line-height:1.4;color:#A49F96}
+.ht .fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ht .fld label{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.ht .num{box-sizing:border-box;width:100%;min-height:48px;padding:8px 12px;border:1px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:17px;border-radius:0}
+.ht .bcrow{display:grid;grid-template-columns:44px 1fr 1fr 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #2C2A27;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:14px;color:#F2EFE8}
+.ht .bcrow.hd{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96;border-bottom:1px solid #5A564F}
+.ht .bcrow span:not(:first-child){text-align:right}
+@media (max-width:860px){.ht section{padding-left:20px!important;padding-right:20px!important}.ht section>div:first-child>span.mono:last-child{display:none}.ht section>div:first-child>h2{font-size:38px!important}.ht section>div:first-child>span.mono:first-child{flex:none}.ht .card{min-height:0}}
+.ht.emb{padding:0 !important;background:transparent !important}
+.ht.emb>div{border:0 !important;max-width:none !important}
+.tb{padding:0 40px 64px;display:flex;flex-direction:column;gap:14px}
+.tb-bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.tb-bar .find{flex:1 1 280px;max-width:420px}
+.ht a.card{text-decoration:none;color:inherit}
+.ht a.card:hover .code span:last-child{color:#F0894A}
+.ht .card[hidden]{display:none}
+@media (max-width:860px){.tb{padding:0 20px 48px}}
