@@ -18,7 +18,8 @@ export class DCLogic {
 }
 
 const HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
-const EVENTS = ['click', 'input', 'change', 'keydown', 'submit'];
+// onChange in a template means "as the value changes", so it listens to input events.
+const EVENTS = ['click', 'input', 'keydown', 'submit', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel'];
 
 function lookup(expr, scope) {
   if (expr === 'true') return true;
@@ -103,8 +104,11 @@ function patch(from, to) {
       for (const attr of want.attributes) {
         if (have.getAttribute(attr.name) !== attr.value) have.setAttribute(attr.name, attr.value);
       }
-      if ('value' in have && want.hasAttribute('value') && have.value !== want.getAttribute('value') && document.activeElement !== have) {
+      if ('value' in have && want.hasAttribute('value') && have.value !== want.getAttribute('value')) {
         have.value = want.getAttribute('value');
+      }
+      if (have.type === 'checkbox' && have.checked !== want.hasAttribute('checked')) {
+        have.checked = want.hasAttribute('checked');
       }
       have._dc = want._dc;
       patch(have, want);
@@ -135,7 +139,7 @@ export function mount(name, Component, props) {
       root.addEventListener(type, (event) => {
         for (let n = event.target; n && n !== root; n = n.parentNode) {
           if (n.disabled) return;
-          const fn = n._dc && n._dc[type];
+          const fn = n._dc && (n._dc[type] || (type === 'input' && n._dc.change));
           if (fn) {
             fn(event);
             return;

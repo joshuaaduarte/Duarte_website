@@ -1,0 +1,15 @@
+[data-dc="F-CAD"] .f{stroke:#E4E0D7;stroke-width:1;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer}
+[data-dc="F-CAD"] .f.t{fill:#1D1C1A}[data-dc="F-CAD"] .f.sx{fill:#2A2824}[data-dc="F-CAD"] .f.sy{fill:#34312C}[data-dc="F-CAD"] .f.b{fill:#121110}
+[data-dc="F-CAD"] .f.sel.t{fill:#6B3418}[data-dc="F-CAD"] .f.sel.sx{fill:#8C4621}[data-dc="F-CAD"] .f.sel.sy{fill:#9A5026}
+[data-dc="F-CAD"] .f.lt{fill:#DCD7CD;stroke:none}[data-dc="F-CAD"] .f.dot{fill:#DCD7CD;stroke:none}[data-dc="F-CAD"] .f.mag{fill:#E8763A;stroke:none}
+[data-dc="F-CAD"] .f.sel.lt{fill:#F0B48C}
+[data-dc="F-CAD"] .seg{min-height:44px;padding:0 16px;border:1px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+[data-dc="F-CAD"] .seg.on{background:#F2EFE8;color:#121110;border-color:#F2EFE8}
+[data-dc="F-CAD"] .part{display:grid;grid-template-columns:44px 40px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:56px;padding:4px 10px 4px 0;border-bottom:1px solid #2C2A27;transition:background .2s}
+[data-dc="F-CAD"] .part.on{background:#2B1C12}
+[data-dc="F-CAD"] .pick{display:flex;flex-direction:column;align-items:flex-start;padding:6px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+[data-dc="F-CAD"] input[type=range]{width:100%;accent-color:#E8763A;min-height:44px}
+[data-dc="F-CAD"] input[type=checkbox]{width:20px;height:20px;accent-color:#E8763A;margin:12px}
+@media (max-width:760px){section{padding-left:20px!important;padding-right:20px!important}}
+[data-dc="F-CAD"] .emb{padding:0 !important;background:transparent !important}
+[data-dc="F-CAD"] .emb>div{border:0 !important;max-width:none !important}

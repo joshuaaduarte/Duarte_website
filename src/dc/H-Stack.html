@@ -1,0 +1,124 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section id="stack" aria-label="Tolerance stack-up" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 36px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">T</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Will it fit?</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Try it · Tolerance stack-up</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-end">
+<p class="cond" style="flex: 1.4 1 520px; min-width: 0; margin: 0; max-width: 760px; font-weight: 500; font-size: 34px; line-height: 1.12; color: #F2EFE8">Every part can pass inspection and the assembly can still fail. Here is how that happens.</p>
+<p style="flex: 1 1 360px; min-width: 0; margin: 0; max-width: 560px">Three parts sit in one pocket and need a small gap left over. Change what each supplier can hold, then build 2,000 of them and see how many fit.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 40px 56px; align-items: flex-start">
+
+<div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span class="mono" style="font-size: 11px; color: #A49F96">Start from</span>
+<div role="group" aria-label="Presets" style="display: flex; flex-wrap: wrap">
+<sc-for list="{{ presets }}" as="p" hint-placeholder-count="3">
+<button type="button" class="{{ p.cls }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}">{{ p.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div>
+<div class="mono" style="display: grid; grid-template-columns: 150px minmax(0,1fr) 76px; gap: 16px; padding: 8px 0; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F; font-size: 11px; color: #A49F96"><span>Part</span><span>What the supplier holds</span><span style="text-align: right">± mm</span></div>
+<sc-for list="{{ dims }}" as="d" hint-placeholder-count="4">
+<div class="sl">
+<label for="{{ d.id }}" style="display: flex; flex-direction: column; line-height: 1.2"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">{{ d.label }}</span><span class="mono" style="font-size: 11px; color: #A49F96">{{ d.nom }} mm</span></label>
+<input id="{{ d.id }}" type="range" min="0.01" max="0.15" step="0.01" value="{{ d.tol }}" onChange="{{ d.set }}">
+<span class="mono" style="font-size: 14px; color: #F2EFE8; text-align: right">±{{ d.tolTxt }}</span>
+</div>
+</sc-for>
+<div class="sl" style="border-bottom: 1.5px solid #5A564F">
+<label for="hs-shift" style="display: flex; flex-direction: column; line-height: 1.2"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Spacer drift</span><span class="mono" style="font-size: 11px; color: #A49F96">Runs thick</span></label>
+<input id="hs-shift" type="range" min="0" max="1" step="0.05" value="{{ shift }}" onChange="{{ setShift }}">
+<span class="mono" style="font-size: 14px; color: #F2EFE8; text-align: right">{{ shiftTxt }}</span>
+</div>
+</div>
+
+<p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 460px">Drift is where the supplier’s process sits inside its tolerance. At 0% the spacers average dead on nominal. At 90% nearly all of them run thick, and every one still passes inspection.</p>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px">
+<sc-for list="{{ rerollBtn }}" as="r" hint-placeholder-count="1"><button type="button" class="cta" onClick="{{ r.go }}">Build 2,000 more</button></sc-for>
+<span class="mono" style="font-size: 12px; color: #A49F96">Part cost {{ costTxt }}× as drawn</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 24px; border-top: 1px solid #2C2A27">
+<span class="mono" style="font-size: 11px; color: #A49F96">Three things to try</span>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px 12px; font-size: 16px; max-width: 480px">
+<span class="mono" style="font-size: 13px; color: #F0894A; padding-top: 2px">01</span><span>Press <b style="color: #F2EFE8; font-weight: 600">Supplier drifts</b>. No drawing changed and no part got worse, but the line now makes scrap.</span>
+<span class="mono" style="font-size: 13px; color: #F0894A; padding-top: 2px">02</span><span>Press <b style="color: #F2EFE8; font-weight: 600">Tighten everything</b>. It fits again, and look at what the parts cost.</span>
+<span class="mono" style="font-size: 13px; color: #F0894A; padding-top: 2px">03</span><span>Go back to drifting, then fix it by loosening or tightening one part only. That is the cheap fix, and finding it is the job.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1.7 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+
+<div style="border: 1px solid #5A564F; padding: 12px 16px 8px">
+<svg viewBox="0 0 720 256" role="img" aria-label="{{ drawAria }}" style="display: block; width: 100%; height: auto">
+<path d="{{ housingD }}" fill="#2A2824" class="ink"></path>
+<sc-for list="{{ parts }}" as="p" hint-placeholder-count="3">
+<g>
+<rect x="{{ p.x }}" y="96" width="{{ p.w }}" height="84" class="part"></rect>
+<line x1="{{ p.x }}" y1="62" x2="{{ p.x }}" y2="92" class="thin"></line>
+<line x1="{{ p.x2 }}" y1="62" x2="{{ p.x2 }}" y2="92" class="thin"></line>
+<line x1="{{ p.x }}" y1="68" x2="{{ p.x2 }}" y2="68" class="thin"></line>
+<text x="{{ p.cx }}" y="58" text-anchor="middle" class="svgl">{{ p.dim }}</text>
+<text x="{{ p.cx }}" y="143" text-anchor="middle" class="svgm">{{ p.label }}</text>
+</g>
+</sc-for>
+<sc-if value="{{ clash }}" hint-placeholder-val="{{ false }}">
+<rect x="{{ clashX }}" y="96" width="{{ clashW }}" height="84" fill="#E8763A"></rect>
+</sc-if>
+<line x1="100" y1="214" x2="100" y2="232" class="thin"></line>
+<line x1="{{ wallX }}" y1="214" x2="{{ wallX }}" y2="232" class="thin"></line>
+<line x1="100" y1="226" x2="{{ wallX }}" y2="226" class="thin"></line>
+<text x="350" y="246" text-anchor="middle" class="svgl">{{ pocketDim }}</text>
+<line x1="{{ gapMid }}" y1="96" x2="{{ gapMid }}" y2="30" stroke="#E8763A" stroke-width="1"></line>
+<line x1="{{ gapMid }}" y1="30" x2="690" y2="30" stroke="#E8763A" stroke-width="1"></line>
+<text x="690" y="22" text-anchor="end" class="svgl" style="fill: #F0894A">{{ gapTxt }}</text>
+<text x="20" y="22" class="svgm">Section A–A · gap drawn 12× wide</text>
+</svg>
+</div>
+
+<div>
+<p class="cond" style="margin: 0 0 4px; font-weight: 600; font-size: 30px; line-height: 1.12; color: #F2EFE8">{{ verdictA }} <span class="{{ verdictCls }}">{{ verdictB }}</span></p>
+<svg viewBox="0 0 720 220" role="img" aria-label="{{ histAria }}" style="display: block; width: 100%; height: auto">
+<rect x="{{ specX }}" y="18" width="{{ specW }}" height="162" fill="#1D1B19"></rect>
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="36">
+<rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" class="{{ b.cls }}"></rect>
+</sc-for>
+<line x1="40" y1="180" x2="680" y2="180" class="ink"></line>
+<line x1="{{ specX }}" y1="10" x2="{{ specX }}" y2="186" stroke="#F2EFE8" stroke-width="1" stroke-dasharray="5 4"></line>
+<line x1="{{ specX2 }}" y1="10" x2="{{ specX2 }}" y2="186" stroke="#F2EFE8" stroke-width="1" stroke-dasharray="5 4"></line>
+<text x="{{ specMid }}" y="14" text-anchor="middle" class="svgm">Fits · 0.05 to 0.35</text>
+<text x="{{ specXl }}" y="34" text-anchor="end" class="svgm" style="fill: #F0894A">Binds</text>
+<text x="{{ specXr }}" y="34" class="svgm" style="fill: #F0894A">Rattles</text>
+<sc-for list="{{ ticks }}" as="t" hint-placeholder-count="7">
+<g><line x1="{{ t.x }}" y1="180" x2="{{ t.x }}" y2="186" class="thin"></line><text x="{{ t.x }}" y="202" text-anchor="middle" class="svgm">{{ t.label }}</text></g>
+</sc-for>
+<text x="680" y="216" text-anchor="end" class="svgm">Gap left over, mm</text>
+</svg>
+</div>
+
+<div class="tiles" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F">
+<div class="tile"><span class="mono" style="font-size: 11px; color: #A49F96">Worst case</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ wcRange }}</span><span class="mono {{ wcCls }}" style="font-size: 12px">{{ wcVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">Every part at its limit at once. Safe, and expensive.</span></div>
+<div class="tile"><span class="mono" style="font-size: 11px; color: #A49F96">Statistical · 3 sigma</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ rssRange }}</span><span class="mono {{ rssCls }}" style="font-size: 12px">{{ rssVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">What the math predicts once the drift is known.</span></div>
+<div class="tile"><span class="mono" style="font-size: 11px; color: #A49F96">Built · 2,000</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ yieldTxt }}</span><span class="mono {{ builtCls }}" style="font-size: 12px">{{ builtVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">{{ builtNote }}</span></div>
+</div>
+
+</div>
+</div>
+
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 900px; font-size: 16px; color: #A49F96">This is a toy with made-up parts, not a Lucid drawing. Each part is sampled from a normal spread across its tolerance, and anything out of tolerance is rejected before assembly. Cost uses a simple rule: half the tolerance, twice the price.</p>
+
+</section>
+</div>
+</div>
