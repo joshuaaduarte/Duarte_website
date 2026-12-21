@@ -14,8 +14,8 @@
     "img": "images/projects/gambitAssembly.jpg",
     "alt": "Gambit automated chessboard project",
     "desc": "An automated chess set that moves its own pieces. I lead the hardware design: a CoreXY gantry and magnet under the board, a Hall-effect sensor grid, and a wooden playing surface.",
-    "link": "https://github.com/joshuaaduarte/Gambit",
-    "linkKind": "GitHub"
+    "link": "/work/gambit/",
+    "linkKind": "Case study"
   },
   {
     "title": "Ana & Joshua Wedding Site",

@@ -1,0 +1,244 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../../layouts/Base.astro';
+import Piece from '../../../components/Piece.astro';
+import hero from '../../../../public/media/images/projects/gambitAssembly.jpg';
+import first from '../../../../public/media/images/blog/6-2gambit4.JPG';
+import magnet from '../../../../public/media/images/blog/7-22/gambitPiece.JPG';
+import matrix from '../../../../public/media/images/blog/7-20/gambit5.JPG';
+
+const log = [
+  [4, 'May 29', 'Motors would not repeat a move', 'The script stored motor positions as absolute when I wanted relative. Found after a day and a half.'],
+  [24, 'Jun 18', 'First motor mount printed', 'One side slightly off where it meets the rod mounts. A quick fix.'],
+  [33, 'Jun 27', 'First install on the board', 'The middle rod slants on every change of direction and the belt slips off.'],
+  [35, 'Jun 29', 'Redesign', 'Stiffer rods and a groove to hold the belt.'],
+  [38, 'Jul 2', 'Sensors salvaged', 'Took the old matrix apart to reuse its Hall effect sensors, and added an acrylic sheet to the model so people can see how it works.'],
+  [41, 'Jul 5', 'Gantry runs smoothly', 'Old setup dismantled, new base cut in the shop, everything aligned with calipers.'],
+  [43, 'Jul 7', 'It works', '64 Hall effect sensors at 2.25 in spacing, soldered by hand, read a magnet through 0.22 in of acrylic.'],
+  [57, 'Jul 21', 'Matrix does not fit the acrylic', 'Sensors off their marks on the far side. Unsoldered and resoldered. First resin-printed pieces.'],
+  [58, 'Jul 22', 'First piece moved by script', 'Two coordinates in, the electromagnet carries a piece from one to the other.'],
+] as const;
+---
+<Base title="Gambit · Joshua Duarte" description="Gambit is a chessboard that moves its own pieces: a CoreXY gantry and electromagnet under the board, a Hall effect sensor grid, and a chess engine. How it works, how it changed between revisions, and the build log." sheet="Hardware · Detail G">
+<div class="gp">
+
+<section class="gp-pad gp-top">
+  <div class="gp-title">
+    <div class="mono" style="font-size: 13px; color: #A49F96"><a href="/work/#hardware" style="color: #A49F96">Hardware</a> / Detail G / Sheet 1 of 1</div>
+    <h1 class="cond">Gambit</h1>
+    <p class="cond gp-lead">A chessboard that moves its own pieces, so you can play a physical game against an opponent who is not in the room.</p>
+  </div>
+  <div class="gp-btns">
+    <a href="/#play" class="gp-btn">Play a game →</a>
+    <a href="#case" class="gp-btn line">Solve the case file →</a>
+  </div>
+</section>
+
+<figure class="gp-pad gp-hero">
+  <Image src={hero} alt="CAD render of Gambit with the playing surface lifted to show the CoreXY gantry underneath" widths={[640, 1100, 1196]} sizes="(max-width: 860px) 100vw, 1300px" loading="eager" />
+  <figcaption class="mono">Fig. 1 · Current revision, playing surface lifted to show the gantry</figcaption>
+</figure>
+
+<section aria-label="Project facts" class="gp-facts">
+  <div><span>My role</span><span>Project lead, mechanical design</span></div>
+  <div><span>Timeline</span><span>January 2021 to now</span></div>
+  <div><span>Team</span><span>Five at Texas A&amp;M, then solo</span></div>
+  <div><span>Envelope</span><span>27 × 25 × 2.5 in</span></div>
+  <div><span>Play area</span><span>18 × 18 in, regulation</span></div>
+  <div><span>Engine</span><span>Plays at about 1600</span></div>
+</section>
+
+<section class="gp-sec">
+  <h2>A · Why build it</h2>
+  <div>
+    <p class="cond gp-big">In January 2021 nobody could sit across a board from anybody.</p>
+    <p>I wanted a real board with real pieces and an opponent who could be anywhere. It was also an excuse to put mechanical, electrical and software work into one object, which is the kind of project I like most.</p>
+  </div>
+</section>
+
+<section class="gp-sec">
+  <h2>B · How it works</h2>
+  <div>
+    <p>You move your own pieces by hand. Linear Hall effect sensors under the board read where every piece sits, and a chess engine written in C++ decides the reply.</p>
+    <p>Then an electromagnet on a CoreXY gantry under the playing surface drags Gambit’s piece to its square. It slides along the gaps between squares so it never bumps another piece, and a knight takes the grid lines around its neighbors.</p>
+    <p>The margin on each side of the 18 × 18 in play area is there on purpose. It gives the gantry somewhere to park captured pieces.</p>
+  </div>
+</section>
+
+<section class="gp-sec">
+  <h2>C · Revision history</h2>
+  <div style="gap: 28px">
+    <p class="cond gp-big">Same play area. 64% less box around it.</p>
+    <div class="gp-rev" data-view="both">
+      <div class="gp-draw">
+        <svg viewBox="0 0 560 400" role="img" aria-label="Rev A and Rev C drawn to the same scale, from above and from the side. Rev C is shorter, narrower and less than half as tall.">
+          <text x="12" y="20" class="svgm">Fig. C1 · Both revisions at one scale · 1 in = 8 px</text>
+          <text x="12" y="52" class="svgm">Plan</text>
+          <rect x="152" y="40" width="256" height="216" class="shape a"></rect>
+          <rect x="172" y="48" width="216" height="200" class="shape c"></rect>
+          <rect x="208" y="76" width="144" height="144" fill="none" stroke="#8F8A81" stroke-width="0.75"></rect>
+          <text x="280" y="152" text-anchor="middle" class="svgm">Play area 18 × 18</text>
+          <text x="12" y="300" class="svgm">Side</text>
+          <rect x="152" y="318" width="256" height="44" class="shape a"></rect>
+          <rect x="172" y="342" width="216" height="20" class="shape c"></rect>
+          <line x1="120" y1="362.5" x2="440" y2="362.5" stroke="#8F8A81" stroke-width="0.75"></line>
+          <text x="420" y="334" class="svgm">A · 5.5 in</text>
+          <text x="420" y="356" class="svgm" style="fill: #F0894A">C · 2.5 in</text>
+          <text x="280" y="388" text-anchor="middle" class="svgm">Dashed = Rev A · Solid = Rev C</text>
+        </svg>
+      </div>
+      <div class="gp-side">
+        <div role="group" aria-label="Show revision" style="display: flex; flex-wrap: wrap">
+          <button type="button" class="gp-seg on" aria-pressed="true" data-v="both">Both</button>
+          <button type="button" class="gp-seg" aria-pressed="false" data-v="a">Rev A</button>
+          <button type="button" class="gp-seg" aria-pressed="false" data-v="c">Rev C</button>
+        </div>
+        <div class="gp-tiles">
+          <div><span class="mono">Volume</span><b class="cond">−64%</b></div>
+          <div><span class="mono">Height</span><b class="cond">−55%</b></div>
+          <div><span class="mono">Footprint</span><b class="cond">−22%</b></div>
+        </div>
+        <p id="gp-note" aria-live="polite" style="font-size: 16px; color: #A49F96">Rev C fits inside Rev A in every direction. The numbers are worked out from the two envelopes in the table.</p>
+      </div>
+    </div>
+    <div class="gp-table">
+      <div class="mono gp-rv gp-rvh"><span>Rev</span><span>Envelope</span><span>Sensing</span><span>What changed</span></div>
+      <div class="gp-rv" data-row="a"><span class="mono" style="font-size: 14px; color: #F2EFE8">A</span><span class="mono" style="font-size: 13px">32 × 27 × 5.5 in</span><span>Reed switches</span><span>Senior design project at Texas A&amp;M with four other mechanical engineers. Fully working, but large and hard to assemble.</span></div>
+      <div class="gp-rv" data-row="c"><span class="mono" style="font-size: 14px; color: #F0894A">C</span><span class="mono" style="font-size: 13px">27 × 25 × 2.5 in</span><span>Linear Hall effect</span><span>Less than half the height, fewer parts, a stiffer structure. Analog sensing reads pieces more reliably than binary switches, and the engine got stronger.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="gp-pad gp-figs">
+  <figure><Image src={first} alt="The first Gambit build: wooden case with a chessboard top, printed pieces, and wiring visible through an open side" width={900} /><figcaption>Fig. 2 · The first build, June 2022</figcaption></figure>
+  <figure><Image src={magnet} alt="A printed pawn on the acrylic sensor grid with the electromagnet on its carriage underneath" width={900} /><figcaption>Fig. 3 · Electromagnet under the sensor grid, day 58</figcaption></figure>
+  <figure><Image src={matrix} alt="Close view of hand-soldered Hall effect sensor wiring routed through an acrylic grid" width={900} /><figcaption>Fig. 4 · 64 sensors, wired by hand</figcaption></figure>
+</section>
+
+<section class="gp-sec">
+  <h2>D · Build log, summer 2022</h2>
+  <div style="gap: 20px">
+    <p class="cond gp-big">I wrote down every day of one rebuild. 34 of the 60 entries are about this board.</p>
+    <p>The summer before Berkeley I rebuilt the gantry and replaced the reed switches with Hall effect sensors, and blogged it daily. These are the days that mattered, in the order they happened.</p>
+    <div class="gp-log">
+      {log.map(([n, date, title, text]) => (
+        <a class="gp-wp" href={`/blog/pages/day${n}.html`}><span class="d">Day {String(n).padStart(2, '0')}<br /><span style="color: #8F8A81">{date}</span></span><span><b>{title}</b>{text}</span></a>
+      ))}
+    </div>
+    <div><a href="/log/" class="mono" style="font-size: 13px">Open the whole logbook →</a></div>
+  </div>
+</section>
+
+<div id="case" style="margin-top: 88px; border-top: 1.5px solid #5A564F">
+  <Piece name="H-Case" minHeight="900px" fallback="The case file needs JavaScript. The story is in the build log, days 33 to 41." />
+</div>
+
+<section class="gp-sec" style="padding-top: 56px; border-top: 1.5px solid #5A564F">
+  <h2>E · Next</h2>
+  <div>
+    <p>An engine with adjustable skill, a small interface on the board itself, and a companion phone app.</p>
+    <div class="mono gp-tags"><span>CAD</span><span>Tolerance analysis</span><span>FMEA</span><span>PCB design</span><span>C++</span><span>Woodworking</span></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px 32px"><a href="https://github.com/joshuaaduarte/Gambit" rel="noopener" class="mono" style="font-size: 13px">Source on GitHub →</a><a href="/tools/#gambit" class="mono" style="font-size: 13px">Gambit move planner →</a></div>
+  </div>
+</section>
+
+<nav aria-label="More" class="gp-foot">
+  <a href="/"><span class="mono">← Back to</span><span class="cond">The home sheet</span></a>
+  <a href="/work/"><span class="mono">Next →</span><span class="cond">All work</span></a>
+</nav>
+
+</div>
+</Base>
+
+<script>
+  import '../../../dc/H-Case.js';
+  const rev = document.querySelector<HTMLElement>('.gp-rev');
+  const note = document.getElementById('gp-note');
+  const notes: Record<string, string> = {
+    both: 'Rev C fits inside Rev A in every direction. The numbers are worked out from the two envelopes in the table.',
+    a: 'Rev A: 32 × 27 × 5.5 in. Fully working, but large and hard to assemble.',
+    c: 'Rev C: 27 × 25 × 2.5 in. Less than half the height, with fewer parts and a stiffer structure.',
+  };
+  document.querySelectorAll<HTMLButtonElement>('.gp-seg').forEach((b) => b.addEventListener('click', () => {
+    const v = b.dataset.v!;
+    rev!.dataset.view = v;
+    document.querySelectorAll<HTMLButtonElement>('.gp-seg').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+    document.querySelectorAll<HTMLElement>('.gp-rv[data-row]').forEach((r) => r.classList.toggle('hot', r.dataset.row === v));
+    note!.textContent = notes[v];
+  }));
+</script>
+
+<style is:global>
+.gp{font-size:18px;line-height:1.6}
+.gp-pad{padding-left:40px;padding-right:40px}
+.gp-top{padding-top:56px;padding-bottom:40px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:28px 56px}
+.gp-title{flex:1.4 1 520px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.gp-title h1{margin:0;font-weight:700;font-size:clamp(72px,12vw,176px);line-height:.86;text-transform:uppercase;letter-spacing:.01em;color:#F2EFE8}
+.gp-lead{margin:0;max-width:760px;font-weight:500;font-size:34px;line-height:1.12;color:#F2EFE8}
+.gp-btns{display:flex;flex-wrap:wrap;gap:12px}
+.gp-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:1.5px solid #E8763A;background:#E8763A;color:#121110;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.gp-btn:hover{background:#FFB27F;border-color:#FFB27F;color:#121110}
+.gp-btn.line{background:transparent;border-color:#D8D3CA;color:#F2EFE8}
+.gp-btn.line:hover{background:#2B1C12;color:#F2EFE8}
+.gp-hero{margin:0;display:flex;flex-direction:column;gap:10px}
+.gp-hero img{display:block;width:100%;height:600px;object-fit:cover;border:1px solid #5A564F;background:#1B1917}
+.gp-hero figcaption{font-size:12px;color:#A49F96}
+.gp-facts{margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));border-top:1.5px solid #5A564F}
+.gp-facts>div{padding:16px 20px;border-right:1px solid #5A564F;border-bottom:1px solid #5A564F;display:flex;flex-direction:column;gap:4px}
+.gp-facts span:first-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.gp-facts span:last-child{font-weight:500;color:#F2EFE8}
+.gp-sec{padding:72px 40px 0;display:flex;flex-wrap:wrap;gap:24px 48px}
+.gp-sec>h2{flex:1 1 220px;margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:500;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#F0894A}
+.gp-sec>div{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.gp-sec p{margin:0;max-width:760px}
+.gp-big{font-weight:600;font-size:36px;line-height:1.1;color:#F2EFE8}
+.gp-rev{display:flex;flex-wrap:wrap;gap:28px 40px;align-items:flex-start}
+.gp-draw{flex:1.4 1 420px;min-width:0;border:1px solid #5A564F;padding:12px 16px}
+.gp-draw svg{display:block;width:100%;height:auto}
+.gp-side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.gp-seg{min-height:44px;padding:0 16px;border:1px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-right:-1px}
+.gp-seg:hover{border-color:#F2EFE8;position:relative}
+.gp-seg.on{background:#F2EFE8;color:#121110;border-color:#F2EFE8}
+.gp-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid #5A564F;border-left:1px solid #5A564F}
+.gp-tiles>div{padding:16px 18px;border-right:1px solid #5A564F;border-bottom:1px solid #5A564F;display:flex;flex-direction:column;gap:4px;min-width:0}
+.gp-tiles span{font-size:11px;color:#A49F96}
+.gp-tiles b{font-weight:600;font-size:40px;line-height:1;color:#F2EFE8}
+.gp .shape{fill:none;stroke-width:1.5;transition:opacity .25s}
+.gp .shape.a{stroke:#D8D3CA;stroke-dasharray:6 5}
+.gp .shape.c{stroke:#E8763A;fill:#2B1C12}
+.gp-rev[data-view="c"] .shape.a,.gp-rev[data-view="a"] .shape.c{opacity:.22}
+.gp .svgm{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;fill:#A49F96;text-transform:uppercase}
+.gp-table{border-top:1.5px solid #5A564F}
+.gp-rv{display:grid;grid-template-columns:70px 170px minmax(140px,1fr) minmax(260px,2fr);gap:16px;padding:16px 0;border-bottom:1px solid #2C2A27;align-items:baseline}
+.gp-rv.hot{background:#2B1C12}
+.gp-rvh{padding:10px 0;border-bottom:1px solid #5A564F;font-size:11px;color:#A49F96}
+.gp-figs{padding-top:72px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:24px}
+.gp-figs figure{margin:0;display:flex;flex-direction:column;gap:10px}
+.gp-figs img{display:block;width:100%;height:300px;object-fit:cover;border:1px solid #5A564F}
+.gp-figs figcaption{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#A49F96}
+.gp-log{border-top:1.5px solid #5A564F;max-width:900px}
+.gp-wp{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;padding:14px 0;border-bottom:1px solid #2C2A27;color:#D8D3CA;text-decoration:none}
+.gp-wp:hover{background:#1B1612;color:#D8D3CA}
+.gp-wp .d{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#F0894A;line-height:1.5}
+.gp-wp b{display:block;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:24px;line-height:1.1;text-transform:uppercase;letter-spacing:.02em;color:#F2EFE8;margin-bottom:4px}
+.gp-tags{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#D8D3CA}
+.gp-tags span{padding:6px 12px;border:1px solid #5A564F}
+.gp-foot{margin-top:88px;border-top:1.5px solid #5A564F;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.gp-foot a{padding:36px 40px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:#D8D3CA}
+.gp-foot a:first-child{border-right:1px solid #5A564F}
+.gp-foot a:hover{background:#2B1C12}
+.gp-foot .mono{font-size:12px;color:#A49F96}
+.gp-foot .cond{font-weight:600;font-size:36px;line-height:1.05;color:#F2EFE8}
+@media (prefers-reduced-motion:reduce){.gp .shape{transition:none}}
+@media (max-width:860px){
+.gp-pad,.gp-sec{padding-left:20px;padding-right:20px}
+.gp-hero img{height:280px}
+.gp-lead{font-size:26px}.gp-big{font-size:28px}
+.gp-rv{grid-template-columns:40px minmax(0,1fr);gap:6px 12px}
+.gp-rv>span:nth-child(n+3){grid-column:2}
+.gp-rvh{display:none}
+.gp-wp{grid-template-columns:72px minmax(0,1fr);gap:12px}
+.gp-tiles b{font-size:30px}
+.gp-foot a{padding:28px 20px}
+}
+</style>
