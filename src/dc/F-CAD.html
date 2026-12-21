@@ -3,12 +3,11 @@
 <section aria-label="Gambit CAD viewer" style="padding: 48px 40px 56px; display: flex; flex-wrap: wrap; gap: 40px 56px; align-items: flex-start">
 
 <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
-<div class="mono" style="display: flex; align-items: center; gap: 14px; font-size: 12px; color: #A49F96"><span>Sheet 02 · Detail C · Model</span><span style="flex: 1; max-width: 120px; border-top: 1px solid #5A564F"></span></div>
 <h2 class="cond" style="margin: 0; font-weight: 600; font-size: clamp(52px, 6.4vw, 96px); line-height: 0.92; color: #F2EFE8">Turn it <span style="color: #F0894A">over</span>.</h2>
 <p style="margin: 0; max-width: 460px">A simplified model of Gambit and its four layers. Drag to spin it, slide to pull it apart, and switch parts off to see what sits underneath.</p>
 
 <div style="display: flex; flex-direction: column; gap: 4px">
-<label for="ex" class="mono" style="display: flex; justify-content: space-between; font-size: 11px; color: #A49F96"><span>Explode</span><span style="color: #F2EFE8">{{ exLabel }}</span></label>
+<label for="ex" class="mono" style="display: flex; justify-content: space-between; font-size: 14px; color: #A49F96"><span>Explode</span><span style="color: #F2EFE8">{{ exLabel }}</span></label>
 <input id="ex" type="range" min="0" max="100" value="{{ ex }}" onChange="{{ setEx }}">
 </div>
 
@@ -19,21 +18,21 @@
 </div>
 
 <div aria-label="Parts">
-<div class="mono" style="display: grid; grid-template-columns: 44px 40px minmax(0, 1fr) auto; gap: 10px; padding: 8px 10px 8px 0; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F; font-size: 11px; color: #A49F96"><span style="text-align: center">Show</span><span>Item</span><span>Part</span><span>Qty</span></div>
+<div class="mono" style="display: grid; grid-template-columns: 44px 40px minmax(0, 1fr) auto; gap: 10px; padding: 8px 10px 8px 0; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F; font-size: 14px; color: #A49F96"><span style="text-align: center">Show</span><span>Item</span><span>Part</span><span>Qty</span></div>
 <sc-for list="{{ parts }}" as="p" hint-placeholder-count="4">
 <div class="{{ p.cls }}">
 <input type="checkbox" checked="{{ p.shown }}" onChange="{{ p.toggle }}" aria-label="{{ p.showLabel }}">
 <span class="mono" style="font-size: 14px; color: #F2EFE8">{{ p.n }}</span>
 <button type="button" class="pick" onClick="{{ p.pick }}" aria-pressed="{{ p.on }}"><span class="cond" style="font-weight: 600; font-size: 22px; line-height: 1.05; color: #F2EFE8">{{ p.name }}</span><span style="font-size: 14px; color: #A49F96">{{ p.matl }}</span></button>
-<span class="mono" style="font-size: 12px; color: #A49F96">{{ p.qty }}</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">{{ p.qty }}</span>
 </div>
 </sc-for>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border: 1px solid #5A564F; background: #1B1A18">
-<span class="mono" style="font-size: 11px; color: #F0894A">Item {{ info.n }} · {{ info.name }}</span>
+<span class="mono" style="font-size: 14px; color: #F0894A">Item {{ info.n }} · {{ info.name }}</span>
 <p style="margin: 0; font-size: 16px; color: #F2EFE8; max-width: 536px">{{ info.what }}</p>
-<a href="#" class="mono" style="font-size: 12px; text-decoration: none">{{ info.link }} →</a>
+<a href="#" class="mono" style="font-size: 14px; text-decoration: none">{{ info.link }} →</a>
 </div>
 </div>
 
@@ -46,10 +45,10 @@
 </sc-for>
 </g>
 </svg>
-<div class="mono" aria-hidden="true" style="position: absolute; left: 14px; top: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #A49F96"><span>Az {{ yawLabel }}°</span><span>El {{ elLabel }}°</span></div>
-<div class="mono" aria-hidden="true" style="position: absolute; right: 14px; top: 12px; font-size: 11px; color: #A49F96">Drag to rotate</div>
+<div class="mono" aria-hidden="true" style="position: absolute; left: 14px; top: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: #A49F96"><span>Az {{ yawLabel }}°</span><span>El {{ elLabel }}°</span></div>
+<div class="mono" aria-hidden="true" style="position: absolute; right: 14px; top: 12px; font-size: 14px; color: #A49F96">Drag to rotate</div>
 </div>
-<figcaption class="mono" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 11px; color: #A49F96"><span>Gambit · Rev C · 27.0 × 25.0 × 2.5 in</span><span>Orthographic · Units: inches</span></figcaption>
+<figcaption class="mono" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 14px; color: #A49F96"><span>Gambit · Rev C · 27.0 × 25.0 × 2.5 in</span><span>Orthographic · Units: inches</span></figcaption>
 </figure>
 
 </section>

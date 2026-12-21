@@ -21,7 +21,7 @@ function stackSvg(sel) {
 const c = 0.866, s = 0.5, W = 150, D = 118, cx = 196;
 const P = (x, y, z) => (cx + (x - y) * c).toFixed(1) + ',' + (520 + (x + y) * s - z).toFixed(1);
 const H = [16, 6, 26, 26, 12, 16];
-let z = 500, o = '<svg viewBox="0 0 420 640" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" font-family="JetBrains Mono, monospace" font-size="10">';
+let z = 500, o = '<svg viewBox="0 0 420 640" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" font-family="Barlow, sans-serif" font-size="10">';
 H.forEach((h, i) => {
 const on = i === sel, st = on ? '#F0894A' : '#D8D3CA', top = on ? '#2B1C12' : '#1B1A18', side = on ? '#23170F' : '#141312';
 const zt = z, zb = z - h;

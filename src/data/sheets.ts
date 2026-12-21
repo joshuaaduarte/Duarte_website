@@ -3,7 +3,7 @@
 // which one the visitor is already on.
 export interface Sheet { id: string; name: string; note: string; href: string; under: string[] }
 export const sheets: Sheet[] = [
-  { id: 'home', name: 'Home', note: 'Who I am, on one sheet', href: '/', under: [] },
+  { id: 'home', name: 'Home', note: 'Who I am', href: '/', under: [] },
   { id: 'work', name: 'Work', note: 'Projects and case files', href: '/work/', under: ['/work/'] },
   { id: 'play', name: 'Play', note: 'Chess against Gambit', href: '/play/', under: ['/play/'] },
   { id: 'tools', name: 'Toolbox', note: 'Calculators for makers', href: '/tools/', under: ['/tools/'] },

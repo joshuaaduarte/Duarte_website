@@ -3,10 +3,9 @@
 <section aria-label="Tolerance stack-up" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 36px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">T</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Will it fit?</h2>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">Try it · Tolerance stack-up</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; color: #F2EFE8">Will it fit?</h2>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Try it · Tolerance stack-up</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-end">
@@ -19,7 +18,7 @@
 <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
 
 <div style="display: flex; flex-direction: column; gap: 10px">
-<span class="mono" style="font-size: 11px; color: #A49F96">Start from</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Start from</span>
 <div role="group" aria-label="Presets" style="display: flex; flex-wrap: wrap">
 <sc-for list="{{ presets }}" as="p" hint-placeholder-count="3">
 <button type="button" class="{{ p.cls }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}">{{ p.label }}</button>
@@ -28,16 +27,16 @@
 </div>
 
 <div>
-<div class="mono" style="display: grid; grid-template-columns: 150px minmax(0,1fr) 76px; gap: 16px; padding: 8px 0; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F; font-size: 11px; color: #A49F96"><span>Part</span><span>What the supplier holds</span><span style="text-align: right">± mm</span></div>
+<div class="mono" style="display: grid; grid-template-columns: 150px minmax(0,1fr) 76px; gap: 16px; padding: 8px 0; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F; font-size: 14px; color: #A49F96"><span>Part</span><span>What the supplier holds</span><span style="text-align: right">± mm</span></div>
 <sc-for list="{{ dims }}" as="d" hint-placeholder-count="4">
 <div class="sl">
-<label for="{{ d.id }}" style="display: flex; flex-direction: column; line-height: 1.2"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">{{ d.label }}</span><span class="mono" style="font-size: 11px; color: #A49F96">{{ d.nom }} mm</span></label>
+<label for="{{ d.id }}" style="display: flex; flex-direction: column; line-height: 1.2"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">{{ d.label }}</span><span class="mono" style="font-size: 14px; color: #A49F96">{{ d.nom }} mm</span></label>
 <input id="{{ d.id }}" type="range" min="0.01" max="0.15" step="0.01" value="{{ d.tol }}" onChange="{{ d.set }}">
 <span class="mono" style="font-size: 14px; color: #F2EFE8; text-align: right">±{{ d.tolTxt }}</span>
 </div>
 </sc-for>
 <div class="sl" style="border-bottom: 1.5px solid #5A564F">
-<label for="hs-shift" style="display: flex; flex-direction: column; line-height: 1.2"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Spacer drift</span><span class="mono" style="font-size: 11px; color: #A49F96">Runs thick</span></label>
+<label for="hs-shift" style="display: flex; flex-direction: column; line-height: 1.2"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Spacer drift</span><span class="mono" style="font-size: 14px; color: #A49F96">Runs thick</span></label>
 <input id="hs-shift" type="range" min="0" max="1" step="0.05" value="{{ shift }}" onChange="{{ setShift }}">
 <span class="mono" style="font-size: 14px; color: #F2EFE8; text-align: right">{{ shiftTxt }}</span>
 </div>
@@ -47,14 +46,14 @@
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px">
 <sc-for list="{{ rerollBtn }}" as="r" hint-placeholder-count="1"><button type="button" class="cta" onClick="{{ r.go }}">Build 2,000 more</button></sc-for>
-<span class="mono" style="font-size: 12px; color: #A49F96">Part cost {{ costTxt }}× as drawn</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Part cost {{ costTxt }}× as drawn</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 24px; border-top: 1px solid #2C2A27">
-<span class="mono" style="font-size: 11px; color: #A49F96">Three things to try</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Three things to try</span>
 <div style="display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px 12px; font-size: 16px; max-width: 480px">
-<span class="mono" style="font-size: 13px; color: #F0894A; padding-top: 2px">01</span><span>Press <b style="color: #F2EFE8; font-weight: 600">Supplier drifts</b>. No drawing changed and no part got worse, but the line now makes scrap.</span>
-<span class="mono" style="font-size: 13px; color: #F0894A; padding-top: 2px">02</span><span>Press <b style="color: #F2EFE8; font-weight: 600">Tighten everything</b>. It fits again, and look at what the parts cost.</span>
-<span class="mono" style="font-size: 13px; color: #F0894A; padding-top: 2px">03</span><span>Go back to drifting, then fix it by loosening or tightening one part only. That is the cheap fix, and finding it is the job.</span>
+<span class="mono" style="font-size: 14px; color: #F0894A; padding-top: 2px">01</span><span>Press <b style="color: #F2EFE8; font-weight: 600">Supplier drifts</b>. No drawing changed and no part got worse, but the line now makes scrap.</span>
+<span class="mono" style="font-size: 14px; color: #F0894A; padding-top: 2px">02</span><span>Press <b style="color: #F2EFE8; font-weight: 600">Tighten everything</b>. It fits again, and look at what the parts cost.</span>
+<span class="mono" style="font-size: 14px; color: #F0894A; padding-top: 2px">03</span><span>Go back to drifting, then fix it by loosening or tightening one part only. That is the cheap fix, and finding it is the job.</span>
 </div>
 </div>
 </div>
@@ -84,7 +83,7 @@
 <line x1="{{ gapMid }}" y1="96" x2="{{ gapMid }}" y2="30" stroke="#E8763A" stroke-width="1"></line>
 <line x1="{{ gapMid }}" y1="30" x2="690" y2="30" stroke="#E8763A" stroke-width="1"></line>
 <text x="690" y="22" text-anchor="end" class="svgl" style="fill: #F0894A">{{ gapTxt }}</text>
-<text x="20" y="22" class="svgm">Section A–A · gap drawn 12× wide</text>
+<text x="20" y="22" class="svgm">Gap drawn 12× wide</text>
 </svg>
 </div>
 
@@ -109,9 +108,9 @@
 </div>
 
 <div class="tiles" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F">
-<div class="tile"><span class="mono" style="font-size: 11px; color: #A49F96">Worst case</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ wcRange }}</span><span class="mono {{ wcCls }}" style="font-size: 12px">{{ wcVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">Every part at its limit at once. Safe, and expensive.</span></div>
-<div class="tile"><span class="mono" style="font-size: 11px; color: #A49F96">Statistical · 3 sigma</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ rssRange }}</span><span class="mono {{ rssCls }}" style="font-size: 12px">{{ rssVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">What the math predicts once the drift is known.</span></div>
-<div class="tile"><span class="mono" style="font-size: 11px; color: #A49F96">Built · 2,000</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ yieldTxt }}</span><span class="mono {{ builtCls }}" style="font-size: 12px">{{ builtVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">{{ builtNote }}</span></div>
+<div class="tile"><span class="mono" style="font-size: 14px; color: #A49F96">Worst case</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ wcRange }}</span><span class="mono {{ wcCls }}" style="font-size: 14px">{{ wcVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">Every part at its limit at once. Safe, and expensive.</span></div>
+<div class="tile"><span class="mono" style="font-size: 14px; color: #A49F96">Statistical · 3 sigma</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ rssRange }}</span><span class="mono {{ rssCls }}" style="font-size: 14px">{{ rssVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">What the math predicts once the drift is known.</span></div>
+<div class="tile"><span class="mono" style="font-size: 14px; color: #A49F96">Built · 2,000</span><span class="cond" style="font-weight: 600; font-size: 34px; line-height: 1; color: #F2EFE8">{{ yieldTxt }}</span><span class="mono {{ builtCls }}" style="font-size: 14px">{{ builtVerdict }}</span><span style="font-size: 15px; color: #A49F96; line-height: 1.4">{{ builtNote }}</span></div>
 </div>
 
 </div>

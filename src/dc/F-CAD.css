@@ -3,7 +3,7 @@
 [data-dc="F-CAD"] .f.sel.t{fill:#6B3418}[data-dc="F-CAD"] .f.sel.sx{fill:#8C4621}[data-dc="F-CAD"] .f.sel.sy{fill:#9A5026}
 [data-dc="F-CAD"] .f.lt{fill:#DCD7CD;stroke:none}[data-dc="F-CAD"] .f.dot{fill:#DCD7CD;stroke:none}[data-dc="F-CAD"] .f.mag{fill:#E8763A;stroke:none}
 [data-dc="F-CAD"] .f.sel.lt{fill:#F0B48C}
-[data-dc="F-CAD"] .seg{min-height:44px;padding:0 16px;border:1px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+[data-dc="F-CAD"] .seg{min-height:44px;padding:0 16px;border:1px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:15px;cursor:pointer;font-weight:500}
 [data-dc="F-CAD"] .seg.on{background:#F2EFE8;color:#121110;border-color:#F2EFE8}
 [data-dc="F-CAD"] .part{display:grid;grid-template-columns:44px 40px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:56px;padding:4px 10px 4px 0;border-bottom:1px solid #2C2A27;transition:background .2s}
 [data-dc="F-CAD"] .part.on{background:#2B1C12}

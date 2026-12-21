@@ -141,7 +141,7 @@ openers.forEach((b) => {
   b.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); show(b); } });
 });
 set.querySelectorAll('[data-set-close]').forEach((b) => b.addEventListener('click', () => close()));
-set.querySelector('[data-set-search]').addEventListener('click', () => close(() => document.querySelector('[data-open-palette]')?.click()));
+set.querySelector('[data-set-search]').addEventListener('click', () => close(() => dispatchEvent(new Event('openpalette'))));
 
 const which = (el) => {
   const p = el.closest?.('[data-plate],[data-label]');

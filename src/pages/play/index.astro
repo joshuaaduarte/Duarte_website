@@ -6,9 +6,9 @@ import { day } from '../../lib/bench';
 interface Win { name: string; date: string; moves: string; takebacks: number }
 const wins = (wall as Win[]).map((w) => ({ ...w, count: Math.ceil(w.moves.split('.').length / 2) }));
 ---
-<Base title="Play Gambit · Joshua Duarte" description="Play a full game of chess against Gambit, the board that moves its own pieces, and take a model of it apart layer by layer." sheet="Detail G · Play">
+<Base title="Play Gambit · Joshua Duarte" description="Play a full game of chess against Gambit, the board that moves its own pieces, and take a model of it apart layer by layer.">
 <header class="pg-head">
-  <div class="mono" style="font-size: 13px; color: #A49F96"><a href="/work/gambit/" style="color: #A49F96">Gambit</a> / Play</div>
+  <div class="mono" style="font-size: 14px; color: #A49F96"><a href="/work/gambit/" style="color: #A49F96">Gambit</a> / Play</div>
   <h1 class="cond">Play Gambit</h1>
   <p>You are white. Move your own pieces, the way you would on the real board, and the gantry under the squares moves Gambit’s. <a href="/work/gambit/">Read how the real one works →</a></p>
 </header>

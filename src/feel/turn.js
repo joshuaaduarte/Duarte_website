@@ -1,8 +1,7 @@
 // Turning to another sheet. Runs in <head>, before the new page is first drawn.
-// A project picture that is on both pages is carried across. Otherwise the gantry rail
-// sweeps the new sheet in. Browsers without view transitions simply load the page.
+// A project picture that is on both pages is carried across.
+// Otherwise the pages cross-fade. Browsers without view transitions simply load the page.
 (() => {
-  const root = document.documentElement;
   const KEY = 'jd-turn';
   const seen = (el) => {
     const r = el.getBoundingClientRect();
@@ -32,7 +31,7 @@
     const home = past?.part && past.from === to && past.to === location.pathname;
     const img = home ? first() : linked(to);
     const part = name(img);
-    try { sessionStorage.setItem(KEY, JSON.stringify({ from: location.pathname, to, part, home, back: e.activation.navigationType === 'traverse' && e.activation.entry.index < navigation.currentEntry.index })); } catch { /* storage is blocked */ }
+    try { sessionStorage.setItem(KEY, JSON.stringify({ from: location.pathname, to, part, home })); } catch { /* storage is blocked */ }
     settle(e.viewTransition, () => { if (img) img.style.viewTransitionName = ''; });
   });
 
@@ -42,9 +41,8 @@
     try { past = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* storage is blocked */ }
     if (past?.to !== location.pathname) past = null;
     const img = past?.part ? (past.home ? linked(past.from) : first()) : null;
-    root.dataset.turn = name(img) ? 'part' : past?.back ? 'back' : 'on';
+    name(img);
     settle(e.viewTransition, () => {
-      delete root.dataset.turn;
       if (img) img.style.viewTransitionName = '';
     });
   });

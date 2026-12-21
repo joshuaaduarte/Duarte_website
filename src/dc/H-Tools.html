@@ -3,21 +3,20 @@
 <section id="toolbox" aria-label="Toolbox" style="padding: 56px 40px 32px; display: flex; flex-direction: column; gap: 32px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">X</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Toolbox</h2>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">Calculators · free to use</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; color: #F2EFE8">Toolbox</h2>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Calculators · free to use</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: flex-start">
 <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
 <p class="cond" style="margin: 0; max-width: 600px; font-weight: 500; font-size: 34px; line-height: 1.12; color: #F2EFE8">The calculators I reach for at work and in the garage. Take what you need.</p>
 <p style="margin: 0; max-width: 560px">Fits, bolt torque, capability studies, feeds, stepper math, wood movement, laser kerf, even thread length for a leather seam. Each one shows its working and is checked against published values. Everything runs in your browser. Nothing is uploaded.</p>
-<a class="mono" href="/tools/" style="font-size: 13px">Open the full toolbox →</a>
+<a class="mono" href="/tools/" style="font-size: 14px">Open the full toolbox →</a>
 </div>
 
 <div style="flex: 1.15 1 520px; min-width: 0; border: 1px solid #5A564F; padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 16px">
-<div class="mono" style="display: flex; justify-content: space-between; gap: 12px; font-size: 11px; color: #A49F96"><span style="color: #F0894A">Try one here · Bolt circle</span><span>Live</span></div>
+<div class="mono" style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #A49F96"><span style="color: #F0894A">Try one here · Bolt circle</span><span>Live</span></div>
 <div style="display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: flex-start">
 <div style="flex: 0 0 210px; max-width: 100%">
 <svg viewBox="-120 -120 240 240" role="img" aria-label="{{ bcAria }}" style="width: 100%; height: auto; display: block">
@@ -37,7 +36,7 @@
 <div class="bcrow hd"><span>Hole</span><span>X mm</span><span>Y mm</span><span>Angle</span></div>
 <sc-for list="{{ coords }}" as="c" hint-placeholder-count="6"><div class="bcrow"><span style="color: #A49F96">{{ c.n }}</span><span>{{ c.x }}</span><span>{{ c.y }}</span><span style="color: #A49F96">{{ c.a }}</span></div></sc-for>
 </div>
-<span class="mono" role="status" style="font-size: 11px; color: #A49F96">{{ chord }}</span>
+<span class="mono" role="status" style="font-size: 14px; color: #A49F96">{{ chord }}</span>
 </div>
 </div>
 </div>

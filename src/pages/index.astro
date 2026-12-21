@@ -3,7 +3,6 @@ import { Image } from 'astro:assets';
 import { now, next } from '../lib/bench';
 import Base from '../layouts/Base.astro';
 import Piece from '../components/Piece.astro';
-import SheetIndex from '../components/SheetIndex.astro';
 import portrait from '../../public/media/images/Portraits/josh-cover.jpg';
 import gambit from '../../public/media/images/projects/gambitAssembly.jpg';
 import treadmill from '../../public/media/images/projects/treadmill.jpg';
@@ -27,14 +26,14 @@ const specs = [
   { k: 'Off hours', v: 'Walnut, leather, chess robots, code' },
 ];
 const revs = [
-  { rev: 'H', date: 'Apr 2026', what: 'Senior Mechanical Engineer, Drive Unit', org: 'Lucid Motors' },
-  { rev: 'G', date: 'May 2025', what: 'President, HOLA employee resource group', org: 'Lucid Motors' },
-  { rev: 'F', date: 'Jan 2024', what: 'Mechanical Engineer II, Drive Unit', org: 'Lucid Motors' },
-  { rev: 'E', date: 'May 2023', what: 'M.Eng., Mechanical Engineering', org: 'UC Berkeley' },
-  { rev: 'D', date: 'May 2022', what: 'B.S., Mechanical Engineering. President of SHPE, 400+ members', org: 'Texas A&M' },
-  { rev: 'C', date: 'Summer 2021', what: 'Flight Test Design/Build Intern, 777X', org: 'Boeing' },
-  { rev: 'B', date: 'Summer 2020', what: 'Digital Innovation & Automation Intern', org: 'ExxonMobil' },
-  { rev: 'A', date: 'Summer 2019', what: 'Technical Intern, Aerospace Systems', org: 'Northrop Grumman' },
+  { date: 'Apr 2026', what: 'Senior Mechanical Engineer, Drive Unit', org: 'Lucid Motors' },
+  { date: 'May 2025', what: 'President, HOLA employee resource group', org: 'Lucid Motors' },
+  { date: 'Jan 2024', what: 'Mechanical Engineer II, Drive Unit', org: 'Lucid Motors' },
+  { date: 'May 2023', what: 'M.Eng., Mechanical Engineering', org: 'UC Berkeley' },
+  { date: 'May 2022', what: 'B.S., Mechanical Engineering. President of SHPE, 400+ members', org: 'Texas A&M' },
+  { date: 'Summer 2021', what: 'Flight Test Design/Build Intern, 777X', org: 'Boeing' },
+  { date: 'Summer 2020', what: 'Digital Innovation & Automation Intern', org: 'ExxonMobil' },
+  { date: 'Summer 2019', what: 'Technical Intern, Aerospace Systems', org: 'Northrop Grumman' },
 ];
 const recognitions = [
   { name: 'Future Leaders Academy', note: 'One of 40 students selected for ExxonMobil’s leadership development convention.' },
@@ -67,18 +66,16 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 <Base title="Joshua Duarte · Mechanical engineer and maker" description="Senior Mechanical Engineer on the Drive Unit team at Lucid Motors. I fix processes, not just parts, and build chess robots, furniture and software." facts={person}>
 
 <script is:inline>
-// First visit only: the opening gets drawn. Skipped when motion is turned off, or when the visit starts partway down the page.
+// The opening draws itself only when asked, with /?draw.
 try {
   const again = new URLSearchParams(location.search).has('draw');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!still && !location.hash && (again || !localStorage.getItem('jd-drawn'))) document.documentElement.classList.add('drawing');
-  localStorage.setItem('jd-drawn', '1');
+  if (!still && again) document.documentElement.classList.add('drawing');
 } catch { /* storage is blocked: show the finished sheet */ }
 </script>
 <section id="about" class="opening" style="padding: 56px 40px 0">
 <div style="display: flex; flex-wrap: wrap; gap: 40px 56px; align-items: flex-start">
-<div style="flex: 1.35 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
-<div class="mono rise" style="display: flex; align-items: center; gap: 14px; font-size: 12px; color: #A49F96"><span>Sheet 01 · About</span><span style="flex: 1; max-width: 120px; border-top: 1px solid #5A564F"></span></div>
+<div class="hero-copy">
 <h1 class="cond rise" style="margin: 0; font-weight: 700; font-size: clamp(72px, 10.5vw, 160px); line-height: 0.84; letter-spacing: -0.01em; text-transform: uppercase; color: #F2EFE8; animation-delay: 80ms">Joshua<br>Duarte</h1>
 <p class="cond rise" style="margin: 0; max-width: 640px; font-weight: 500; font-size: clamp(28px, 2.7vw, 38px); line-height: 1.12; color: #F2EFE8; animation-delay: 160ms">I figure out why parts and processes fail, then make sure they don’t fail the same way twice.</p>
 <div class="rise" style="display: flex; flex-direction: column; gap: 16px; max-width: 640px; animation-delay: 240ms">
@@ -88,49 +85,33 @@ try {
 <p style="margin: 0; max-width: 603px">Outside work I build things end to end: a chessboard that moves its own pieces, a walnut chair cut by hand, and the software I run my days on. I also care about community. I grew Texas A&amp;M’s SHPE chapter past 400 members, and today I lead Lucid’s HOLA employee resource group.</p>
 </div>
 <div class="rise" style="display: flex; flex-wrap: wrap; gap: 14px; animation-delay: 320ms">
-<a href="/media/documents/Duarte-Joshua.pdf" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; background: #F2EFE8; color: #121110; font-size: 13px; text-decoration: none">Résumé (PDF)</a>
-<a href="#contact" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 1px solid #5A564F; color: #F2EFE8; font-size: 13px; text-decoration: none">Email</a>
-<a href="https://www.linkedin.com/in/joshua-duarte/" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 1px solid #5A564F; color: #F2EFE8; font-size: 13px; text-decoration: none">LinkedIn</a>
+<a href="/media/documents/Duarte-Joshua.pdf" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; background: #F2EFE8; color: #121110; font-size: 16px; text-decoration: none">Résumé (PDF)</a>
+<a href="#contact" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 1px solid #5A564F; color: #F2EFE8; font-size: 16px; text-decoration: none">Email</a>
+<a href="https://www.linkedin.com/in/joshua-duarte/" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 1px solid #5A564F; color: #F2EFE8; font-size: 16px; text-decoration: none">LinkedIn</a>
 </div>
 <p class="rise routes" style="animation-delay: 400ms; max-width: 603px"><span class="mono">New here? Pick a route</span><a href="/start/#hire">I am hiring</a><a href="/start/#eng">I am an engineer</a><a href="/start/#friend">I just know Josh</a></p>
 </div>
 
-<figure class="rise" style="flex: 1 1 380px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; animation-delay: 200ms">
-<div style="position: relative; padding: 14px">
-<span aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-left: 1.5px solid #5A564F; border-top: 1.5px solid #5A564F"></span>
-<span aria-hidden="true" style="position: absolute; right: 0; top: 0; width: 22px; height: 22px; border-right: 1.5px solid #5A564F; border-top: 1.5px solid #5A564F"></span>
-<span aria-hidden="true" style="position: absolute; left: 0; bottom: 0; width: 22px; height: 22px; border-left: 1.5px solid #5A564F; border-bottom: 1.5px solid #5A564F"></span>
-<span aria-hidden="true" style="position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; border-right: 1.5px solid #5A564F; border-bottom: 1.5px solid #5A564F"></span>
-<Image src={portrait} alt="Joshua Duarte, arms crossed, in front of a steel space-frame sculpture" width={799} loading="eager" style="display: block; width: 100%; height: 600px; object-fit: cover; object-position: 63% 30%" />
-<span class="mono" style="position: absolute; right: 14px; bottom: 14px; padding: 8px 12px; background: #F2EFE8; color: #121110; font-size: 11px">Fig. 1 · J. Duarte · Texas A&amp;M</span>
+<div class="rise hero-side" style="animation-delay: 200ms">
+<Image src={portrait} alt="Joshua Duarte, arms crossed, in front of a steel space-frame sculpture" width={799} loading="eager" />
+<dl class="glance">
+{specs.map((s) => <div><dt>{s.k}</dt><dd>{s.v}</dd></div>)}
+</dl>
 </div>
-</figure>
-</div>
-
-<div class="rise glance" role="group" aria-label="At a glance" style="margin-top: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; animation-delay: 400ms">
-{specs.map((s) => (
-<div style="padding: 16px 20px; border-right: 1px solid #5A564F; border-bottom: 1px solid #5A564F; display: flex; flex-direction: column; gap: 4px">
-<span class="mono" style="font-size: 11px; color: #A49F96">{s.k}</span>
-<span style="font-weight: 500; line-height: 1.35; color: #F2EFE8">{s.v}</span>
-</div>
-))}
 </div>
 </section>
 
 <div class="asm" id="asm" style="margin-top: 96px">
-<section class="scrolly" aria-label="How I work" style="height: 1500px; border-top: 1.5px solid #5A564F; background-image: linear-gradient(#1D1C1A 1px, transparent 1px), linear-gradient(90deg, #1D1C1A 1px, transparent 1px); background-size: 32px 32px; background-position: -1px -1px">
+<section class="scrolly" aria-label="How I work" style="height: 1500px">
 <div class="stick" style="position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 24px 40px; align-items: center; padding: 40px 40px 32px">
 <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
-<div class="mono" style="display: flex; align-items: center; gap: 14px; font-size: 12px; color: #A49F96"><span>Sheet 02 · How I work</span><span style="flex: 1; max-width: 120px; border-top: 1px solid #5A564F"></span></div>
 <h2 class="cond" style="margin: 0; font-weight: 600; font-size: clamp(52px, 6.4vw, 96px); line-height: 0.92; color: #F2EFE8">Take it <span style="color: #F0894A">apart</span>.</h2>
-<p style="margin: 0; max-width: 520px">Gambit is a chessboard I built that moves its own pieces. It took woodworking, electronics and code, so every layer leads to more of my work. Scroll to take it apart, or pick a part.</p>
+<p style="margin: 0; max-width: 520px">Gambit is a chessboard I built that moves its own pieces. It took woodworking, electronics and code, so every layer leads to more of my work. Pick a layer to see where it goes.</p>
 <div role="group" aria-label="View" style="display: flex">
 <button type="button" class="seg on" aria-pressed="true" data-view="iso">Exploded</button>
 <button type="button" class="seg" aria-pressed="false" data-view="photo" style="border-left: 0">As built</button>
-<span class="mono hint" aria-hidden="true" style="align-self: center; margin-left: 18px; font-size: 11px; color: #A49F96">Scroll to take it apart ↓</span>
 </div>
 <div aria-label="Parts list" style="margin-top: 4px">
-<div class="mono prow" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; padding: 8px 10px; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F; font-size: 11px; color: #A49F96"><span>Item</span><span>Part</span><span>Leads to</span></div>
 <a href="#workshop" class="row prow r1" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; min-height: 60px; padding: 6px 10px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="mono" style="font-size: 14px; color: #F2EFE8">1</span><span style="display: flex; flex-direction: column"><span class="cond" style="font-weight: 600; font-size: 22px; line-height: 1.05; color: #F2EFE8">Playing surface</span><span style="font-size: 14px; color: #A49F96">Wood, hand tools</span></span><span style="display: flex; justify-content: space-between; gap: 10px"><strong style="font-weight: 600; color: #F2EFE8">Workshop</strong><span aria-hidden="true" style="color: #F0894A">→</span></span></a>
 <a href="#software" class="row prow r2" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; min-height: 60px; padding: 6px 10px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="mono" style="font-size: 14px; color: #F2EFE8">2</span><span style="display: flex; flex-direction: column"><span class="cond" style="font-weight: 600; font-size: 22px; line-height: 1.05; color: #F2EFE8">Sensor grid and engine</span><span style="font-size: 14px; color: #A49F96">Hall-effect sensors, C++</span></span><span style="display: flex; justify-content: space-between; gap: 10px"><strong style="font-weight: 600; color: #F2EFE8">Software</strong><span aria-hidden="true" style="color: #F0894A">→</span></span></a>
 <a href="#hardware" class="row prow r3" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; min-height: 60px; padding: 6px 10px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="mono" style="font-size: 14px; color: #F2EFE8">3</span><span style="display: flex; flex-direction: column"><span class="cond" style="font-weight: 600; font-size: 22px; line-height: 1.05; color: #F2EFE8">CoreXY gantry</span><span style="font-size: 14px; color: #A49F96">Belts, rails, machined parts</span></span><span style="display: flex; justify-content: space-between; gap: 10px"><strong style="font-weight: 600; color: #F2EFE8">Hardware</strong><span aria-hidden="true" style="color: #F0894A">→</span></span></a>
@@ -190,7 +171,7 @@ try {
 <path d="M317.3 700 533.8 575" style="marker-start: url(#arr); marker-end: url(#arr)"></path>
 <path d="M558 500V520M558 545V565"></path>
 </g>
-<g style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; fill: #F2EFE8">
+<g style="font-family: 'Barlow', sans-serif; font-size: 14px; fill: #F2EFE8">
 <text x="186" y="652" transform="rotate(30 186 652)" style="text-anchor: middle">27.0</text>
 <text x="440" y="660" transform="rotate(-30 440 660)" style="text-anchor: middle">25.0</text>
 <text x="570" y="537">2.5</text>
@@ -203,9 +184,9 @@ try {
 </div>
 </div>
 <div id="view-photo" hidden>
-<Image src={gambit} alt="Render of Gambit with the playing surface lifted off the gantry and enclosure" width={1100} style="display: block; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 680 / 740; object-fit: cover; border: 1px solid #5A564F" />
+<Image src={gambit} alt="Render of Gambit with the playing surface lifted off the gantry and enclosure" width={1100} style="display: block; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 680 / 740; object-fit: cover; " />
 </div>
-<figcaption class="mono" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; max-width: 640px; width: 100%; margin: 0 auto; font-size: 11px; color: #A49F96"><span>Gambit · Rev C · Exploded isometric</span><span>Dimensions in inches · Do not scale</span></figcaption>
+<figcaption class="cap" style="text-align: center">Gambit, current version. Dimensions in inches.</figcaption>
 </figure>
 </div>
 </section>
@@ -214,124 +195,112 @@ try {
 
 <section id="hardware" style="padding: 104px 40px 0">
 <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 40px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">A</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Hardware</h2>
-<span class="rule" style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<a href="/work/#hardware" class="mono" style="font-size: 12px">All 8 →</a>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; color: #F2EFE8">Hardware</h2>
+<span style="flex: 1"></span>
+<a href="/work/#hardware" class="mono" style="font-size: 16px">All 8 →</a>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: stretch">
-<a href="/work/treadmill/" style="flex: 1.4 1 520px; min-width: 0; position: relative; display: block; background: #121110; border: 1px solid #5A564F">
-<Image class="tread" src={treadmill} alt="Illustration of a patient walking on the omni-directional treadmill wearing a VR headset" width={710} style="display: block; width: 100%; height: 500px; object-fit: contain; filter: invert(0.92) hue-rotate(180deg)" />
-<span class="mono" style="position: absolute; left: 0; bottom: 0; padding: 8px 14px; background: #F2EFE8; color: #121110; font-size: 11px">Fig. A1 · Blue Goji · UC Berkeley capstone</span>
+<a href="/work/treadmill/" style="flex: 1.4 1 520px; min-width: 0; display: block; text-decoration: none">
+<Image class="tread" src={treadmill} alt="Illustration of a patient walking on the omni-directional treadmill wearing a VR headset" width={710} style="display: block; width: 100%; height: 460px; object-fit: contain; background: #FFFFFF" />
+<span class="cap">Built with Blue Goji for my UC Berkeley capstone</span>
 </a>
-<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 24px">
-<div style="display: flex; flex-direction: column; gap: 4px">
-<div class="cond" style="font-weight: 600; font-size: clamp(120px, 15vw, 216px); line-height: 0.82; letter-spacing: -0.02em; color: #F2EFE8">−57<span style="font-size: 0.45em; color: #F0894A">%</span></div>
-<div class="mono" style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #A49F96"><span style="flex: none; width: 10px; border-top: 1px solid #5A564F"></span>Footprint, after redesign for manufacture<span style="flex: 1; border-top: 1px solid #5A564F"></span></div>
-</div>
+<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 28px">
+<div class="figure"><span class="cond">−57%</span><span class="cap">footprint, after redesign for manufacture</span></div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <h3 class="cond" style="margin: 0; font-weight: 600; font-size: 36px; line-height: 1.02; color: #F2EFE8">Omni-directional treadmill for VR rehabilitation</h3>
 <p style="margin: 0; max-width: 603px">A treadmill that lets a patient walk in any direction while staying in one spot. I ran the ten-person project and sat on both the product design and controls teams.</p>
-<a href="/work/treadmill/" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px">Open the project page →</a>
+<a href="/work/treadmill/" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 16px">Open the project page →</a>
 </div>
 </div>
 </div>
 
 <div class="swipe details" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 40px; margin-top: 72px">
-<a href="/work/vision-pro/" style="display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; color: #D8D3CA; text-decoration: none">
-<Image class="detail" src={visionPro} alt="Render of a white packaging concept for a headset" width={480} style="display: block; width: 240px; height: 240px; border-radius: 50%; object-fit: cover; border: 1.5px solid #5A564F" />
-<span class="mono" style="font-size: 11px; color: #A49F96">Detail B · Scale 2 : 1</span>
+<a href="/work/vision-pro/" style="display: flex; flex-direction: column; gap: 10px; color: #D8D3CA; text-decoration: none">
+<Image class="detail" src={visionPro} alt="Render of a white packaging concept for a headset" width={480} style="display: block; width: 100%; height: 220px; object-fit: cover; margin-bottom: 6px" />
 <span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1.05; color: #F2EFE8">Vision Pro packaging</span>
 <span style="max-width: 300px">Seven days from requirements to an exploded render.</span>
 </a>
-<a href="/work/gimbal/" style="display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; color: #D8D3CA; text-decoration: none">
-<Image class="detail" src={gimbal} alt="Webcam mounted on a three-axis slider and gimbal" width={480} style="display: block; width: 240px; height: 240px; border-radius: 50%; object-fit: cover; border: 1.5px solid #5A564F" />
-<span class="mono" style="font-size: 11px; color: #A49F96">Detail C · Scale 2 : 1</span>
+<a href="/work/gimbal/" style="display: flex; flex-direction: column; gap: 10px; color: #D8D3CA; text-decoration: none">
+<Image class="detail" src={gimbal} alt="Webcam mounted on a three-axis slider and gimbal" width={480} style="display: block; width: 100%; height: 220px; object-fit: cover; margin-bottom: 6px" />
 <span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1.05; color: #F2EFE8">Webcam gimbal</span>
 <span style="max-width: 300px">Three axes and 20 in of travel, from parts on hand.</span>
 </a>
-<a href="/work/scissor-lift/" style="display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; color: #D8D3CA; text-decoration: none">
-<Image class="detail" src={scissor} alt="Scissor lift with a printed green base, crossed aluminum arms and a machined aluminum top" width={480} style="display: block; width: 240px; height: 240px; border-radius: 50%; object-fit: cover; border: 1.5px solid #5A564F" />
-<span class="mono" style="font-size: 11px; color: #A49F96">Detail D · Scale 2 : 1</span>
+<a href="/work/scissor-lift/" style="display: flex; flex-direction: column; gap: 10px; color: #D8D3CA; text-decoration: none">
+<Image class="detail" src={scissor} alt="Scissor lift with a printed green base, crossed aluminum arms and a machined aluminum top" width={480} style="display: block; width: 100%; height: 220px; object-fit: cover; margin-bottom: 6px" />
 <span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1.05; color: #F2EFE8">Scissor lift</span>
 <span style="max-width: 300px">Lifts 9 kg, with 208 mm of travel, from one rod, one bar and one plate.</span>
 </a>
-<div style="display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 28px; border: 1px solid #5A564F; background-image: repeating-linear-gradient(135deg, transparent 0 9px, #2A2825 9px 10px)">
-<span class="mono" style="align-self: flex-start; padding: 4px 10px; background: #121110; border: 1px solid #5A564F; font-size: 11px; color: #F2EFE8">Section view withheld</span>
-<span class="cond" style="align-self: flex-start; padding: 2px 8px; background: #121110; font-weight: 600; font-size: 28px; line-height: 1.1; color: #F2EFE8">Lucid drive units</span>
-<span style="padding: 6px 8px; background: #121110">Production drive unit work is proprietary, so there are no pictures of it here. Ask me about it.</span>
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 28px; background: #1B1A18">
+<span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1.1; color: #F2EFE8">Lucid drive units</span>
+<span>Production drive unit work is proprietary, so there are no pictures of it here. Ask me about it.</span>
 </div>
 </div>
 </section>
 
 <section id="tryit" aria-label="Things to try" class="try">
 <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 32px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #F0894A; font-size: 18px; color: #F0894A">G</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Try it</h2>
-<span class="rule" style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono secmeta" style="font-size: 12px; color: #A49F96">Six things you can operate</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; color: #F2EFE8">Try it</h2>
+<span style="flex: 1"></span>
 </div>
 <div class="try-grid">
-<a href="/play/" class="try-card hot"><span class="mono k">01 · Game</span><span class="cond t">Play Gambit</span><span class="d">A full game of chess against the board. You are white, and you can watch the gantry move its pieces.</span><span class="mono go">Play a game →</span></a>
-<a href="/play/#cad" class="try-card"><span class="mono k">02 · Model</span><span class="cond t">Take it apart</span><span class="d">Spin a model of Gambit, pull its four layers apart and hide parts to see what is underneath.</span><span class="mono go">Open the model →</span></a>
-<a href="/lab/#stack" class="try-card"><span class="mono k">03 · Tolerances</span><span class="cond t">Will it fit?</span><span class="d">Loosen and tighten the tolerances on a small assembly and watch how many builds get rejected.</span><span class="mono go">Run the stack-up →</span></a>
-<a href="/work/gambit/#case" class="try-card"><span class="mono k">04 · Case file</span><span class="cond t">Find the root cause</span><span class="d">A gantry that would not run straight, from my build log. You get six hours on the bench.</span><span class="mono go">Open the case →</span></a>
-<a href="/lab/#process" class="try-card"><span class="mono k">05 · Run chart</span><span class="cond t">Part or process?</span><span class="d">A machining line starts to drift. Sort the rejects, nudge the offset, or stop and find out why.</span><span class="mono go">Start the line →</span></a>
-<a href="/work/gambit/sensing/" class="try-card"><span class="mono k">06 · Sensors</span><span class="cond t">How the board sees</span><span class="d">Drag a piece over 64 magnetic sensors and watch what the board can tell, and what it cannot.</span><span class="mono go">Move the piece →</span></a>
+<a href="/play/" class="try-card"><span class="cond t">Play Gambit</span><span class="d">A full game of chess against the board. You are white, and you can watch the gantry move its pieces.</span><span class="mono go">Play a game →</span></a>
+<a href="/play/#cad" class="try-card"><span class="cond t">Take it apart</span><span class="d">Spin a model of Gambit, pull its four layers apart and hide parts to see what is underneath.</span><span class="mono go">Open the model →</span></a>
+<a href="/lab/#stack" class="try-card"><span class="cond t">Will it fit?</span><span class="d">Loosen and tighten the tolerances on a small assembly and watch how many builds get rejected.</span><span class="mono go">Run the stack-up →</span></a>
+<a href="/work/gambit/#case" class="try-card"><span class="cond t">Find the root cause</span><span class="d">A gantry that would not run straight, from my build log. You get six hours on the bench.</span><span class="mono go">Open the case →</span></a>
+<a href="/lab/#process" class="try-card"><span class="cond t">Part or process?</span><span class="d">A machining line starts to drift. Sort the rejects, nudge the offset, or stop and find out why.</span><span class="mono go">Start the line →</span></a>
+<a href="/work/gambit/sensing/" class="try-card"><span class="cond t">How the board sees</span><span class="d">Drag a piece over 64 magnetic sensors and watch what the board can tell, and what it cannot.</span><span class="mono go">Move the piece →</span></a>
 </div>
 </section>
 
 <section id="software" style="padding: 104px 40px 0">
 <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 40px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">B</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Software</h2>
-<span class="rule" style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<a href="/work/#software" class="mono" style="font-size: 12px">All 8 →</a>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; color: #F2EFE8">Software</h2>
+<span style="flex: 1"></span>
+<a href="/work/#software" class="mono" style="font-size: 16px">All 8 →</a>
 </div>
 <div style="display: flex; flex-wrap: wrap-reverse; gap: 32px 48px; align-items: flex-end">
 <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 <h3 class="cond" style="margin: 0; font-weight: 600; font-size: 36px; line-height: 1.02; color: #F2EFE8">Aucosto, one workspace for the whole day</h3>
 <p style="margin: 0; max-width: 603px">Time, tasks, calendar, habits and money in one place that shares context. I designed and built it end to end, and I use it every day.</p>
-<span style="display: flex; flex-wrap: wrap; gap: 0 24px"><a href="/work/aucosto/" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px">Open the project page →</a><a href="https://aucosto.com" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px">Visit Aucosto →</a></span>
+<span style="display: flex; flex-wrap: wrap; gap: 0 24px"><a href="/work/aucosto/" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 16px">Open the project page →</a><a href="https://aucosto.com" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 16px">Visit Aucosto →</a></span>
 <div style="margin-top: 12px; border-top: 1px solid #5A564F">
-<a href="https://github.com/joshuaaduarte/gestureRecognition" class="row" style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 14px 4px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Sign language tracker</span><span class="mono" style="font-size: 11px; color: #A49F96">OpenCV · MediaPipe</span></a>
-<a href="/media/documents/projectDocs/Understanding-the-gravitational-effects-on-boiling-through-machine.pdf" class="row" style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 14px 4px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Boiling under gravity</span><span class="mono" style="font-size: 11px; color: #A49F96">Machine learning</span></a>
-<a href="https://jawedding.vercel.app" class="row" style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 14px 4px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Our wedding site</span><span class="mono" style="font-size: 11px; color: #A49F96">English · Español</span></a>
+<a href="https://github.com/joshuaaduarte/gestureRecognition" class="row" style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 14px 4px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Sign language tracker</span><span class="mono" style="font-size: 14px; color: #A49F96">OpenCV · MediaPipe</span></a>
+<a href="/media/documents/projectDocs/Understanding-the-gravitational-effects-on-boiling-through-machine.pdf" class="row" style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 14px 4px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Boiling under gravity</span><span class="mono" style="font-size: 14px; color: #A49F96">Machine learning</span></a>
+<a href="https://jawedding.vercel.app" class="row" style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 14px 4px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Our wedding site</span><span class="mono" style="font-size: 14px; color: #A49F96">English · Español</span></a>
 </div>
 </div>
 <a href="https://aucosto.com" style="flex: 1.7 1 560px; min-width: 0; display: block; position: relative">
-<Image class="reveal" src={aucosto} alt="Aucosto home page and workspace dashboard" width={1200} style="display: block; width: 100%; height: 520px; object-fit: cover; object-position: top left; border: 1px solid #5A564F" />
-<span class="mono" style="position: absolute; left: 0; bottom: 0; padding: 8px 14px; background: #F2EFE8; color: #121110; font-size: 11px">Fig. B1 · Next.js · Prisma · Supabase</span>
+<Image class="reveal" src={aucosto} alt="Aucosto home page and workspace dashboard" width={1200} style="display: block; width: 100%; height: 520px; object-fit: cover; object-position: top left; " />
+<span class="cap">Next.js, Prisma and Supabase</span>
 </a>
 </div>
 </section>
 
 <section id="workshop" style="padding: 104px 40px 0">
 <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 40px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">C</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Workshop</h2>
-<span class="rule" style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<a href="/work/workshop/" class="mono" style="font-size: 12px">All 7 →</a>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; color: #F2EFE8">Workshop</h2>
+<span style="flex: 1"></span>
+<a href="/work/workshop/" class="mono" style="font-size: 16px">All 7 →</a>
 </div>
 <div class="swipe shopwall" role="group" aria-label="Four pieces from the workshop" tabindex="0" style="display: flex; flex-wrap: wrap; gap: 24px">
 <figure style="flex: 1.3 1 380px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 12px">
-<Image class="reveal" src={chair} alt="Walnut lounge chair with a dark leather seat" width={900} style="display: block; width: 100%; height: 664px; object-fit: cover; object-position: center 60%; border: 1px solid #5A564F" />
-<figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 30px; line-height: 1.05; color: #F2EFE8">Walnut lounge chair</span><span class="mono" style="font-size: 11px; color: #A49F96">Matl walnut, leather · Tools pull saw, chisels, hand planes</span></figcaption>
+<Image class="reveal" src={chair} alt="Walnut lounge chair with a dark leather seat" width={900} style="display: block; width: 100%; height: 664px; object-fit: cover; object-position: center 60%; " />
+<figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 30px; line-height: 1.05; color: #F2EFE8">Walnut lounge chair</span><span class="mono" style="font-size: 14px; color: #A49F96">Walnut and leather, cut with a pull saw, chisels and hand planes</span></figcaption>
 </figure>
 <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
 <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
-<Image class="reveal" src={ringBox} alt="Walnut engagement ring box holding a ring" width={700} style="display: block; width: 100%; height: 290px; object-fit: cover; object-position: center 55%; border: 1px solid #5A564F" />
-<figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 24px; line-height: 1.05; color: #F2EFE8">Engagement ring box</span><span class="mono" style="font-size: 11px; color: #A49F96">Matl walnut · Milled, laser engraved · She said yes</span></figcaption>
+<Image class="reveal" src={ringBox} alt="Walnut engagement ring box holding a ring" width={700} style="display: block; width: 100%; height: 290px; object-fit: cover; object-position: center 55%; " />
+<figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 24px; line-height: 1.05; color: #F2EFE8">Engagement ring box</span><span class="mono" style="font-size: 14px; color: #A49F96">Walnut, milled and laser engraved. She said yes.</span></figcaption>
 </figure>
 <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
-<Image class="reveal" src={apron} alt="Brown canvas apron with leather pockets" width={700} style="display: block; width: 100%; height: 290px; object-fit: cover; object-position: center 30%; border: 1px solid #5A564F" />
-<figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 24px; line-height: 1.05; color: #F2EFE8">Shop apron</span><span class="mono" style="font-size: 11px; color: #A49F96">Matl canvas, leather · First sewing project</span></figcaption>
+<Image class="reveal" src={apron} alt="Brown canvas apron with leather pockets" width={700} style="display: block; width: 100%; height: 290px; object-fit: cover; object-position: center 30%; " />
+<figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 24px; line-height: 1.05; color: #F2EFE8">Shop apron</span><span class="mono" style="font-size: 14px; color: #A49F96">Canvas and leather, my first sewing project</span></figcaption>
 </figure>
 </div>
 <figure style="flex: 1 1 300px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 12px">
-<Image class="reveal" src={journal} alt="Hand-stitched leather journal cover open on a wooden desk" width={700} style="display: block; width: 100%; height: 664px; object-fit: cover; object-position: center 45%; border: 1px solid #5A564F" />
-<figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 30px; line-height: 1.05; color: #F2EFE8">Leather journal cover</span><span class="mono" style="font-size: 11px; color: #A49F96">Matl leather · Hand cut, saddle stitched</span></figcaption>
+<Image class="reveal" src={journal} alt="Hand-stitched leather journal cover open on a wooden desk" width={700} style="display: block; width: 100%; height: 664px; object-fit: cover; object-position: center 45%; " />
+<figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 30px; line-height: 1.05; color: #F2EFE8">Leather journal cover</span><span class="mono" style="font-size: 14px; color: #A49F96">Leather, cut and saddle stitched by hand</span></figcaption>
 </figure>
 </div>
 <div class="up-next">
@@ -342,31 +311,26 @@ try {
 </section>
 
 
-<section id="toolbox" aria-label="Maker toolbox" style="border-top: 1.5px solid #5A564F; margin-top: 104px">
+<section id="toolbox" aria-label="Maker toolbox" style="margin-top: 64px">
 <Piece name="H-Tools" minHeight="520px" fallback="The live bolt circle needs JavaScript. The full toolbox is at /tools/." />
-<div class="ht tb"><p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">{tools.length} tools in eight groups: {toolCats.map((c) => `${c} ${tools.filter((t) => t.cat === c).length}`).join(", ")}. Every one is tested against published values or a hand calculation. <a href="/tools/">Open the toolbox →</a> <a href="/tools/#checks" style="margin-left: 12px">See the checks →</a></p></div>
+<p class="tool-note">{tools.length} calculators, each tested against published values or a hand calculation. <a href="/tools/">Open the toolbox</a> or <a href="/tools/#checks">see the checks</a>.</p>
 </section>
 
-<section id="experience" style="margin-top: 0; padding: 72px 40px 80px; background: #1B1A18; border-top: 1px solid #5A564F; border-bottom: 1px solid #5A564F; color: #EDEBE4">
+<section id="experience" style="padding: 104px 40px 0">
 <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 32px">
-<svg aria-hidden="true" width="44" height="40" viewBox="0 0 44 40"><path d="M22 3 41 37H3z" style="fill: none; stroke: #DE6B2A; stroke-width: 1.5"></path></svg>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #FAFAF8">Revision history</h2>
-<span class="rule" style="flex: 1; border-bottom: 1px solid #6F6B66"></span>
-<span class="mono secmeta" style="font-size: 12px; color: #B9B5AC">Experience and education</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; color: #FAFAF8">Experience</h2>
 </div>
 <div style="overflow-x: auto">
-<div class="mono revhead" style="display: grid; grid-template-columns: 60px 150px minmax(280px, 1.4fr) minmax(200px, 1fr); gap: 16px; min-width: 760px; padding: 10px 0; border-top: 1.5px solid #EDEBE4; border-bottom: 1px solid #6F6B66; font-size: 11px; color: #B9B5AC"><span>Rev</span><span>Date</span><span>Description</span><span>Approved</span></div>
 {revs.map((r) => (
-<div class="revrow" style="display: grid; grid-template-columns: 60px 150px minmax(280px, 1.4fr) minmax(200px, 1fr); gap: 16px; min-width: 760px; align-items: baseline; padding: 15px 0; border-bottom: 1px solid #4A4640">
-<span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1; color: #E58A52">{r.rev}</span>
-<span class="mono" style="font-size: 13px; color: #B9B5AC">{r.date}</span>
+<div class="revrow" style="display: grid; grid-template-columns: 150px minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 15px 0; border-bottom: 1px solid #2C2A27">
+<span class="mono" style="font-size: 14px; color: #B9B5AC">{r.date}</span>
 <span style="font-weight: 500; color: #FAFAF8">{r.what}</span>
 <span style="color: #D6D2C8">{r.org}</span>
 </div>
 ))}
 </div>
-<div style="margin-top: 56px; padding-top: 32px; border-top: 1px solid #6F6B66">
-<div class="mono" style="font-size: 12px; color: #E58A52; margin-bottom: 16px">Recognitions</div>
+<div style="margin-top: 64px">
+<h3 class="cond" style="margin: 0 0 24px; font-weight: 600; font-size: 30px; line-height: 1.05; color: #F2EFE8">Recognition</h3>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 24px 32px">
 {recognitions.map((r) => (
 <div style="display: flex; flex-direction: column; gap: 4px">
@@ -383,11 +347,6 @@ try {
 </div>
 </div>
 </section>
-<SheetIndex sections={[
-  { id: 'about', name: 'About' }, { id: 'asm', name: 'How I work' }, { id: 'hardware', name: 'Hardware' },
-  { id: 'tryit', name: 'Try it' }, { id: 'software', name: 'Software' }, { id: 'workshop', name: 'Workshop' },
-  { id: 'toolbox', name: 'Toolbox' }, { id: 'experience', name: 'Experience' }, { id: 'contact', name: 'Contact' },
-]} />
 </Base>
 
 <script>

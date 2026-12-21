@@ -5,7 +5,7 @@ function geo(t) { const h = H0 + t, x = Math.sqrt(L * L - h * h), x0 = Math.sqrt
 function fig(t) {
 const g = geo(t), k = 1.25, bx = 70, by = 330, x = g.x * k, h = g.h * k, full = L * k;
 const top = by - h;
-let o = '<svg viewBox="0 0 480 400" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="JetBrains Mono, monospace" font-size="10">';
+let o = '<svg viewBox="0 0 480 400" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="Barlow, sans-serif" font-size="10">';
 o += '<rect x="' + (bx - 22) + '" y="' + by + '" width="' + (full + 44) + '" height="16" stroke="#D8D3CA" stroke-width="1.5" fill="#1B1A18"/>';
 o += '<rect x="' + (bx - 22) + '" y="' + (top - 10) + '" width="' + (full + 44) + '" height="10" stroke="#D8D3CA" stroke-width="1.5" fill="#1B1A18"/>';
 o += '<path d="M' + (bx + full * 0.35) + ' ' + (by + 8) + 'H' + (bx + full + 60) + '" stroke="#A49F96" stroke-dasharray="3 3"/>';

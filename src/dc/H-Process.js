@@ -30,7 +30,7 @@ function tally(st) { const bad = st.parts.filter(p => p.bad).length; return { ma
 function draw(st, nar) {
 const W = nar ? 520 : 1000, H = nar ? 360 : 320, L = nar ? 80 : 58, R = 14, T = nar ? 24 : 16, B = nar ? 40 : 30, F = nar ? 16 : 10, K = nar ? 1.5 : 1, pw = W - L - R, ph = H - T - B, Y = 8;
 const xs = s => L + (s + 0.5) * pw / N, ys = v => T + ph / 2 - Math.max(-Y, Math.min(Y, v)) * (ph / 2) / Y;
-let o = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace" font-size="' + F + '">';
+let o = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Barlow, sans-serif" font-size="' + F + '">';
 st.stops.forEach(s => { const x0 = L + s.from * pw / N, w = Math.min(STOP, N - s.from) * pw / N; o += '<rect x="' + x0 + '" y="' + T + '" width="' + w + '" height="' + ph + '" fill="#2C2A27"/><text x="' + (x0 + w / 2) + '" y="' + (T + F + 4) + '" fill="#A49F96" text-anchor="middle">' + (nar ? (s.found ? 'FOUND' : 'NONE') : (s.found ? 'CAUSE FOUND' : 'NOTHING FOUND')) + '</text>'; });
 const hl = (v, c, d, lab) => { o += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + ys(v) + '" y2="' + ys(v) + '" stroke="' + c + '" stroke-width="' + (d ? 1 : 1.5) + '"' + (d ? ' stroke-dasharray="' + d + '"' : '') + '/><text x="' + (L - 8) + '" y="' + (ys(v) + F * 0.35) + '" fill="#A49F96" text-anchor="end">' + lab + '</text>'; };
 hl(SPEC, '#F2EFE8', '', '10.050'); hl(-SPEC, '#F2EFE8', '', '9.950'); hl(3, '#A49F96', '4 4', '10.030'); hl(-3, '#A49F96', '4 4', '9.970'); hl(0, '#5A564F', '', '10.000');

@@ -41,7 +41,7 @@ class Component extends DCLogic {
     const x = t => L + (t - DS) / (DE - DS) * (W - L - R);
     const out = plan(this.state.over, this.state.shift);
     const y1 = nw ? 44 : 40, y2 = nw ? 158 : 130, bh = nw ? 56 : 54;
-    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace" font-size="' + fs + '">';
+    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Barlow, sans-serif" font-size="' + fs + '">';
     for (let t = 360; t <= 1080; t += nw ? 180 : 60) g += '<line x1="' + x(t).toFixed(1) + '" x2="' + x(t).toFixed(1) + '" y1="24" y2="' + (H - 24) + '" stroke="#2C2A27"/><text x="' + x(t).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" fill="#A49F96" font-size="11">' + hm(t).replace(':00', '') + (t < 720 ? 'a' : 'p') + '</text>';
     const lab = (y, s, c) => nw ? '<text x="' + L + '" y="' + (y - 8) + '" fill="' + c + '">' + s + '</text>' : '<text x="16" y="' + (y + bh / 2 + 4) + '" fill="' + c + '">' + s + '</text>';
     g += lab(y1, 'PLANNED', '#A49F96') + lab(y2, 'ACTUAL', '#F0894A');

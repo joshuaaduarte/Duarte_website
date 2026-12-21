@@ -25,13 +25,12 @@ const ahead = { prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { hre
 interface Props {
   title: string;
   description: string;
-  sheet?: string;
   /** Extra facts for search engines, as schema.org JSON-LD. */
   facts?: Record<string, unknown>;
   /** Keeps the page out of search engines. */
   noindex?: boolean;
 }
-const { title, description, sheet, facts, noindex } = Astro.props;
+const { title, description, facts, noindex } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -65,19 +64,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <a href="#main" class="skip mono">Skip to content</a>
 <div class="page">
 <div class="sheet">
-<Header sheet={sheet} />
+<Header />
 <main id="main">
 <slot />
 </main>
 <Footer />
 </div>
 </div>
-<i class="turn-rail" aria-hidden="true"></i>
 <Sheets />
 <Piece name="Palette" minHeight="0" fallback="" />
 <script>
   import '../dc/Palette.js';
-  import '../feel/gantry.js';
+  import '../feel/header.js';
 </script>
 </body>
 </html>

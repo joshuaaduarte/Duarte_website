@@ -21,14 +21,12 @@ for (const b of e.blocks) {
   if (b.type === 'p') items.push({ type: 'p', html: b.html });
   else { const last = items[items.length - 1]; if (last && last.type === 'imgs') last.imgs.push(b); else items.push({ type: 'imgs', imgs: [b] }); }
 }
-const letter = (i: number) => String.fromCharCode(65 + i);
 const firstText = (e.blocks.find((b: any) => b.type === 'p') as any)?.html.replace(/<[^>]+>/g, '') ?? '';
 const lead = `Day ${e.n} of 60, ${e.posted}. `;
 const room = 158 - lead.length;
 const desc = lead + (firstText.length > room ? firstText.slice(0, room).replace(/\s+\S*$/, '') + '…' : firstText);
-let fig = 0;
 ---
-<Base title={`${e.title} · Day ${e.n} of 60 · Joshua Duarte`} description={desc} sheet={`Logbook · Day ${pad(e.n)} of 60`}>
+<Base title={`${e.title} · Day ${e.n} of 60 · Joshua Duarte`} description={desc}>
 <article class="le">
   <header class="le-top">
     <div class="mono le-crumb"><a href="/log/">Logbook</a> / Day {pad(e.n)} of 60 / {e.posted}</div>
@@ -40,15 +38,15 @@ let fig = 0;
     <figure class="le-hero"><img src={webPath(e.hero)} width={sizes[e.hero].w} height={sizes[e.hero].h} alt="" loading="eager" /></figure>
   )}
 
-  {secs.map((s, i) => (
+  {secs.map((s) => (
     <section class="le-sec">
-      <h2>{s.title ? `${letter(i)} · ${s.title}` : ''}</h2>
+      <h2>{s.title}</h2>
       <div>
         {s.items.map((it) => it.type === 'p'
           ? <p set:html={it.html} />
           : <div class={`le-figs n${Math.min(it.imgs.length, 3)}`}>
-              {it.imgs.map((im) => { fig++; const z = sizes[im.src]; return (
-                <figure><a href={im.src}><img src={webPath(im.src)} width={z?.w} height={z?.h} alt={im.caption || `Photo from day ${e.n}`} loading="lazy" decoding="async" /></a><figcaption>Fig. {fig}{im.caption ? ` · ${im.caption}` : ''}</figcaption></figure>
+              {it.imgs.map((im) => { const z = sizes[im.src]; return (
+                <figure><a href={im.src}><img src={webPath(im.src)} width={z?.w} height={z?.h} alt={im.caption || `Photo from day ${e.n}`} loading="lazy" decoding="async" /></a>{im.caption && <figcaption>{im.caption}</figcaption>}</figure>
               ); })}
             </div>
         )}
@@ -70,14 +68,14 @@ let fig = 0;
 .le-top{padding:56px 40px 36px;display:flex;flex-direction:column;gap:18px}
 .le-crumb{font-size:13px;color:#A49F96}
 .le-crumb a{color:#A49F96}
-.le-top h1{margin:0;max-width:1100px;font-weight:700;font-size:clamp(52px,8vw,120px);line-height:.92;text-transform:uppercase;letter-spacing:.01em;color:#F2EFE8;overflow-wrap:anywhere}
+.le-top h1{margin:0;max-width:1100px;font-weight:700;font-size:clamp(52px,6.4vw,88px);line-height:.95;color:#F2EFE8;overflow-wrap:anywhere}
 .le-tags{display:flex;flex-wrap:wrap;gap:6px}
-.le-tags span{padding:4px 10px;border:1px solid #5A564F;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#D8D3CA}
+.le-tags span{padding:4px 10px;border:1px solid #5A564F;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#D8D3CA}
 .le-tags span.g{border-color:#E8763A;color:#F0894A}
 .le-hero{margin:0;padding:0 40px}
 .le-hero img{display:block;width:100%;height:min(560px,56vw);object-fit:cover;border:1px solid #5A564F;background:#1B1917}
 .le-sec{padding:64px 40px 0;display:flex;flex-wrap:wrap;gap:20px 48px}
-.le-sec>h2{flex:1 1 220px;margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:500;font-size:13px;line-height:1.5;letter-spacing:.06em;text-transform:uppercase;color:#F0894A}
+.le-sec>h2{flex:1 1 220px;margin:0;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-weight:500;font-size:14px;line-height:1.5;color:#F0894A}
 .le-sec>div{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px}
 .le-sec p{margin:0;max-width:33.5em;color:#E4E0D7}
 .le-figs{display:grid;gap:16px;max-width:960px;margin:10px 0}
@@ -87,7 +85,7 @@ let fig = 0;
 .le-figs figure{margin:0;display:flex;flex-direction:column;gap:8px}
 .le-figs img{display:block;width:100%;height:auto;border:1px solid #5A564F;background:#1B1917}
 .le-figs.n2 img,.le-figs.n3 img{aspect-ratio:4/3;object-fit:cover}
-.le-figs figcaption{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#A49F96}
+.le-figs figcaption{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96}
 .le-note{margin:64px 40px 0;padding-top:20px;border-top:1px solid #2C2A27;font-size:16px;color:#A49F96}
 .le-nav{margin-top:56px;border-top:1.5px solid #5A564F;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .le-nav a{padding:32px 40px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:#D8D3CA;min-width:0}

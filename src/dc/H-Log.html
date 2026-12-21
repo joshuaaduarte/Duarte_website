@@ -3,10 +3,9 @@
 <section id="log" aria-label="Logbook" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 32px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">B</span>
-<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Logbook</h1>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">May 26 to Jul 24, 2022 · One entry a day</span>
+<h1 class="cond" style="margin: 0; font-weight: 700; font-size: clamp(52px, 6.4vw, 88px); line-height: 0.95; color: #F2EFE8">Logbook</h1>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">May 26 to Jul 24, 2022 · One entry a day</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-start">
@@ -23,7 +22,7 @@
 
 <div style="display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center">
-<span class="mono" style="font-size: 12px; color: #A49F96">Follow a thread</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Follow a thread</span>
 <div class="chips" role="group" aria-label="Thread">
 <sc-for list="{{ chips }}" as="c" hint-placeholder-count="6"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.go }}">{{ c.label }}</button></sc-for>
 </div>
@@ -31,23 +30,23 @@
 <div class="days" role="group" aria-label="Sixty entries">
 <sc-for list="{{ days }}" as="d" hint-placeholder-count="60"><button type="button" class="{{ d.cls }}" aria-label="{{ d.aria }}" onClick="{{ d.go }}"><span>{{ d.n }}<span class="t">{{ d.title }}</span></span><i style="{{ d.bar }}"></i></button></sc-for>
 </div>
-<span class="mono" style="font-size: 11px; color: #A49F96">Bar height = words that day · Orange = days in the thread you picked</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Bar height = words that day · Orange = days in the thread you picked</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 0; border: 1px solid #5A564F" aria-live="polite">
 <div style="flex: 1.5 1 480px; min-width: 0; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px">
-<div class="mono" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 11px; color: #A49F96"><span style="color: #F0894A">{{ curTag }}</span><span>{{ curMeta }}</span></div>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; text-transform: uppercase; color: #F2EFE8">{{ curTitle }}</h2>
+<div class="mono" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 14px; color: #A49F96"><span style="color: #F0894A">{{ curTag }}</span><span>{{ curMeta }}</span></div>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; color: #F2EFE8">{{ curTitle }}</h2>
 <sc-if value="{{ hasQuote }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; max-width: 603px; padding-left: 16px; border-left: 2px solid #E8763A; color: #F2EFE8">“{{ curQuote }}”</p></sc-if>
 <div><sc-for list="{{ curSecs }}" as="s" hint-placeholder-count="3"><span class="{{ s.cls }}">{{ s.name }}</span></sc-for></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: auto">
 <sc-for list="{{ nav }}" as="b" hint-placeholder-count="2"><button type="button" class="pv" disabled="{{ b.off }}" onClick="{{ b.go }}">{{ b.label }}</button></sc-for>
-<a class="mono" href="{{ curHref }}" style="font-size: 12px">Read the entry →</a>
+<a class="mono" href="{{ curHref }}" style="font-size: 14px">Read the entry →</a>
 </div>
 </div>
 <div style="flex: 1 1 320px; min-width: 0; padding: 26px 28px; border-left: 1px solid #5A564F; display: flex; flex-direction: column; gap: 10px">
-<span class="mono" style="font-size: 11px; color: #A49F96">Waypoints</span>
-<sc-for list="{{ ways }}" as="w" hint-placeholder-count="6"><button type="button" onClick="{{ w.go }}" style="display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0; border: 0; border-bottom: 1px solid #2C2A27; background: transparent; color: #D8D3CA; text-align: left; cursor: pointer; font-family: 'Barlow', sans-serif; font-size: 16px; min-height: 44px"><span class="mono" style="font-size: 11px; color: #F0894A">{{ w.n }}</span><span>{{ w.title }}</span></button></sc-for>
+<span class="mono" style="font-size: 14px; color: #A49F96">Waypoints</span>
+<sc-for list="{{ ways }}" as="w" hint-placeholder-count="6"><button type="button" onClick="{{ w.go }}" style="display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0; border: 0; border-bottom: 1px solid #2C2A27; background: transparent; color: #D8D3CA; text-align: left; cursor: pointer; font-family: 'Barlow', sans-serif; font-size: 16px; min-height: 44px"><span class="mono" style="font-size: 14px; color: #F0894A">{{ w.n }}</span><span>{{ w.title }}</span></button></sc-for>
 </div>
 </div>
 
