@@ -1,0 +1,71 @@
+---
+import Base from '../../layouts/Base.astro';
+import { posts, next, now, nameOf, day, github } from '../../lib/bench';
+import { drawYear } from '../../lib/github-year.mjs';
+const year = github && drawYear(github);
+---
+<Base title="On the bench · Joshua Duarte" description="What I plan to build next: a split flap display, a smart mirror, furniture, connected devices and more, with photos as each one gets started." sheet="On the bench">
+<header class="pg-head">
+  <h1 class="cond">On the bench</h1>
+  <p>{posts.length ? 'What I am building now, and what is waiting its turn.' : 'What I want to build next. Nothing here is started yet. When something is, its photos go at the top of this page.'}</p>
+</header>
+{posts.length > 0 && (
+  <section aria-labelledby="posts" class="bn">
+    <h2 id="posts" class="cond">{now.length ? 'In progress' : 'Lately'}</h2>
+    <div class="bn-posts">
+      {posts.map((p, i) => (
+        <figure>
+          <img src={p.src} width={p.w} height={p.h} alt="" loading={i ? 'lazy' : 'eager'} decoding="async">
+          <figcaption><span class="mono">{day(p.date)}{p.project && ` · ${nameOf(p.project)}`}</span><span>{p.line}</span></figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+)}
+{next.length > 0 && (
+  <section aria-labelledby="next" class="bn">
+    <h2 id="next" class="cond">Up next</h2>
+    <p class="mono bn-note">Planned, in no order</p>
+    <ol class="bn-list">
+      {next.map((p, i) => (
+        <li>
+          <span class="mono n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="cond">{p.name}</h3>
+          <p>{p.line}</p>
+          {p.tool && <a href={`/tools/#${p.tool}`} class="mono" aria-label={`Open the planner for: ${p.name}`}>Open the planner →</a>}
+        </li>
+      ))}
+    </ol>
+  </section>
+)}
+<section aria-labelledby="code" class="bn" id="gh" hidden={!year}>
+  <h2 id="code" class="cond">On GitHub</h2>
+  <p class="mono bn-note">Contributions a week, last 12 months</p>
+  <div class="gh-strip" tabindex="0" role="group" aria-label="GitHub chart" set:html={year?.svg ?? ''} />
+  <dl class="gh-sum">
+    <div><dt class="mono">In the last year</dt><dd class="cond" data-gh="total">{year?.total}</dd></div>
+    <div><dt class="mono">Active days</dt><dd class="cond" data-gh="active">{year?.active}</dd></div>
+    <div><dt class="mono">Busiest week</dt><dd class="cond" data-gh="top">{year?.top}</dd></div>
+  </dl>
+  <a href="https://github.com/joshuaaduarte" class="mono gh-link">github.com/joshuaaduarte →</a>
+</section>
+<nav aria-label="More" class="pg-next">
+  <a href="/work/workshop/"><span class="mono">See →</span><span class="cond">Made by hand</span></a>
+  <a href="/work/"><span class="mono">See →</span><span class="cond">All finished work</span></a>
+  <a href="/tools/"><span class="mono">Use →</span><span class="cond">Maker toolbox</span></a>
+</nav>
+</Base>
+<script>
+  import { drawYear } from '../../lib/github-year.mjs';
+  // The page ships with the numbers from the last build; this swaps in the live ones.
+  fetch('/api/github')
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((days) => {
+      const year: Record<string, string> = drawYear(days);
+      const box = document.getElementById('gh')!;
+      box.querySelector('.gh-strip')!.innerHTML = year.svg;
+      box.querySelectorAll<HTMLElement>('[data-gh]').forEach((el) => { el.textContent = year[el.dataset.gh!]; });
+      box.hidden = false;
+    })
+    .catch(() => {});
+</script>

@@ -1114,7 +1114,7 @@
     notes: [
       'Bend angle is how far the sheet is folded from flat. Leg lengths are outside dimensions, measured to the outside corner where the two faces would meet.',
       '<code>allowance = angle × (R + K × T)</code>, <code>deduction = 2 × tan(angle / 2) × (R + T) − allowance</code>.',
-      'K-factor depends on material, tooling and radius. Bend a test strip and back-calculate it before cutting a batch.'
+      'K-factor depends on material, tooling and radius. Bend a strip, put it through the Bend test tool and save the result before cutting a batch.'
     ]
   });
 
@@ -1565,7 +1565,7 @@
         tiles.push({ k: 'Draw tabs', v: '+' + fx(kerf, 2), u: 'mm wider', s: 'than the width you want. Tab length needs no change, draw it ' + fx(v.t, 2) + ' mm to finish flush.' });
       }
       if (v.want > 0) tiles.push({ k: 'For a ' + sig(v.want, 5) + ' mm part', v: 'draw ' + fx(v.want + kerf, 2), u: 'mm', s: 'and draw ' + fx(v.want - kerf, 2) + ' mm for a ' + sig(v.want, 5) + ' mm hole' });
-      return { status: disagree ? ['Piece and hole disagree by more than 0.06 mm. The edge is probably tapered, measure both faces.', 'warn'] : null, tiles: tiles };
+      return { save: { label: 'Save this kerf to My shop', kind: 'sheet', set: v.t > 0 ? { t: v.t, kerf: +kerf.toFixed(3) } : { kerf: +kerf.toFixed(3) } }, status: disagree ? ['Piece and hole disagree by more than 0.06 mm. The edge is probably tapered, measure both faces.', 'warn'] : null, tiles: tiles };
     },
     notes: [
       'The beam removes a strip of material, so a cut-out piece comes out one kerf smaller than drawn and the hole one kerf larger. <code>kerf = (hole − piece) / 2</code>.',
@@ -1624,7 +1624,7 @@
         ],
         figure: preview(svg, W + 24, Math.max(H, 20)),
         caption: 'Red lines cut, blue numbers engrave. The square beside the comb is the 20 mm kerf test piece.',
-        copy: { label: 'Copy SVG', text: svg }
+        copy: { label: 'Copy SVG', file: 'comb.svg', text: svg }
       };
     },
     notes: [
@@ -1671,7 +1671,7 @@
         ],
         figure: preview(svg, W, H).replace(/font-size:3px/g, 'font-size:' + Math.max(4, W / 60).toFixed(1) + 'px'),
         caption: 'Red lines cut, blue names engrave (delete them if you do not want them). Outlines are already grown by half the kerf.',
-        copy: { label: 'Copy SVG', text: svg }
+        copy: { label: 'Copy SVG', file: 'box.svg', text: svg }
       };
     },
     notes: [
@@ -1941,7 +1941,7 @@
         ],
         figure: preview(svg, W, v.h),
         caption: 'The bend runs top to bottom. Slits are single lines, the laser\'s kerf makes the gap.',
-        copy: { label: 'Copy SVG', text: svg }
+        copy: { label: 'Copy SVG', file: 'hinge.svg', text: svg }
       };
     },
     notes: [
@@ -1952,6 +1952,465 @@
     ]
   });
 
+  /* ------------------------------------------------------------------ bend test */
+  TOOLS.push({
+    id: 'ktest', cat: 'Shop', name: 'Bend test',
+    blurb: 'Bend one strip, measure it, and get the real K-factor for your material and tooling.',
+    fields: [
+      { id: 't', label: 'Thickness, measured', unit: 'mm', value: 2 },
+      { id: 'r', label: 'Inside radius, measured', unit: 'mm', value: 2 },
+      { id: 'ang', label: 'Bend angle', unit: '°', value: 90 },
+      { id: 'flat', label: 'Strip length before bending', unit: 'mm', value: 100 },
+      { id: 'l1', label: 'Leg 1 after, outside', unit: 'mm', value: 62.6 },
+      { id: 'l2', label: 'Leg 2 after, outside', unit: 'mm', value: 41 }
+    ],
+    run: function (v) {
+      if (!(v.t > 0 && v.r >= 0 && v.flat > 0 && v.l1 > 0 && v.l2 > 0)) return { error: 'Enter the thickness, inside radius, strip length and both legs.' };
+      if (!(v.ang >= 10 && v.ang <= 150)) return { error: 'Use a bend between 10 and 150°. 90° is easiest to measure.' };
+      var r = C.kFromTest(v.t, v.r, v.ang, v.flat, v.l1, v.l2), usable = r.k > 0 && r.k <= 0.5, swing = 0.1 * r.perMm;
+      if (!(Math.abs(r.k) < 3)) return { error: 'That gives a K-factor of ' + sig(r.k, 3) + ', which is not believable. Check that the legs are outside lengths and the strip was measured before bending.' };
+      return {
+        status: !usable ? ['K-factor must land between 0 and 0.5. Measure again', 'bad'] : r.k < 0.25 ? ['Low for sheet metal. Check the inside radius', 'warn'] : ['Believable', 'good'],
+        tiles: [
+          { k: 'K-factor', v: fx(r.k, 3), key: true },
+          { k: 'Measuring error', v: '± ' + fx(swing, 3), key: true, s: 'on K if the two legs together are 0.1 mm out' },
+          { k: 'Bend deduction', v: fx(r.deduction, 3), u: 'mm', s: 'legs − strip. Use this directly for the same bend.' },
+          { k: 'Bend allowance', v: fx(r.allowance, 3), u: 'mm' }
+        ],
+        save: usable ? { label: 'Save this K-factor to My shop', kind: 'bend', set: { t: v.t, r: v.r, k: +r.k.toFixed(3) } } : null
+      };
+    },
+    notes: [
+      '<code>deduction = leg 1 + leg 2 − strip</code>, <code>allowance = 2 × tan(angle / 2) × (R + T) − deduction</code>, <code>K = (allowance / angle − R) / T</code>.',
+      'Thin sheet magnifies measuring errors, so look at the second tile. If it is above 0.05, bend three strips and average the K-factors.',
+      'Measure the radius you actually got with a radius gauge or pin. In air bending it depends on the die opening, not on the punch.',
+      'The result holds for this material, thickness, radius and tooling. Test again when one changes.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ wood joints */
+  TOOLS.push({
+    id: 'joint', cat: 'Wood', name: 'Dovetails and box joints',
+    blurb: 'Marking-out distances for through dovetails or box joints, measured from one edge of the board.',
+    fields: [
+      { id: 'kind', label: 'Joint', value: 'tail', options: [['tail', 'Through dovetail'], ['box', 'Box joint']] },
+      { id: 'u', label: 'Units', value: 'mm', options: [['mm', 'Millimetres'], ['in', 'Inches']] },
+      { id: 'w', label: 'Board width', value: 120 },
+      { id: 't', label: 'Thickness of the other board', value: 18 },
+      { id: 'n', label: 'Tails', value: 3, step: 1, show: function (v) { return v.kind === 'tail'; } },
+      { id: 'half', label: 'Half pin at each edge', value: 6, show: function (v) { return v.kind === 'tail'; } },
+      { id: 'gap', label: 'Pin between tails, narrow side', value: 8, show: function (v) { return v.kind === 'tail'; } },
+      { id: 'ratio', label: 'Slope', value: '8', options: [['6', '1:6, usual for softwood'], ['7', '1:7'], ['8', '1:8, usual for hardwood']], show: function (v) { return v.kind === 'tail'; } },
+      { id: 'cut', label: 'Cutter width', value: 6, show: function (v) { return v.kind === 'box'; } }
+    ],
+    presets: [
+      ['Drawer side, 18 mm', { kind: 'tail', u: 'mm', w: 120, t: 18, n: 3, half: 6, gap: 8, ratio: '8' }],
+      ['5 1/2 in pine board', { kind: 'tail', u: 'in', w: 5.5, t: 0.75, n: 3, half: 0.25, gap: 0.375, ratio: '6' }],
+      ['Box joint, 1/4 in dado', { kind: 'box', u: 'in', w: 3.75, t: 0.5, cut: 0.25 }]
+    ],
+    run: function (v) {
+      var inch = v.u === 'in', big = inch ? 60 : 1500;
+      if (!(v.w > 0 && v.t > 0)) return { error: 'Enter the board width and the thickness of the board it joins.' };
+      if (v.w > big || v.t > big) return { error: 'Keep sizes under ' + big + ' ' + v.u + '.' };
+      /* Inches are read off a ruler, so show the nearest 1/32. */
+      var show = function (x) {
+        if (!inch) return fx(x, 1);
+        var f = C.fraction(x, 32), part = f.num ? f.num + '/' + f.den : '';
+        return (f.whole || !part ? f.whole : '') + (f.whole && part ? ' ' : '') + part;
+      };
+      var u = v.u, W = 320, H = Math.max(40, Math.min(200, v.t / v.w * W * 1.6)), sc = W / v.w, dep = Math.min(v.t * sc, H - 12), X = function (x) { return (20 + x * sc).toFixed(2); };
+      var top = 26, base = top + dep, frame = '<path d="M20 ' + top + 'V' + (top + H) + 'H340V' + top + '" fill="none" class="dimline"/><line x1="20" x2="340" y1="' + base + '" y2="' + base + '" class="dimline" stroke-dasharray="4 3"/>';
+      var svg = function (inner) { return '<svg viewBox="0 0 360 ' + (top + H + 8).toFixed(0) + '" role="img" aria-label="Board marked for the joint">' + frame + inner + '<text x="20" y="16">measure from this edge</text></svg>'; };
+      if (v.kind === 'box') {
+        if (!(v.cut > 0)) return { error: 'Enter the cutter width.' };
+        var n = Math.floor(v.w / v.cut + 1e-6), left = v.w - n * v.cut, clean = left < v.cut * 0.01;
+        if (n < 2) return { error: 'The board is narrower than two cuts. Use a smaller cutter.' };
+        if (n > 80) return { error: 'That makes ' + n + ' fingers. Use a wider cutter.' };
+        var rects = '', rows = '';
+        for (var i = 0; i * v.cut < v.w - 1e-6; i++) {
+          var a = i * v.cut, b = Math.min(v.w, a + v.cut), keep = i % 2 === 0;
+          if (!keep) rects += '<rect x="' + X(a) + '" y="' + top + '" width="' + ((b - a) * sc).toFixed(2) + '" height="' + dep.toFixed(2) + '" class="acc" fill="none"/>';
+          rows += '<tr><td>' + (i + 1) + '</td><td>' + show(a) + '</td><td>' + show(b) + '</td><td>' + (keep ? 'Finger' : 'Slot') + '</td><td>' + (keep ? 'Slot' : 'Finger') + '</td></tr>';
+        }
+        return {
+          status: !clean ? ['The last finger is only ' + show(left) + ' ' + u + ' wide. Trim the board', 'warn'] : n % 2 ? ['Finger at both edges', 'good'] : ['Finger at one edge, slot at the other', 'plain'],
+          tiles: [
+            { k: 'Whole fingers and slots', v: n, key: true, s: 'each ' + sig(v.cut, 4) + ' ' + u + ' wide' },
+            { k: 'Slot depth', v: show(v.t), u: u, key: true, s: 'thickness of the other board' },
+            { k: 'Board widths that finish even', v: show((n % 2 ? n : n - 1) * v.cut) + ' or ' + show((n % 2 ? n + 2 : n + 1) * v.cut), u: u, wide: true, s: 'an odd count puts a finger at both edges' }
+          ],
+          figure: svg(rects), caption: 'Orange slots are cut away on the first board. The second board starts with a slot.',
+          table: '<table><thead><tr><th>No.</th><th>From</th><th>To</th><th>Board 1</th><th>Board 2</th></tr></thead><tbody>' + rows + '</tbody></table>'
+        };
+      }
+      var tails = Math.round(v.n);
+      if (!(tails >= 1 && tails <= 40)) return { error: 'Enter between 1 and 40 tails.' };
+      if (!(v.half > 0) || !(v.gap > 0)) return { error: 'Enter the half pin and the pin between tails, both above zero.' };
+      var d = C.dovetail(v.w, tails, v.half, v.gap, v.t, +v.ratio);
+      if (!(d.end > 0)) return { error: 'The pins use up the whole board. Use fewer tails or smaller pins.' };
+      if (!(d.base > 0)) return { error: 'The tails narrow to nothing before the baseline. Use fewer tails or a shallower slope.' };
+      return {
+        status: d.base < d.pinBase ? ['Tails are narrower than the pins at the baseline', 'warn'] : v.half < v.t / 6 ? ['Half pins are thin and may split', 'warn'] : null,
+        tiles: [
+          { k: 'Tail at the board end', v: show(d.end), u: u, key: true, s: 'narrows to ' + show(d.base) + ' ' + u + ' at the baseline' },
+          { k: 'Baseline from the end', v: show(v.t), u: u, key: true, s: 'thickness of the other board' },
+          { k: 'Slope', v: fx(d.angle, 1), u: '°', s: '1:' + v.ratio + ', ' + show(d.shift) + ' ' + u + ' sideways each side' },
+          { k: 'Pins on the wide side', v: show(d.pinBase), u: u, s: 'half pins ' + show(d.halfBase) + ' ' + u },
+          { k: 'Widest chisel that fits', v: show(inch ? Math.floor(v.gap * 32 + 1e-6) / 32 : v.gap), u: u, s: 'the narrow side of the pin gap' }
+        ],
+        figure: svg(d.marks.map(function (m) { return '<path d="M' + X(m[0]) + ' ' + top + 'L' + X(m[2]) + ' ' + base.toFixed(2) + 'M' + X(m[1]) + ' ' + top + 'L' + X(m[3]) + ' ' + base.toFixed(2) + '" class="acc" fill="none" stroke-width="1.5"/><text x="' + ((+X(m[0]) + +X(m[1])) / 2).toFixed(1) + '" y="' + (top + dep / 2 + 4).toFixed(1) + '" text-anchor="middle">tail</text>'; }).join('')),
+        caption: 'Tail board, outside face. The dashed line is the baseline.',
+        table: '<table><thead><tr><th>Tail</th><th>End, from</th><th>End, to</th><th>Baseline, from</th><th>Baseline, to</th></tr></thead><tbody>' + d.marks.map(function (m, i) { return '<tr><td>' + (i + 1) + '</td>' + m.map(function (x) { return '<td>' + show(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'
+      };
+    },
+    notes: [
+      'All marks are measured from the same edge, so errors do not add up across the board. Inches are rounded to the nearest 1/32.',
+      'Cut the tails first and mark the pins from them with a knife. The numbers get the tails even, the knife gets the fit.',
+      'The slopes are convention, not strength data. Published ones are 1:6 (9.5°) for softwood and 1:8 (7.1°) for hardwood, and old furniture runs from 7 to 14°. Tail count and pin size are a matter of taste.',
+      'For box joints, measure the slot your cutter really makes, because a dado set is rarely its nominal width. Test the fit on scrap.'
+    ]
+  });
+
+  /* ================================================================== PROJECTS */
+  TOOLS.push({
+    id: 'flap', cat: 'Projects', name: 'Split-flap display',
+    blurb: 'Drum size, motor steps per flap, flip time and power for a split-flap display, and how fast it drifts if the step count is wrong.',
+    groups: [
+      { fields: [
+        { id: 'n', label: 'Flaps on each drum', value: 40, step: 1 },
+        { id: 'ft', label: 'Flap thickness', unit: 'mm', value: 0.76 },
+        { id: 'cl', label: 'Play at each hinge', unit: 'mm', value: 0.5 },
+        { id: 'fw', label: 'Flap width', unit: 'mm', value: 54 },
+        { id: 'fh', label: 'Flap height', unit: 'mm', value: 42.8 }
+      ] },
+      { fields: [
+        { id: 'motor', label: 'Motor', value: 'byj', options: [['byj', '28BYJ-48, geared (2037.89)'], ['byj64', '28BYJ-48 sold as 64:1 (2048)'], ['nema', 'NEMA 17, 200 steps']] },
+        { id: 'micro', label: 'Microsteps', value: '1', options: [['1', 'Full step'], ['2', 'Half step'], ['4', '1/4'], ['8', '1/8'], ['16', '1/16']] },
+        { id: 'gear', label: 'Motor turns per drum turn', value: 1 },
+        { id: 'rpm', label: 'Drum speed', unit: 'rpm', value: 10 },
+        { id: 'mods', label: 'Characters in the display', value: 12, step: 1 },
+        { id: 'ma', label: 'Current per moving motor', unit: 'mA', value: 240 }
+      ] }
+    ],
+    run: function (v) {
+      var n = Math.round(v.n), mods = Math.round(v.mods);
+      if (!(n >= 2 && n <= 200)) return { error: 'Enter between 2 and 200 flaps.' };
+      if (!(v.ft > 0 && v.fw > 0 && v.fh > 0 && v.gear > 0 && v.rpm > 0) || !(mods >= 1 && mods <= 2000)) return { error: 'Enter the flap size, gearing, speed and number of characters, all above zero.' };
+      var play = num(v.cl) ? Math.max(0, v.cl) : 0, rev = C.MOTOR_STEPS[v.motor] * +v.micro * v.gear, r = C.flapDrive(n, rev), dia = n * (v.ft + play) / Math.PI, turn = 60 / v.rpm;
+      var other = C.MOTOR_STEPS[v.motor === 'byj' ? 'byj64' : 'byj'] * +v.micro * v.gear, drift = Math.abs(other - rev) / r.per, geared = v.motor !== 'nema';
+      return {
+        status: r.whole ? ['A whole number of steps per flap', 'good'] : ['Not a whole number of steps, so count in fractions', 'plain'],
+        tiles: [
+          { k: 'Steps per flap', v: fx(r.per, 3), key: true, s: sig(rev, 7) + ' steps per drum turn' },
+          { k: 'Smallest hinge circle', v: 'Ø' + fx(dia, 1), u: 'mm', key: true, s: n + ' hinges, ' + fx(v.ft + play, 2) + ' mm apart' },
+          { k: 'Drift from rounding', v: r.whole ? 'none' : fx(r.lost, 1) + ' steps', s: r.whole ? '' : 'every turn, if you always send ' + r.round + '. One flap out after ' + (r.turns < 1 ? 'less than one turn' : fx(r.turns, 1) + ' turns') },
+          { k: 'Longest flip', v: fx(turn * (n - 1) / n, 1), u: 's', s: 'average ' + fx(turn * (n - 1) / n / 2, 1) + ' s between two random characters' },
+          { k: 'Character size', v: fx(v.fw, 0) + ' × ' + fx(2 * v.fh, 0), u: 'mm', s: 'two flaps tall' }
+        ].concat(geared ? [{ k: 'If the gearing is the other one', v: fx(1 / drift, 1), u: 'turns', s: 'until the display is a whole flap wrong' }] : [])
+          .concat(num(v.ma) && v.ma > 0 ? [{ k: 'Supply for all at once', v: fx(mods * v.ma / 1000, 1), u: 'A', s: mods + ' motors moving together. Start them in groups to need less.' }] : [])
+          .concat([{ k: 'Flaps to make', v: n * mods }])
+      };
+    },
+    notes: [
+      'Fit a magnet and a Hall sensor on every drum and re-zero once a turn. It removes the drift above whatever the gearing is.',
+      'The 28BYJ-48 is sold as 64:1, but its gear teeth (22 × 26 × 31 × 32 over 9 × 9 × 10 × 11) give 63.684:1, which is 2037.89 full steps a turn. Batches vary, so count the steps between two sensor pulses on yours.',
+      'To avoid drift between pulses, work out each target as <code>round(flap × steps per turn / flaps)</code> from zero. Never add a rounded step count again and again.',
+      'The hinge circle is only the size at which the flaps stop touching at their pivots. It does not check that the hanging flaps clear the frame, so build one drum before cutting the rest.',
+      'The starting flap size, thickness and count are those of Scott Bezek\'s open-source design. Motor current is a placeholder: measure one motor turning.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'bookcase', cat: 'Projects', name: 'Bookshelf',
+    blurb: 'Turns the outside size of a bookshelf into a parts list, then checks the shelves for sag and lays the parts out on sheets.',
+    fields: [
+      { id: 'u', label: 'Units', value: 'in', options: [['in', 'Inches'], ['mm', 'Millimetres']] },
+      { id: 'w', label: 'Width, outside', value: 32 },
+      { id: 'h', label: 'Height, outside', value: 60 },
+      { id: 'd', label: 'Depth, with the back', value: 11.5 },
+      { id: 't', label: 'Board thickness, measured', value: 0.72 },
+      { id: 'n', label: 'Shelves between top and bottom', value: 4, step: 1 },
+      { id: 'dado', label: 'Groove depth in the sides', value: 0.25 },
+      { id: 'kick', label: 'Toe kick height', value: 3 },
+      { id: 'back', label: 'Back thickness', value: 0.25 }
+    ],
+    presets: [['32 × 60 in, plywood', { u: 'in', w: 32, h: 60, d: 11.5, t: 0.72, n: 4, dado: 0.25, kick: 3, back: 0.25 }], ['800 × 1800 mm, 18 mm board', { u: 'mm', w: 800, h: 1800, d: 300, t: 18, n: 4, dado: 6, kick: 70, back: 6 }]],
+    run: function (v) {
+      var n = Math.round(v.n), z = function (x) { return num(x) ? Math.max(0, x) : 0; }, inch = v.u === 'in', big = inch ? 120 : 3000;
+      if (!(v.w > 0 && v.h > 0 && v.d > 0 && v.t > 0)) return { error: 'Enter the outside size and the board thickness.' };
+      if (Math.max(v.w, v.h, v.d) > big) return { error: 'Keep each side under ' + big + ' ' + v.u + '.' };
+      if (!(n >= 0 && n <= 20)) return { error: 'Use up to 20 shelves.' };
+      if (z(v.dado) >= v.t) return { error: 'The grooves would cut right through the sides.' };
+      var b = C.bookcase(v.w, v.h, v.d, v.t, n, z(v.dado), z(v.kick), z(v.back));
+      if (!(b.span > 0 && b.depth > 0)) return { error: 'The boards are too thick for that width or depth.' };
+      if (!(b.opening > 0)) return { error: 'The shelves and boards are taller than the bookshelf. Use fewer shelves.' };
+      var f = function (x) { return inch ? fx(x, 2) : fx(x, 0); }, dec = function (x) { return String(+x.toFixed(inch ? 3 : 1)); };
+      var low = inch ? 7 : 178, sheet = b.parts.filter(function (p) { return p.name !== 'Back'; }), long = b.span > (inch ? 36 : 914);
+      var sc = 190 / v.h, X = function (x) { return (20 + x * sc).toFixed(1); }, Y = function (y) { return (10 + (v.h - y) * sc).toFixed(1); };
+      var rect = function (x, y, w, h) { return '<rect x="' + X(x) + '" y="' + Y(y + h) + '" width="' + (w * sc).toFixed(1) + '" height="' + (h * sc).toFixed(1) + '" class="ink" fill="none"/>'; };
+      var fig = rect(0, 0, v.t, v.h) + rect(v.w - v.t, 0, v.t, v.h);
+      for (var i = 0; i < n + 2; i++) fig += rect(v.t, z(v.kick) + i * (b.opening + v.t), b.span, v.t);
+      return {
+        status: long ? ['Long span. Check the sag', 'warn'] : b.opening < low ? ['Openings are under 7 in, tight for books', 'warn'] : null,
+        tiles: [
+          { k: 'Clear height per shelf', v: f(b.opening), u: v.u, key: true, s: n + 1 + ' equal openings' },
+          { k: 'Clear span', v: f(b.span), u: v.u, key: true, s: 'between the sides' },
+          { k: 'Shelf length to cut', v: f(b.shelf), u: v.u, s: 'with ' + dec(z(v.dado)) + ' ' + v.u + ' into each side' },
+          { k: 'Shelf depth', v: f(b.depth), u: v.u, s: 'in front of the back panel' },
+          { k: 'Room for books', v: inch ? fx(b.span * (n + 1) / 12, 1) + ' ft' : fx(b.span * (n + 1) / 1000, 1) + ' m', s: 'total shelf run' }
+        ],
+        figure: '<svg viewBox="0 0 ' + Math.max(200, 40 + v.w * sc).toFixed(0) + ' 210" role="img" aria-label="Front view of the bookshelf" style="max-height:320px">' + fig + '</svg>',
+        table: '<table><thead><tr><th>Part</th><th>Qty</th><th>Length</th><th>Width</th></tr></thead><tbody>' + b.parts.map(function (p) { return '<tr><td>' + p.name + '</td><td>' + p.qty + '</td><td>' + f(p.l) + '</td><td>' + f(p.w) + '</td></tr>'; }).join('') + '</tbody></table>',
+        link: [
+          { label: 'Check the sag', tool: 'shelf', fresh: true, set: { u: v.u, span: dec(b.span), depth: dec(b.depth), thick: dec(v.t), mat: 'ply', load: Math.round((inch ? b.span : b.span / 25.4) * 60 / 32), lu: 'lbf' } },
+          { label: 'Lay out on sheets', tool: 'sheet', fresh: true, set: Object.assign({ parts: sheet.map(function (p) { return dec(p.l) + ' x ' + dec(p.w) + ' x ' + p.qty; }).join('\n') }, inch ? { w: 96, h: 48, kerf: 0.125 } : { w: 2440, h: 1220 }) }
+        ]
+      };
+    },
+    notes: [
+      'Construction assumed: full-height sides, with top, bottom and shelves set into grooves between them, and the back screwed over the rear edges. The back comes from a separate, thinner sheet.',
+      'Published guides give 8 to 12 in between shelves as common for books, 10 to 12 in for depth, and 30 to 36 in as the practical span in 3/4 in stock.',
+      'The sag check opens with about 22 lb of books per foot. Heavy art books weigh more, so weigh a foot of yours.',
+      'Fix the bookshelf to a wall stud. Nothing here checks whether it can tip.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'table', cat: 'Projects', name: 'Coffee table',
+    blurb: 'Leg, apron and top sizes for a table with an apron, and how much the solid top will move through the year.',
+    fields: [
+      { id: 'u', label: 'Units', value: 'in', options: [['in', 'Inches'], ['mm', 'Millimetres']] },
+      { id: 'l', label: 'Top length', value: 44 },
+      { id: 'w', label: 'Top width, across the grain', value: 22 },
+      { id: 't', label: 'Top thickness', value: 0.875 },
+      { id: 'h', label: 'Finished height', value: 17 },
+      { id: 'leg', label: 'Leg thickness', value: 1.75 },
+      { id: 'over', label: 'Top overhang', value: 1 },
+      { id: 'ap', label: 'Apron height', value: 3.5 },
+      { id: 'ten', label: 'Tenon length', value: 0.75 },
+      { id: 'sp', label: 'Top species', value: 'walnut', options: woodOptions },
+      { id: 'lo', label: 'Driest humidity', unit: '% RH', value: 30 },
+      { id: 'hi', label: 'Dampest humidity', unit: '% RH', value: 65 }
+    ],
+    run: function (v) {
+      var inch = v.u === 'in', big = inch ? 120 : 3000, z = function (x) { return num(x) ? Math.max(0, x) : 0; };
+      if (!(v.l > 0 && v.w > 0 && v.t > 0 && v.h > 0 && v.leg > 0 && v.ap > 0)) return { error: 'Enter the top, height, leg and apron sizes, all above zero.' };
+      if (Math.max(v.l, v.w, v.h) > big) return { error: 'Keep each side under ' + big + ' ' + v.u + '.' };
+      if (!(v.lo >= 5 && v.hi <= 95 && v.hi >= v.lo)) return { error: 'Enter humidity as driest then dampest, between 5 and 95 %.' };
+      if (z(v.ten) >= v.leg) return { error: 'The tenons would come out the far side of the legs.' };
+      var a = C.apronTable(v.l, v.w, v.t, v.h, v.leg, z(v.over), z(v.ten));
+      if (!(a.longGap > 0 && a.shortGap > 0)) return { error: 'The legs and overhang use up the whole top.' };
+      if (!(a.leg > v.ap)) return { error: 'The apron is taller than the legs.' };
+      var wd = C.WOODS[v.sp], move = C.woodMove(v.w, wd[2], C.emc(v.lo, 21), C.emc(v.hi, 21)), f = function (x) { return inch ? fx(x, 2) : fx(x, 0); }, m = function (x) { return inch ? fx(x, 3) + ' in' : fx(x, 1) + ' mm'; };
+      var clash = 2 * z(v.ten) > v.leg;
+      return {
+        status: clash ? ['Tenons from the two aprons may meet inside the leg. Miter their ends', 'warn'] : null,
+        tiles: [
+          { k: 'Top moves across its width', v: m(move), key: true, s: 'driest to dampest, flatsawn ' + wd[0].toLowerCase() },
+          { k: 'Slot each fixing needs', v: '± ' + m(move / 2), key: true, s: 'at the long aprons, if the top is held at its middle' },
+          { k: 'Leg length', v: f(a.leg), u: v.u, s: 'height less the top' },
+          { k: 'Under the apron', v: f(a.leg - v.ap), u: v.u, s: 'clear height' }
+        ],
+        table: '<table><thead><tr><th>Part</th><th>Qty</th><th>Length</th><th>Width</th><th>Thick</th></tr></thead><tbody>' +
+          [['Top', 1, v.l, v.w, f(v.t)], ['Leg', 4, a.leg, v.leg, f(v.leg)], ['Long apron', 2, a.long, v.ap, '–'], ['Short apron', 2, a.short, v.ap, '–']].map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + f(r[2]) + '</td><td>' + f(r[3]) + '</td><td>' + r[4] + '</td></tr>'; }).join('') + '</tbody></table>',
+        link: { label: 'More on this movement', tool: 'wood', fresh: true, set: { w: v.w, u: v.u, sp: v.sp, cut: 't', lo: v.lo, hi: v.hi } }
+      };
+    },
+    notes: [
+      'Apron lengths include the tenons at both ends. Aprons are taken as set anywhere on the leg face, which does not change their length.',
+      'Never glue or screw a solid top rigidly to the aprons, or it will split. Use figure-eight fasteners, wood buttons or slotted holes that let it slide by the amount shown.',
+      'The movement assumes flatsawn boards and wood that has fully caught up with the room, so real movement is usually smaller. A plywood top hardly moves.',
+      'It sizes parts only. Stiffness and joint strength are not checked.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'journal', cat: 'Projects', name: 'Journal cover',
+    blurb: 'Leather sizes for a slip-on cover, from the notebook you measure, with the seam length for the thread.',
+    fields: [
+      { id: 'w', label: 'Notebook width', unit: 'mm', value: 90 },
+      { id: 'h', label: 'Notebook height', unit: 'mm', value: 140 },
+      { id: 'th', label: 'Notebook thickness', unit: 'mm', value: 14 },
+      { id: 'lt', label: 'Leather thickness', unit: 'mm', value: 1.6 },
+      { id: 'edge', label: 'Stitch line from the edge', unit: 'mm', value: 3.5 },
+      { id: 'ease', label: 'Ease inside the stitching', unit: 'mm', value: 2 },
+      { id: 'pocket', label: 'Pocket width', unit: 'mm', value: 55 },
+      { id: 'pitch', label: 'Stitch spacing', unit: 'mm', value: 3.38 }
+    ],
+    presets: [['Pocket, 90 × 140', { w: 90, h: 140 }], ['A6, 105 × 148', { w: 105, h: 148 }], ['3 1/2 × 5 1/2 in, slim', { w: 88.9, h: 139.7, th: 5 }], ['A5, 148 × 210', { w: 148, h: 210 }]],
+    run: function (v) {
+      if (!(v.w > 0 && v.h > 0 && v.th > 0 && v.lt > 0 && v.edge > 0 && v.pocket > 0)) return { error: 'Enter the notebook size, leather thickness, stitch line and pocket width.' };
+      if (Math.max(v.w, v.h) > 600 || v.th > 150 || v.lt > 10) return { error: 'Those sizes are larger than this tool is meant for.' };
+      var ease = num(v.ease) ? Math.max(0, v.ease) : 0, j = C.journal(v.w, v.h, v.th, v.lt, v.edge, ease, v.pocket);
+      if (v.pocket <= v.edge) return { error: 'The pocket must be wider than the distance from the edge to the stitch line.' };
+      if (v.pocket > v.w - 5) return { error: 'The pocket reaches the spine. Keep it at least 5 mm narrower than the notebook.' };
+      var sc = 300 / j.w, H = j.h * sc, p = v.pocket * sc, e = v.edge * sc, sp = j.spine * sc, mid = (300 - sp) / 2;
+      return {
+        status: ease < v.lt ? ['Tight. Leave at least the leather thickness as ease', 'warn'] : v.pocket < v.w * 0.4 ? ['Shallow pockets, the notebook may slip out', 'warn'] : null,
+        tiles: [
+          { k: 'Outside piece', v: fx(j.w, 0) + ' × ' + fx(j.h, 0), u: 'mm', key: true, wide: true, s: 'cut one, width × height, lying flat' },
+          { k: 'Pockets', v: fx(v.pocket, 0) + ' × ' + fx(j.h, 0), u: 'mm', key: true, s: 'cut two' },
+          { k: 'Spine allowance', v: fx(j.spine, 1), u: 'mm', s: 'notebook plus the bend in the leather' },
+          { k: 'Seam per pocket', v: fx(j.seam, 0), u: 'mm', s: 'three sides, ' + (v.pitch > 0 ? 'about ' + Math.round(j.seam / v.pitch) + ' stitches' : '') }
+        ],
+        figure: '<svg viewBox="-10 -10 320 ' + (H + 20).toFixed(0) + '" role="img" aria-label="Cover laid flat, inside up"><rect width="300" height="' + H.toFixed(1) + '" class="ink" fill="none"/>' +
+          [0, 300 - p].map(function (x) { return '<rect x="' + x.toFixed(1) + '" width="' + p.toFixed(1) + '" height="' + H.toFixed(1) + '" class="dimline" fill="none"/>'; }).join('') +
+          '<path d="M' + p.toFixed(1) + ' ' + e.toFixed(1) + 'H' + e.toFixed(1) + 'V' + (H - e).toFixed(1) + 'H' + p.toFixed(1) + 'M' + (300 - p).toFixed(1) + ' ' + e.toFixed(1) + 'H' + (300 - e).toFixed(1) + 'V' + (H - e).toFixed(1) + 'H' + (300 - p).toFixed(1) + '" class="acc" fill="none" stroke-dasharray="4 3"/>' +
+          '<path d="M' + mid.toFixed(1) + ' 0V' + H.toFixed(1) + 'M' + (mid + sp).toFixed(1) + ' 0V' + H.toFixed(1) + '" class="dimline" stroke-dasharray="2 4"/><text x="' + (p / 2).toFixed(1) + '" y="' + (H / 2).toFixed(1) + '" text-anchor="middle">pocket</text><text x="' + (300 - p / 2).toFixed(1) + '" y="' + (H / 2).toFixed(1) + '" text-anchor="middle">pocket</text></svg>',
+        caption: 'Inside of the cover, lying flat. Orange dashes are stitching, grey dashes the edges of the spine.',
+        link: { label: 'Work out the thread', tool: 'stitch', set: { seam: +j.seam.toFixed(0), thick: +(2 * v.lt).toFixed(2), pitch: num(v.pitch) && v.pitch > 0 ? v.pitch : 3.38 } }
+      };
+    },
+    notes: [
+      '<code>height = notebook + 2 × (stitch line + ease)</code>. <code>width = 2 × (notebook + stitch line + ease) + thickness + π / 2 × leather</code>. The last term is the extra length the middle of the leather needs to turn two square corners.',
+      'Measure your own notebook with its cover on. Makers\' sizes for the same model differ by a few millimetres, and the preset thickness is a guess.',
+      'Leather stretches and compresses by hide and tannage, so mock it up in card or scrap first. Ease of 2 mm is a starting point, not a rule.',
+      'Cut slightly large and trim both layers together after stitching for clean edges.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'battery', cat: 'Projects', name: 'Sensor battery life',
+    blurb: 'How long a plant monitor or other sleeping sensor runs on a battery, and whether sleep or Wi-Fi is eating it.',
+    fields: [
+      { id: 'cap', label: 'Battery capacity', unit: 'mAh', value: 2500 },
+      { id: 'use', label: 'Usable share', unit: '%', value: 80 },
+      { id: 'self', label: 'Self-discharge', unit: '%/month', value: 3 },
+      { id: 'sleep', label: 'Sleep current', unit: 'µA', value: 10 },
+      { id: 'act', label: 'Awake current, average', unit: 'mA', value: 120 },
+      { id: 'sec', label: 'Awake each time', unit: 's', value: 5 },
+      { id: 'every', label: 'Wakes every', unit: 'min', value: 60 }
+    ],
+    presets: [['Bare ESP32 chip', { sleep: 10 }], ['Power-hungry dev board', { sleep: 3800 }], ['Twice a day', { every: 720 }]],
+    run: function (v) {
+      if (!(v.cap > 0 && v.use > 0 && v.use <= 100 && v.every > 0) || !(v.sleep >= 0 && v.act >= 0 && v.sec >= 0)) return { error: 'Enter the capacity, a usable share up to 100 %, the currents and the timing.' };
+      if (v.sec > v.every * 60) return { error: 'It is awake for longer than the time between wake-ups.' };
+      var self = num(v.self) ? Math.max(0, v.self) : 0;
+      if (self >= 100) return { error: 'Self-discharge should be under 100 % a month.' };
+      var b = C.batteryLife(v.cap * v.use / 100, v.sleep, v.act, v.sec, v.every * 60, self);
+      if (!(b.avg > 0)) return { error: 'With no current at all there is nothing to work out.' };
+      var span = function (d) { return d > 3650 ? 'over 10 years' : d >= 730 ? fx(d / 365.25, 1) + ' years' : d >= 60 ? fx(d / 30.44, 1) + ' months' : d >= 2 ? fx(d, 0) + ' days' : fx(d * 24, 1) + ' hours'; };
+      var share = b.sleepPart / b.avg * 100, most = share >= 50 ? 'sleep' : 'awake';
+      return {
+        status: b.days > 1095 ? ['Longer than most cells last on a shelf. Do not count on it', 'warn'] : null,
+        tiles: [
+          { k: 'Runs for', v: span(b.days), key: true, wide: true, s: b.days > 3650 ? '' : fx(b.days, 0) + ' days on ' + sig(v.cap * v.use / 100, 4) + ' mAh usable' },
+          { k: 'Average current', v: b.avg < 1 ? sig(b.avg * 1000, 3) : sig(b.avg, 3), u: b.avg < 1 ? 'µA' : 'mA' },
+          { k: 'Spent asleep', v: fx(share, 0), u: '%', s: 'and ' + fx(100 - share, 0) + ' % awake' },
+          { k: 'Best next step', v: most === 'sleep' ? 'Cut the sleep current' : 'Wake less often', s: most === 'sleep' ? 'halving it gives ' + span(b.half.sleep) : 'half as often gives ' + span(b.half.wake) }
+        ]
+      };
+    },
+    notes: [
+      '<code>average = (awake current × awake time + sleep current × sleep time) / interval</code>. Self-discharge is taken as a steady percentage of what is left.',
+      'The sleep figure decides everything. The ESP32 chip sleeps at about 10 µA, but published measurements of ready-made boards run from 10 µA to 3.8 mA because of the regulator, power light and USB chip. Measure yours.',
+      'Include the sensor. Power the soil probe from a pin so that it is off while the board sleeps.',
+      'Average awake current of 120 mA and 5 s are placeholders. Wi-Fi peaks reach about 240 mA, and a weak signal keeps the board awake for longer.',
+      'Published lithium-ion self-discharge runs from 1 to 3 % a month. Cold, age and the regulator\'s cut-off voltage all lower the usable share.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'mirror', cat: 'Projects', name: 'Smart mirror',
+    blurb: 'Screen size behind the glass, frame lengths and the total weight on the wall.',
+    fields: [
+      { id: 'diag', label: 'Screen diagonal', unit: 'in', value: 24 },
+      { id: 'asp', label: 'Screen shape', value: '16:9', options: [['16:9', '16:9'], ['16:10', '16:10'], ['4:3', '4:3'], ['5:4', '5:4']] },
+      { id: 'way', label: 'Screen turned', value: 'p', options: [['p', 'Upright'], ['l', 'Sideways']] },
+      { id: 'gw', label: 'Mirror width', unit: 'mm', value: 450 },
+      { id: 'gh', label: 'Mirror height', unit: 'mm', value: 700 },
+      { id: 'gt', label: 'Mirror thickness', unit: 'mm', value: 4 },
+      { id: 'mat', label: 'Mirror material', value: '2.5', options: [['2.5', 'Glass'], ['1.19', 'Acrylic']] },
+      { id: 'face', label: 'Frame face width', unit: 'mm', value: 45 },
+      { id: 'lip', label: 'Frame lip over the glass', unit: 'mm', value: 8 },
+      { id: 'kg', label: 'Screen, frame and electronics', unit: 'kg', value: 5 }
+    ],
+    run: function (v) {
+      if (!(v.diag > 0 && v.gw > 0 && v.gh > 0 && v.gt > 0 && v.face > 0) || !(v.lip >= 0)) return { error: 'Enter the screen, mirror and frame sizes.' };
+      if (v.lip >= v.face) return { error: 'The lip must be narrower than the frame face.' };
+      if (2 * v.lip >= Math.min(v.gw, v.gh)) return { error: 'The lip covers the whole mirror.' };
+      var a = v.asp.split(':'), s = C.screen(v.diag, +a[0], +a[1]), sw = v.way === 'p' ? s.h : s.w, sh = v.way === 'p' ? s.w : s.h, ow = v.gw - 2 * v.lip, oh = v.gh - 2 * v.lip, bx = (ow - sw) / 2, by = (oh - sh) / 2;
+      var glass = v.gw * v.gh / 1e6 * v.gt * +v.mat, all = glass + (num(v.kg) ? Math.max(0, v.kg) : 0), k = 200 / Math.max(v.gh, v.gw);
+      return {
+        status: bx < 0 || by < 0 ? ['The picture is larger than the mirror opening', 'bad'] : ['Picture fits the opening', 'good'],
+        tiles: [
+          { k: 'Weight on the wall', v: fx(all, 1), u: 'kg', key: true, s: 'mirror ' + fx(glass, 1) + ' kg, ' + fx(all * 2.20462, 0) + ' lb in all' },
+          { k: 'Picture size', v: fx(sw, 0) + ' × ' + fx(sh, 0), u: 'mm', key: true, s: 'width × height as mounted' },
+          { k: 'Plain mirror around it', v: fx(bx, 0) + ' and ' + fx(by, 0), u: 'mm', s: 'each side, then top and bottom' },
+          { k: 'Frame rails, long point', v: fx(ow + 2 * v.face, 0), u: 'mm', s: 'cut two, mitered at 45°' },
+          { k: 'Frame stiles, long point', v: fx(oh + 2 * v.face, 0), u: 'mm', s: 'cut two, mitered at 45°' },
+          { k: 'Visible mirror', v: fx(ow, 0) + ' × ' + fx(oh, 0), u: 'mm' }
+        ],
+        figure: '<svg viewBox="-10 -10 ' + ((ow + 2 * v.face) * k + 20).toFixed(0) + ' ' + ((oh + 2 * v.face) * k + 20).toFixed(0) + '" role="img" aria-label="Front view" style="max-height:320px"><rect width="' + ((ow + 2 * v.face) * k).toFixed(1) + '" height="' + ((oh + 2 * v.face) * k).toFixed(1) + '" class="ink" fill="none"/><rect x="' + (v.face * k).toFixed(1) + '" y="' + (v.face * k).toFixed(1) + '" width="' + (ow * k).toFixed(1) + '" height="' + (oh * k).toFixed(1) + '" class="dimline" fill="none"/><rect x="' + ((v.face + bx) * k).toFixed(1) + '" y="' + ((v.face + by) * k).toFixed(1) + '" width="' + (sw * k).toFixed(1) + '" height="' + (sh * k).toFixed(1) + '" class="acc" fill="none"/></svg>',
+        caption: 'Frame, visible mirror and picture area (orange), centred.'
+      };
+    },
+    notes: [
+      'Picture size is worked out from the diagonal. The metal edge around a bare panel adds 5 to 20 mm a side, so measure yours before making the frame.',
+      'Glass weighs 2.5 kg per square metre for each millimetre of thickness.',
+      'Cut the glass 2 to 3 mm smaller than the rebate so the frame can move. The frame lengths here are to the outside of the miters.',
+      'Hang it from a stud or a French cleat. A screen in a closed box gets warm, so leave vents at the top and bottom.',
+      'How bright the picture looks depends on the mirror film and the room. Test a sample over your screen before buying a full sheet.'
+    ]
+  });
+
+  TOOLS.push({
+    id: 'rail', cat: 'Projects', name: 'Coat rail and bowls',
+    blurb: 'Even hook spacing, bowl openings underneath, and the pull on the wall screws for a coat rail with a pet feeding spot.',
+    groups: [
+      { fields: [
+        { id: 'w', label: 'Overall width', unit: 'mm', value: 900 },
+        { id: 'n', label: 'Hooks', value: 6, step: 1 },
+        { id: 'edge', label: 'End to first hook', unit: 'mm', value: 75 },
+        { id: 'bn', label: 'Bowls', value: 2, step: 1 },
+        { id: 'bd', label: 'Bowl opening', unit: 'mm', value: 150 }
+      ] },
+      { fields: [
+        { id: 'kg', label: 'Load on each hook', unit: 'kg', value: 5 },
+        { id: 'reach', label: 'Hook sticks out', unit: 'mm', value: 60 },
+        { id: 'up', label: 'Screws above the bottom edge', unit: 'mm', value: 90 },
+        { id: 'sc', label: 'Wall screws in studs', value: 3, step: 1 },
+        { id: 'dia', label: 'Screw diameter', unit: 'mm', value: 4.8 },
+        { id: 'len', label: 'Thread in the stud', unit: 'mm', value: 35 }
+      ] }
+    ],
+    run: function (v) {
+      var n = Math.round(v.n), bn = num(v.bn) ? Math.round(v.bn) : 0, sc = Math.round(v.sc);
+      if (!(v.w > 0 && v.w <= 5000) || !(n >= 1 && n <= 50) || !(v.edge >= 0)) return { error: 'Enter a width up to 5000 mm, 1 to 50 hooks and the end distance.' };
+      if (2 * v.edge >= v.w) return { error: 'The end distances use up the whole width.' };
+      if (!(bn >= 0 && bn <= 10) || bn > 0 && !(v.bd > 0)) return { error: 'Use up to 10 bowls and enter the opening size.' };
+      var hooks = C.spread(v.w, n, v.edge), gap = bn ? (v.w - bn * v.bd) / (bn + 1) : 0, bowls = [], i;
+      if (bn && gap <= 0) return { error: 'The bowls do not fit side by side in that width.' };
+      for (i = 0; i < bn; i++) bowls.push(gap + v.bd / 2 + i * (gap + v.bd));
+      var pitch = n > 1 ? hooks[1] - hooks[0] : 0, tiles = [
+        { k: 'Hook spacing', v: n > 1 ? fx(pitch, 1) : 'centred', u: n > 1 ? 'mm' : '', key: true, s: n > 1 ? 'centre to centre' : '' }
+      ];
+      if (bn) tiles.push({ k: 'Wood between bowls', v: fx(gap, 1), u: 'mm', key: true, s: 'same at both ends' });
+      var status = bn && gap < 25 ? ['Thin wood between the bowls', 'warn'] : null;
+      if (v.kg > 0 && v.reach > 0 && v.up > 0 && sc >= 1 && v.dia > 0 && v.len > 0) {
+        var pull = n * v.kg * v.reach / v.up / sc, hold = C.screwHold(0.42, v.dia, v.len);
+        tiles.push({ k: 'Pull on each screw', v: sig(pull, 3), u: 'kg', s: n * v.kg + ' kg of coats, levering about the bottom edge' });
+        tiles.push({ k: 'Allowed per screw', v: sig(hold, 3), u: 'kg', s: 'straight pull, spruce or pine stud' });
+        if (pull > hold) status = ['More pull than the screws should carry', 'bad'];
+        else if (!status) status = ['Screws are allowed ' + sig(hold / pull, 2) + ' times this pull', 'good'];
+      }
+      var k = 320 / v.w;
+      return {
+        status: status, tiles: tiles,
+        figure: '<svg viewBox="0 0 340 ' + (60 + (bn ? v.bd * k + 24 : 0)).toFixed(0) + '" role="img" aria-label="Hook and bowl positions"><rect x="10" y="10" width="320" height="34" class="ink" fill="none"/>' + hooks.map(function (x) { return '<circle cx="' + (10 + x * k).toFixed(1) + '" cy="27" r="4" class="f-acc"/>'; }).join('') +
+          (bn ? '<rect x="10" y="54" width="320" height="' + (v.bd * k + 16).toFixed(1) + '" class="ink" fill="none"/>' + bowls.map(function (x) { return '<circle cx="' + (10 + x * k).toFixed(1) + '" cy="' + (62 + v.bd * k / 2).toFixed(1) + '" r="' + (v.bd * k / 2).toFixed(1) + '" class="acc" fill="none"/>'; }).join('') : '') + '</svg>',
+        caption: bn ? 'Rail from the front, and the bowl board from above.' : 'Rail from the front.',
+        table: '<table><thead><tr><th>Mark</th><th>From the left end, mm</th></tr></thead><tbody>' + hooks.map(function (x, j) { return '<tr><td>Hook ' + (j + 1) + '</td><td>' + fx(x, 1) + '</td></tr>'; }).join('') + bowls.map(function (x, j) { return '<tr><td>Bowl ' + (j + 1) + ', centre</td><td>' + fx(x, 1) + '</td></tr>'; }).join('') + '</tbody></table>'
+      };
+    },
+    notes: [
+      'Measure every mark from the same end, so small errors do not add up.',
+      'Bowl opening: measure the bowl just under its rim. The hole must be smaller than the rim and larger than the body.',
+      'Screw pull uses <code>2850 × G² × D</code> pounds per inch of thread, a published allowable load, with a stud density of 0.42. It covers steady pull only. Someone hanging off a hook, or a screw that misses the stud, is outside it.',
+      'Hooks near water bowls and wet coats: seal the end grain and the edges of the bowl openings.'
+    ]
+  });
+
   /* In Node there is no page: hand the tools to the test suite and stop here. */
   if (typeof document === 'undefined') { module.exports = TOOLS; return; }
 
@@ -1959,6 +2418,27 @@
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
   var persist = function () { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) { /* storage unavailable */ } };
+
+  /* My shop: measured values, kept apart from tool inputs so clearing one never touches the other. */
+  var Shop = window.Shop, SHOP_STORE = 'jd-toolbox-shop-v1', PIN_STORE = 'jd-toolbox-pins-v1';
+  var load = function (key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+  var shop = Shop.clean(load(SHOP_STORE)), fromShop = Shop.fills(shop);
+  var canStore = (function () { try { localStorage.setItem('jd-toolbox-test', '1'); localStorage.removeItem('jd-toolbox-test'); return true; } catch (e) { return false; } })();
+  /* What an untouched field should show: the measured value if there is one, otherwise the example. */
+  var startValue = function (tool, f) { var k = tool.id + '.' + f.id; return Object.prototype.hasOwnProperty.call(fromShop, k) ? fromShop[k] : f.value; };
+
+  /* Every field My shop can fill in, so it can say where its number came from. */
+  var SHOP_FIELDS = {};
+  Object.keys(Shop.FILLS).forEach(function (g) { Object.keys(Shop.FILLS[g]).forEach(function (k) { Shop.FILLS[g][k].forEach(function (f) { SHOP_FIELDS[f] = 1; }); }); });
+  Shop.GUESSES.forEach(function (f) { SHOP_FIELDS[f] = 1; });
+  function markOrigin(tool, f) {
+    var el = $(tool.id + '-' + f.id + '-from'), key = tool.id + '.' + f.id, now = $(tool.id + '-' + f.id).value;
+    if (!el) return;
+    var known = Object.prototype.hasOwnProperty.call(fromShop, key), text = '', cls = 'origin';
+    if (known) { if (now !== '' && +now === +fromShop[key]) { text = 'from My shop'; cls += ' good'; } else text = 'My shop has ' + sig(fromShop[key], 6); }
+    else if (Shop.GUESSES.indexOf(key) >= 0 && now !== '' && +now === +f.value) { text = 'example, not measured'; cls += ' warn'; }
+    el.textContent = text; el.className = cls;
+  }
 
   function fieldsOf(tool) {
     var out = [];
@@ -1979,7 +2459,7 @@
     else if (f.kind === 'text') control = '<input id="' + id + '" type="text" autocomplete="off" placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
     else control = '<input id="' + id + '" type="number" inputmode="decimal" step="' + (f.step || 'any') + '" placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
     var unit = f.unit ? '<span class="unit">' + esc(f.unit) + '</span>' : '';
-    var inner = '<span class="control">' + control + unit + '</span>';
+    var inner = '<span class="control">' + control + unit + '</span>' + (SHOP_FIELDS[tool.id + '.' + f.id] ? '<small class="origin" id="' + id + '-from"></small>' : '');
     return f.nolabel ? '<div class="field" data-f="' + id + '">' + inner + '</div>'
       : '<label class="field" data-f="' + id + '"><span>' + esc(f.label) + '</span>' + inner + '</label>';
   }
@@ -2001,6 +2481,7 @@
       var wrap = document.querySelector('[data-f="' + tool.id + '-' + f.id + '"]');
       if (f.show) wrap.hidden = !f.show(v);
       if (f.labelFn) wrap.querySelector('span').textContent = f.labelFn(v);
+      markOrigin(tool, f);
     });
     var r, html = '';
     try { r = tool.run(v); } catch (e) { r = { error: 'Something in those inputs could not be calculated. Check for blanks.' }; }
@@ -2010,11 +2491,21 @@
       html += '<div class="tiles">' + r.tiles.map(tileHtml).join('') + '</div>';
       if (r.figure) html += '<figure>' + r.figure + (r.caption ? '<figcaption>' + esc(r.caption) + '</figcaption>' : '') + '</figure>';
       if (r.table) html += '<div class="tablewrap">' + r.table + '</div>';
-      if (r.copy) html += '<button type="button" class="link" data-copytext>' + esc(r.copy.label) + '</button>';
-      if (r.link) html += '<button type="button" class="link" data-link>' + esc(r.link.label) + ' →</button>';
+      if (r.copy || r.save) html += '<div class="actions">';
+      if (r.copy) html += '<button type="button" class="link" data-copytext>' + esc(r.copy.label) + '</button>' + (canDownload && r.copy.file ? '<button type="button" class="link" data-download>Download ' + esc(r.copy.file) + '</button>' : '');
+      if (r.save) html += '<button type="button" class="link" data-save>' + esc(r.save.label) + ' →</button>';
+      if (r.copy || r.save) html += '</div>';
+      if (r.link) html += '<div class="actions">' + [].concat(r.link).map(function (l, i) { return '<button type="button" class="link" data-link="' + i + '">' + esc(l.label) + ' →</button>'; }).join('') + '</div>';
     }
     tool.last = r; tool.lastValues = v;
     $(tool.id + '-out').innerHTML = html;
+  }
+  /* Saving a file is blocked when the page is shown inside another one, so only offer it where it works. */
+  var canDownload = window.top === window;
+  function download(name, text) {
+    var a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
   function setValues(tool, values, save) {
     fieldsOf(tool).forEach(function (f) {
@@ -2049,10 +2540,15 @@
     try { navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { done('Copy was blocked'); }); }
     catch (e) { done('Copy was blocked'); }
   }
-  function defaults(tool) { var d = {}; fieldsOf(tool).forEach(function (f) { d[f.id] = f.value; }); return d; }
+  /* Back to the starting values, forgetting anything typed. */
+  function reset(tool) {
+    var d = {};
+    fieldsOf(tool).forEach(function (f) { d[f.id] = startValue(tool, f); delete saved[tool.id + '-' + f.id]; });
+    persist(); setValues(tool, d, false);
+  }
 
   /* Group the index by kind of work. Order inside a group follows the order tools are defined in. */
-  var CATS = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft'];
+  var CATS = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft', 'Projects'];
   TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
   /* Run the verification suite once and index the results by tool. */
   var RESULTS = window.Checks ? window.Checks.run(TOOLS) : [], DATA = window.Checks ? window.Checks.DATA : {};
@@ -2067,6 +2563,14 @@
     if (bench) text += '. Needs a bench measurement';
     return '<a class="verify ' + tone + '" href="#checks" data-jump="' + tool.id + '">' + esc(text) + ' →</a>';
   }
+  /* Laser tools can switch between saved sheets, and the bend tool between saved bends, without leaving the page. */
+  function usesRow(tool) {
+    return ['sheet', 'bend'].filter(function (g) { return Object.keys(Shop.FILLS[g]).some(function (k) { return Shop.FILLS[g][k].some(function (f) { return f.split('.')[0] === tool.id; }); }); })[0] || '';
+  }
+  /* The bed size and top speed live in the laser tools. Set after the checks, which use the published figures. */
+  var stockBed = BED.slice(), stockSpeed = LASER_MAX_SPEED;
+  function applyMachine() { BED[0] = shop.bench.bedW || stockBed[0]; BED[1] = shop.bench.bedH || stockBed[1]; LASER_MAX_SPEED = shop.bench.laserMax || stockSpeed; }
+  applyMachine();
   var nav = $('nav'), main = $('main'), lastCat = '';
   TOOLS.forEach(function (tool, i) {
     tool.code = 'T-' + (i < 9 ? '0' : '') + (i + 1);
@@ -2081,17 +2585,17 @@
     main.insertAdjacentHTML('beforeend',
       '<section class="tool" id="tool-' + tool.id + '" hidden>' +
       '<div class="tool-head"><div class="grow"><span class="code">' + tool.code + '</span><h1>' + esc(tool.name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
-      '<div class="actions"><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset to example</button></div></div>' + verifyLine(tool) + presets +
+      '<div class="actions"><button type="button" data-pin aria-pressed="false">Pin</button><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset</button></div></div>' + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
       '<div class="work"><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
       '<div class="notes"><h2>Method and limits</h2><ul>' + tool.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>' +
       '</section>');
     var section = $('tool-' + tool.id);
     fieldsOf(tool).forEach(function (f) {
       var el = $(tool.id + '-' + f.id);
-      el.value = Object.prototype.hasOwnProperty.call(saved, el.id) ? saved[el.id] : f.value;
+      el.value = Object.prototype.hasOwnProperty.call(saved, el.id) ? saved[el.id] : startValue(tool, f);
     });
     section.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); });
-    var onEdit = function (e) { saved[e.target.id] = e.target.value; persist(); render(tool); };
+    var onEdit = function (e) { if (e.target.hasAttribute('data-pick')) return; saved[e.target.id] = e.target.value; persist(); render(tool); };
     section.addEventListener('input', onEdit);
     section.addEventListener('change', onEdit);
     section.addEventListener('click', function (e) {
@@ -2100,17 +2604,175 @@
       if (b.hasAttribute('data-copy')) copyText(summary(tool), b);
       else if (b.hasAttribute('data-copytext') && tool.last && tool.last.copy) copyText(tool.last.copy.text, b);
       else if (b.hasAttribute('data-link') && tool.last && tool.last.link) {
-        var target = TOOLS.filter(function (t) { return t.id === tool.last.link.tool; })[0];
-        setValues(target, tool.last.link.set, true);
+        var go = [].concat(tool.last.link)[+b.getAttribute('data-link')], target = TOOLS.filter(function (t) { return t.id === go.tool; })[0];
+        if (go.fresh) reset(target); /* start clean, so numbers in another unit are not left behind */
+        setValues(target, go.set, true);
         location.hash = target.id;
         window.scrollTo(0, 0);
       }
-      else if (b.hasAttribute('data-reset')) setValues(tool, defaults(tool), true);
+      else if (b.hasAttribute('data-reset')) reset(tool);
+      else if (b.hasAttribute('data-pin')) togglePin(tool.id);
+      else if (b.hasAttribute('data-download')) download(tool.last.copy.file, tool.last.copy.text);
+      else if (b.hasAttribute('data-save')) offerSave(tool.last.save);
       else if (b.hasAttribute('data-preset')) setValues(tool, tool.presets[+b.getAttribute('data-preset')][1], true);
     });
     render(tool);
   });
   $('sheet-count').textContent = TOOLS.length;
+
+  /* ------------------------------------------------------------------ My shop page */
+  var toolById = function (id) { return TOOLS.filter(function (t) { return t.id === id; })[0]; };
+  var KINDS = {
+    sheet: { list: 'sheets', spec: Shop.SHEET, title: 'Laser sheets', none: 'No sheets yet. Cut the <a href="#coupon">Fit test comb</a>, measure its 20 mm square in <a href="#kerf">Kerf and slot fit</a>, then save it from there.', name: 'Baltic birch 3 mm', used: 'Fills thickness, kerf, power and speed in the laser tools.' },
+    bend: { list: 'bends', spec: Shop.BEND, title: 'Sheet metal bends', none: 'No bends yet. Bend one strip, put it through <a href="#ktest">Bend test</a>, then save it from there.', name: '5052 aluminium, 2 mm, V16 die', used: 'Fills thickness, radius and K-factor in Sheet metal bend.' }
+  };
+  /* Store the new values, then refresh only the tool fields whose stored value changed. */
+  function changeShop(next) {
+    var before = fromShop;
+    shop = Shop.clean(next); fromShop = Shop.fills(shop);
+    try { localStorage.setItem(SHOP_STORE, JSON.stringify(shop)); } catch (e) { /* the page says so */ }
+    applyMachine();
+    TOOLS.forEach(function (tool) {
+      var hit = false;
+      fieldsOf(tool).forEach(function (f) {
+        var k = tool.id + '.' + f.id;
+        if (SHOP_FIELDS[k] && before[k] !== fromShop[k]) { $(tool.id + '-' + f.id).value = startValue(tool, f); delete saved[tool.id + '-' + f.id]; hit = true; }
+      });
+      if (hit || tool.cat === 'Laser') render(tool);
+    });
+    persist(); drawShop(); drawUsing();
+  }
+  var copyShop = function () { return JSON.parse(JSON.stringify(shop)); };
+  function drawUsing() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-using]'), function (box) {
+      var kind = box.getAttribute('data-using'), list = shop[KINDS[kind].list];
+      box.hidden = !list.length;
+      box.innerHTML = '<label><span class="label">' + (kind === 'sheet' ? 'Sheet on the bed' : 'Saved bend') + '</span><span class="control"><select data-pick="' + kind + '"><option value="">None, use my own numbers</option>' +
+        list.map(function (r) { return '<option value="' + esc(r.id) + '"' + (shop.active[kind] === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></span></label>';
+    });
+  }
+  function formHtml(kind) {
+    var K = KINDS[kind], input = function (k, label, unit, area) {
+      return '<label class="field' + (area ? ' span' : '') + '"><span>' + esc(label) + '</span><span class="control"><input name="' + k + '" ' + (area ? 'type="text" maxlength="' + (k === 'name' ? 60 : 200) + '" autocomplete="off"' : 'type="number" step="any" inputmode="decimal"') +
+        (k === 'name' ? ' placeholder="' + esc(K.name) + '"' : '') + '>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span></label>';
+    };
+    return '<form class="rowform" data-form="' + kind + '" novalidate><input type="hidden" name="id">' + input('name', 'Name', '', true) +
+      Object.keys(K.spec).map(function (k) { return input(k, K.spec[k][0], K.spec[k][1]); }).join('') + (kind === 'sheet' ? input('note', 'Note', '', true) : '') +
+      '<div class="actions span"><button type="submit" class="link">Save</button><button type="button" data-clear="' + kind + '">Clear</button></div><p class="error span" role="alert" hidden></p></form>';
+  }
+  main.insertAdjacentHTML('beforeend',
+    '<section class="tool" id="tool-shop" hidden><div class="tool-head"><div class="grow"><span class="code">MEASURED VALUES</span><h1>My shop</h1>' +
+    '<p>Numbers you measured on your own machines. Save them once and the tools start from them instead of from examples.</p></div></div>' +
+    (canStore ? '' : '<p class="error">This browser is not letting the page save anything, so these values will be gone when you close it.</p>') +
+    ['sheet', 'bend'].map(function (k) { return '<div class="shopblock"><h2>' + KINDS[k].title + '</h2><p class="dim">' + KINDS[k].used + '</p><div id="shop-' + k + '"></div><details id="shop-add-' + k + '"><summary>Add or edit</summary>' + formHtml(k) + '</details></div>'; }).join('') +
+    '<div class="shopblock"><h2>Machines and workshop</h2><p class="dim">Leave a box empty to keep the tool\'s own starting value.</p><form class="bench" id="shop-bench" novalidate>' +
+    Shop.BENCH.map(function (g) {
+      return '<fieldset><legend>' + esc(g[0]) + '</legend><div class="group">' + g[1].map(function (f) {
+        return '<label class="field"><span>' + esc(f[1]) + '</span><span class="control"><input type="number" step="any" inputmode="decimal" name="' + f[0] + '">' + (f[2] ? '<span class="unit">' + esc(f[2]) + '</span>' : '') + '</span><small class="origin bad"></small></label>';
+      }).join('') + '</div></fieldset>';
+    }).join('') + '</form></div>' +
+    '<div class="shopblock"><h2>Move to another device</h2><p class="dim">Values are kept in this browser only. Copy the backup here, then paste it in the box on your phone or the shop computer. Restoring replaces what is saved there.</p>' +
+    '<div class="actions"><button type="button" id="shop-copy">Copy backup</button></div>' +
+    '<label class="field"><span>Paste a backup</span><span class="control"><textarea id="shop-paste" spellcheck="false"></textarea></span></label>' +
+    '<div class="actions"><button type="button" id="shop-restore">Restore</button><span class="origin" id="shop-restored" role="status"></span></div></div></section>');
+  function drawShop() {
+    ['sheet', 'bend'].forEach(function (kind) {
+      var K = KINDS[kind], list = shop[K.list], cols = Object.keys(K.spec);
+      $('shop-' + kind).innerHTML = !list.length ? '<p class="empty">' + K.none + '</p>' : '<ul class="rows">' + list.map(function (r) {
+        var on = shop.active[kind] === r.id;
+        return '<li class="' + (on ? 'on' : '') + '"><div class="grow"><strong>' + esc(r.name) + '</strong><span>' + cols.filter(function (c) { return r[c] != null; }).map(function (c) { return esc(K.spec[c][0].replace(', measured', '')) + ' ' + sig(r[c], 5) + (K.spec[c][1] ? ' ' + K.spec[c][1] : ''); }).join(' · ') + '</span>' + (r.note ? '<span>' + esc(r.note) + '</span>' : '') + '</div>' +
+          '<div class="actions"><button type="button" data-use="' + kind + '" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' + (on ? 'In use' : 'Use') + '</button><button type="button" data-edit="' + kind + '" data-id="' + esc(r.id) + '">Edit</button><button type="button" data-remove="' + kind + '" data-id="' + esc(r.id) + '">Delete</button></div></li>';
+      }).join('') + '</ul>';
+    });
+    Array.prototype.forEach.call($('shop-bench').elements, function (el) { if (el.name && el !== document.activeElement) el.value = shop.bench[el.name] == null ? '' : shop.bench[el.name]; });
+    var n = shop.sheets.length + shop.bends.length + Object.keys(shop.bench).length;
+    $('shop-count').textContent = n ? n + ' saved' : '';
+  }
+  function fillForm(kind, values) {
+    var form = document.querySelector('[data-form="' + kind + '"]');
+    Array.prototype.forEach.call(form.elements, function (el) { if (el.name) el.value = values[el.name] == null ? '' : values[el.name]; });
+    form.querySelector('.error').hidden = true;
+    $('shop-add-' + kind).open = true;
+    return form;
+  }
+  /* A tool measured something: open the form with it filled in. A new row, unless the name matches an old one. */
+  function offerSave(s) {
+    location.hash = 'shop';
+    var form = fillForm(s.kind, s.set);
+    setTimeout(function () { form.scrollIntoView({ block: 'center' }); form.elements.name.focus(); }, 60);
+  }
+  var section = $('tool-shop'), undo = null;
+  section.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var kind = e.target.getAttribute('data-form');
+    if (!kind) return;
+    var form = e.target, K = KINDS[kind], input = {}, err = form.querySelector('.error');
+    Array.prototype.forEach.call(form.elements, function (el) { if (el.name) input[el.name] = el.value; });
+    var wrong = Shop.problem(input, kind);
+    err.textContent = wrong; err.hidden = !wrong;
+    if (wrong) return;
+    var next = copyShop(), list = next[K.list], same = list.filter(function (r) { return r.id === input.id; })[0] || list.filter(function (r) { return r.name.toLowerCase() === input.name.replace(/\s+/g, ' ').trim().toLowerCase(); })[0];
+    /* Saving over a row by name keeps the details this form left blank, such as its cut settings. */
+    if (same && !input.id) Object.keys(same).forEach(function (k) { if (input[k] == null || input[k] === '') input[k] = same[k]; });
+    input.id = same ? same.id : 'r' + Date.now().toString(36);
+    if (same) list[list.indexOf(same)] = input; else list.push(input);
+    next.active[kind] = input.id;
+    changeShop(next);
+    fillForm(kind, {}); $('shop-add-' + kind).open = false;
+  });
+  section.addEventListener('input', function (e) {
+    if (!$('shop-bench').contains(e.target)) return;
+    var el = e.target, spec = [].concat.apply([], Shop.BENCH.map(function (g) { return g[1]; })).filter(function (f) { return f[0] === el.name; })[0], x = parseFloat(el.value);
+    var ok = !el.validity.badInput && (el.value === '' || (x >= spec[3] && x <= spec[4]));
+    el.closest('.field').querySelector('.origin').textContent = ok ? '' : 'Not saved. Use ' + spec[3] + ' to ' + spec[4];
+    if (!ok) return;
+    var next = copyShop();
+    if (el.value === '') delete next.bench[el.name]; else next.bench[el.name] = x;
+    changeShop(next);
+  });
+  section.addEventListener('click', function (e) {
+    var b = e.target.closest('button'), kind, next, id;
+    if (!b) return;
+    id = b.getAttribute('data-id');
+    if ((kind = b.getAttribute('data-use'))) { next = copyShop(); next.active[kind] = shop.active[kind] === id ? '' : id; changeShop(next); }
+    else if ((kind = b.getAttribute('data-edit'))) fillForm(kind, shop[KINDS[kind].list].filter(function (r) { return r.id === id; })[0]).scrollIntoView({ block: 'center' });
+    else if ((kind = b.getAttribute('data-remove'))) {
+      undo = copyShop(); next = copyShop();
+      next[KINDS[kind].list] = next[KINDS[kind].list].filter(function (r) { return r.id !== id; });
+      changeShop(next);
+      $('shop-' + kind).insertAdjacentHTML('beforeend', '<p class="undo">Deleted. <button type="button" data-undo>Undo</button></p>');
+    }
+    else if (b.hasAttribute('data-undo') && undo) { changeShop(undo); undo = null; }
+    else if ((kind = b.getAttribute('data-clear'))) fillForm(kind, {});
+    else if (b.id === 'shop-copy') copyText(Shop.toBackup(shop), b);
+    else if (b.id === 'shop-restore') {
+      var got = Shop.fromBackup($('shop-paste').value);
+      if (got) { changeShop(got); $('shop-paste').value = ''; }
+      $('shop-restored').textContent = got ? 'Restored ' + (got.sheets.length + got.bends.length + Object.keys(got.bench).length) + ' saved values.' : 'That is not a toolbox backup. Nothing was changed.';
+    }
+  });
+  main.addEventListener('change', function (e) {
+    var kind = e.target.getAttribute && e.target.getAttribute('data-pick');
+    if (!kind) return;
+    var next = copyShop(); next.active[kind] = e.target.value; changeShop(next);
+  });
+  drawShop(); drawUsing();
+
+  /* Pinned tools sit at the top of the index, and are the quick strip on a phone. */
+  var pins = (load(PIN_STORE) || []);
+  pins = Array.isArray(pins) ? pins.filter(function (id) { return toolById(id); }) : [];
+  function drawPins() {
+    $('pins').innerHTML = pins.length ? '<li class="cat">Pinned</li>' + pins.map(function (id) { var t = toolById(id); return '<li><a href="#' + id + '" data-pinned="' + id + '"><span class="code">' + t.code + '</span><span class="name">' + esc(t.name) + '</span></a></li>'; }).join('') : '';
+    TOOLS.forEach(function (t) { var b = document.querySelector('#tool-' + t.id + ' [data-pin]'), on = pins.indexOf(t.id) >= 0; b.textContent = on ? 'Unpin' : 'Pin'; b.setAttribute('aria-pressed', on); });
+  }
+  function togglePin(id) {
+    var i = pins.indexOf(id);
+    if (i < 0) pins.push(id); else pins.splice(i, 1);
+    try { localStorage.setItem(PIN_STORE, JSON.stringify(pins)); } catch (e) { /* storage unavailable */ }
+    drawPins(); route();
+  }
+  drawPins();
+
   $('checks-count').textContent = RESULTS.filter(function (r) { return r.pass; }).length + ' / ' + RESULTS.length;
 
   /* The Checks page: every test with its source, plus what is still unconfirmed for each tool. */
@@ -2120,7 +2782,7 @@
     Object.keys(DATA).forEach(function (k) { DATA[k].forEach(function (d) { if (d[0] === 'memory') open++; if (d[0] === 'bench') bench++; }); });
     var KIND = { ref: 'Published value', hand: 'Hand calculation', prop: 'Must always hold' };
     var show = function (x) { return typeof x === 'number' ? sig(x, 7) : String(x); };
-    var blocks = [{ id: 'all', code: 'ALL', name: 'Every tool' }].concat(TOOLS).map(function (t) {
+    var blocks = [{ id: 'all', code: 'ALL', name: 'Every tool' }, { id: 'shop', code: 'SHOP', name: 'My shop' }].concat(TOOLS).map(function (t) {
       var res = byTool(t.id), data = DATA[t.id] || [];
       if (!res.length && !data.length) return '';
       var rows = res.map(function (r) {
@@ -2152,21 +2814,25 @@
     if (a) setTimeout(function () { var el = $('checks-' + a.getAttribute('data-jump')); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
   });
 
+  var index = document.querySelector('.index'), browse = $('browse');
   function route() {
-    var id = location.hash.slice(1), checks = id === 'checks', tool = checks ? null : TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
+    var id = location.hash.slice(1), checks = id === 'checks', mine = id === 'shop', tool = checks || mine ? null : TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
     $('tool-checks').hidden = !checks;
+    $('tool-shop').hidden = !mine;
+    $('shop-link').classList.toggle('on', mine);
+    index.classList.remove('open'); browse.setAttribute('aria-expanded', 'false');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pinned]'), function (a) { if (tool && a.getAttribute('data-pinned') === tool.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $('checks-link').classList.toggle('on', checks);
     TOOLS.forEach(function (t) {
       $('tool-' + t.id).hidden = t !== tool;
       if (t === tool) $('nav-' + t.id).setAttribute('aria-current', 'page'); else $('nav-' + t.id).removeAttribute('aria-current');
     });
-    $('sheet-code').textContent = checks ? 'CHK' : tool.code;
-    document.title = (checks ? 'Checks' : tool.name) + ' · Maker toolbox';
-    if (tool) { var link = $('nav-' + tool.id); nav.scrollLeft = link.offsetLeft - nav.clientWidth / 2 + link.offsetWidth / 2; } /* keeps the current tool in view on the phone strip */
+    $('sheet-code').textContent = checks ? 'CHK' : mine ? 'SHOP' : tool.code;
+    document.title = (checks ? 'Checks' : mine ? 'My shop' : tool.name) + ' · Maker toolbox';
   }
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', function () { route(); window.scrollTo(0, 0); });
+  browse.addEventListener('click', function () { browse.setAttribute('aria-expanded', String(index.classList.toggle('open'))); });
   route();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(route); /* widths change once the web fonts arrive */
 
   /* Filter the index as you type. Slash focuses the box, Enter opens the first match. */
   var find = $('find');
@@ -2176,6 +2842,7 @@
   };
   find.addEventListener('input', function (e) {
     e.stopPropagation();
+    if (find.value.trim()) { index.classList.add('open'); browse.setAttribute('aria-expanded', 'true'); }
     var keep = matches(), cats = {};
     keep.forEach(function (t) { cats[t.cat] = 1; });
     TOOLS.forEach(function (t) { $('nav-' + t.id).parentNode.hidden = keep.indexOf(t) < 0; });
@@ -2183,10 +2850,15 @@
     $('find-none').hidden = keep.length > 0;
   });
   find.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { var m = matches(); if (m.length) { location.hash = m[0].id; find.blur(); } }
+    if (e.key === 'Enter') { var m = matches(); if (m.length) { location.hash = m[0].id; find.value = ''; find.dispatchEvent(new Event('input')); find.blur(); route(); } }
     if (e.key === 'Escape') { find.value = ''; find.dispatchEvent(new Event('input')); find.blur(); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); find.focus(); }
   });
+
+  /* Keep a copy of the page for when there is no signal. Only where the page is a site of its own. */
+  if (window.top === window && window.isSecureContext && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { $('offline').textContent = 'Saved for offline use on this device.'; }, function () { if (navigator.serviceWorker.controller) $('offline').textContent = 'Saved for offline use on this device.'; });
+  }
 })();

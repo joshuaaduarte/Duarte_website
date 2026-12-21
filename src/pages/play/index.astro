@@ -1,6 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Piece from '../../components/Piece.astro';
+import wall from '../../data/wall.json';
+import { day } from '../../lib/bench';
+interface Win { name: string; date: string; moves: string; takebacks: number }
+const wins = (wall as Win[]).map((w) => ({ ...w, count: Math.ceil(w.moves.split('.').length / 2) }));
 ---
 <Base title="Play Gambit · Joshua Duarte" description="Play a full game of chess against Gambit, the board that moves its own pieces, and take a model of it apart layer by layer." sheet="Detail G · Play">
 <header class="pg-head">
@@ -11,6 +15,22 @@ import Piece from '../../components/Piece.astro';
 <div style="border-top: 1.5px solid #5A564F">
 <Piece name="F-Play" minHeight="900px" fallback="The playable Gambit board needs JavaScript." />
 </div>
+<section id="wall" aria-labelledby="wall-h" class="bn wall">
+  <h2 id="wall-h" class="cond">They beat Gambit</h2>
+  {wins.length > 0 ? (
+    <ol class="wall-list">
+      {wins.map((w) => (
+        <li><span class="cond">{w.name}</span><span class="mono">{w.count} moves · {w.takebacks ? `${w.takebacks} taken back` : 'none taken back'} · {day(w.date)}</span></li>
+      ))}
+    </ol>
+  ) : <p>Nobody has signed yet. Checkmate Gambit and you could be first.</p>}
+  <form id="sign" hidden>
+    <p><strong>You beat it.</strong> Leave a name and I will add it here. This opens an email to me with your moves in it, so I can play the game back before your name goes up.</p>
+    <label><span class="mono">Name to show</span><input id="signer" maxlength="24" autocomplete="nickname" required></label>
+    <button type="submit" class="cta solid">Write the email</button>
+    <p id="signed" role="status"></p>
+  </form>
+</section>
 <div id="cad" style="border-top: 1.5px solid #5A564F">
 <Piece name="F-CAD" minHeight="700px" fallback="The Gambit model viewer needs JavaScript." />
 </div>
@@ -23,4 +43,20 @@ import Piece from '../../components/Piece.astro';
 <script>
   import '../../dc/F-Play.js';
   import '../../dc/F-CAD.js';
+
+  let game = { plies: [] as string[], undos: 0 };
+  window.addEventListener('gambit:won', (e) => {
+    game = (e as CustomEvent).detail;
+    document.getElementById('sign')!.hidden = false;
+  });
+  document.getElementById('sign')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = (document.getElementById('signer') as HTMLInputElement).value.trim();
+    const entry = { name, date: new Date().toLocaleDateString('en-CA'), moves: game.plies.join('.'), takebacks: game.undos };
+    const body = `Hi Josh, I beat Gambit. Please put me on the wall.\n\n${JSON.stringify(entry)}\n`;
+    // The footer already links to the address, so it is written in one place only.
+    const to = document.querySelector<HTMLAnchorElement>('#contact a[href^="mailto:"], footer a[href^="mailto:"]')!.href;
+    location.href = `${to}?subject=${encodeURIComponent('I beat Gambit')}&body=${encodeURIComponent(body)}`;
+    document.getElementById('signed')!.textContent = 'Your email app should have opened with the message ready. Your name goes up after I have read it.';
+  });
 </script>

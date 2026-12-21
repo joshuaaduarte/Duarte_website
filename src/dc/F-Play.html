@@ -87,7 +87,8 @@
 <p class="over-big">{{ end.big }}</p>
 <p style="margin: 0; font-size: 15px; color: #CFC9BE; max-width: 502px">{{ end.line }}</p>
 <div class="over-row">
-<button type="button" class="btn on" onClick="{{ reset }}">Play again</button>
+<sc-if value="{{ end.won }}" hint-placeholder-val="{{ false }}"><a href="#wall" class="btn on" style="text-decoration: none">Sign the wall</a></sc-if>
+<button type="button" class="{{ end.again }}" onClick="{{ reset }}">Play again</button>
 <button type="button" class="btn" onClick="{{ undo }}" disabled="{{ noUndo }}">Take back</button>
 <button type="button" class="btn" onClick="{{ end.hide }}">See the board</button>
 </div>

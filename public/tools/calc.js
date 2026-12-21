@@ -377,6 +377,65 @@
     return { allowance: ba, setback: setback, deduction: 2 * setback - ba };
   };
 
+  /* K-factor worked back from a test bend: flat length before, two outside leg lengths after. */
+  C.kFromTest = function (thickness, radius, angle, flat, leg1, leg2) {
+    var a = angle * Math.PI / 180, deduction = leg1 + leg2 - flat, allowance = 2 * Math.tan(a / 2) * (radius + thickness) - deduction;
+    return { deduction: deduction, allowance: allowance, k: (allowance / a - radius) / thickness, perMm: 1 / (a * thickness) };
+  };
+
+  /* ---------- Wood joints ---------- */
+  /* Through dovetail marks across the tail board. half = half pin, gap = pin between tails, both at the board end;
+     depth = thickness of the pin board; ratio = 6 for 1:6. Tails are widest at the end and narrow to the baseline. */
+  C.dovetail = function (width, tails, half, gap, depth, ratio) {
+    var end = (width - 2 * half - (tails - 1) * gap) / tails, shift = depth / ratio, marks = [];
+    for (var i = 0; i < tails; i++) { var x = half + i * (end + gap); marks.push([x, x + end, x + shift, x + end - shift]); }
+    return { end: end, base: end - 2 * shift, pinBase: gap + 2 * shift, halfBase: half + shift, shift: shift, angle: Math.atan(1 / ratio) * 180 / Math.PI, marks: marks };
+  };
+
+  /* ---------- Projects ---------- */
+  /* Full steps per output turn. The 28BYJ-48 gear teeth are 22, 26, 31, 32 driven by 9, 9, 10, 11. */
+  C.MOTOR_STEPS = { byj: 32 * (22 * 26 * 31 * 32) / (9 * 9 * 10 * 11), byj64: 2048, nema: 200 };
+  /* Steps from flap to flap, and what is lost each turn by always sending the rounded number. */
+  C.flapDrive = function (flaps, stepsPerTurn) {
+    var per = stepsPerTurn / flaps, round = Math.round(per), lost = Math.abs(round * flaps - stepsPerTurn), whole = lost < 1e-6;
+    return { per: per, round: round, lost: lost, whole: whole, turns: whole ? Infinity : per / lost };
+  };
+  /* Bookshelf with full-height sides and everything else grooved between them. The back covers the rear edges. */
+  C.bookcase = function (w, h, d, t, shelves, dado, kick, back) {
+    var span = w - 2 * t, shelf = span + 2 * dado, depth = d - back, opening = (h - kick - t * (shelves + 2)) / (shelves + 1);
+    var parts = [{ name: 'Side', qty: 2, l: h, w: depth }, { name: 'Top, bottom and shelves', qty: shelves + 2, l: shelf, w: depth }];
+    if (kick > 0) parts.push({ name: 'Toe kick', qty: 1, l: span, w: kick });
+    if (back > 0) parts.push({ name: 'Back', qty: 1, l: h - kick, w: w });
+    return { span: span, shelf: shelf, depth: depth, opening: opening, parts: parts };
+  };
+  C.apronTable = function (l, w, t, h, leg, over, tenon) {
+    var longGap = l - 2 * over - 2 * leg, shortGap = w - 2 * over - 2 * leg;
+    return { leg: h - t, longGap: longGap, shortGap: shortGap, long: longGap + 2 * tenon, short: shortGap + 2 * tenon };
+  };
+  /* Slip-on notebook cover. The spine is the notebook thickness plus two quarter turns at half the leather thickness. */
+  C.journal = function (w, h, thick, leather, edge, ease, pocket) {
+    var spine = thick + Math.PI / 2 * leather, H = h + 2 * (edge + ease);
+    return { spine: spine, h: H, w: 2 * (w + edge + ease) + spine, seam: H - 2 * edge + 2 * (pocket - edge) };
+  };
+  /* Life of a sleeping sensor. Charge in mAh, sleep in µA, awake in mA, times in seconds, self-discharge in % a month.
+     Solves dQ/dt = -I - kQ, so it is exact for a steady drain with proportional self-discharge. */
+  C.batteryLife = function (mAh, sleepUa, awakeMa, awakeS, everyS, selfPct) {
+    var k = -Math.log(1 - selfPct / 100) / (30.44 * 24);
+    var life = function (i) { return (k > 0 ? Math.log(1 + k * mAh / i) / k : mAh / i) / 24; };
+    var a = awakeMa * awakeS / everyS, s = sleepUa / 1000 * (1 - awakeS / everyS), a2 = a / 2, s2 = sleepUa / 1000 * (1 - awakeS / everyS / 2);
+    return { avg: a + s, sleepPart: s, days: life(a + s), half: { sleep: life(a + s / 2), wake: life(a2 + s2) } };
+  };
+  /* Picture width and height in mm from a diagonal in inches. */
+  C.screen = function (diagonal, a, b) { var d = diagonal * 25.4 / Math.sqrt(a * a + b * b); return { w: a * d, h: b * d }; };
+  /* Evenly spaced centres with a fixed distance to each end. One item goes in the middle. */
+  C.spread = function (width, n, edge) {
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(n === 1 ? width / 2 : edge + i * (width - 2 * edge) / (n - 1));
+    return out;
+  };
+  /* Allowable straight pull on a wood screw in side grain, in kg: 2850 G² D pounds per inch of thread. Sizes in mm. */
+  C.screwHold = function (gravity, dia, thread) { return 2850 * gravity * gravity * dia / 25.4 * thread / 25.4 * 0.453592; };
+
   /* ---------- Wire ---------- */
   C.awgDiameter = function (awg) { return 0.127 * Math.pow(92, (36 - awg) / 39); };
   /* Resistance in ohms of a copper wire at 20 °C. Area in mm², length in m. */
