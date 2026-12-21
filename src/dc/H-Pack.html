@@ -1,0 +1,101 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section id="pack" aria-label="Vision Pro packaging" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">B</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Vision Pro packaging</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Detail B · June to July 2023 · personal project</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
+<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 660px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">Apple had announced the headset but not shipped it. I gave myself seven days to design the box it would come in.</p>
+<div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0">I had just finished my Master of Engineering at Berkeley, specializing in product design, and wanted to test it on something with no answer key. Nobody outside Apple had seen the real package, so every dimension started as an assumption I had to write down and defend.</p>
+<p style="margin: 0"><a href="/blog/visionPro.html">Read the original day-by-day write-up →</a></p>
+</div>
+</div>
+
+<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))">
+<div class="ztile"><span>Time box</span><span>7 days</span><span>research to animation</span></div>
+<div class="ztile"><span>Final size</span><span>308 × 248 × 168</span><span>mm, length by width by height</span></div>
+<div class="ztile"><span>Estimated weight</span><span>2.346 kg</span><span>1,100 g of contents inside</span></div>
+<div class="ztile"><span>Layers to the bottom</span><span>6</span><span>outer shell to base</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>B1</span><h3>Unbox it</h3><i></i></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
+<div style="flex: 1 1 360px; min-width: 0; max-width: 420px" ref="{{ stackRef }}" role="group" aria-label="The six layers of the package, exploded"></div>
+<div style="flex: 1.2 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="border: 1px solid #5A564F; border-bottom: 0">
+<sc-for list="{{ layers }}" as="l" hint-placeholder-count="6"><button type="button" class="{{ l.cls }}" aria-pressed="{{ l.on }}" onClick="{{ l.go }}"><span>{{ l.no }}</span><span><b>{{ l.name }}</b> · {{ l.mat }}</span></button></sc-for>
+</div>
+<div style="border-left: 2px solid #F0894A; padding: 4px 0 4px 20px; min-height: 150px">
+<div class="mono" style="font-size: 11px; color: #F0894A; padding-bottom: 8px">{{ layHead }}</div>
+<p class="cond" style="margin: 0; font-weight: 500; font-size: 27px; line-height: 1.18; color: #F2EFE8">{{ layText }}</p>
+</div>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>B2</span><h3>Seven days</h3><i></i></div>
+<div class="zdays" style="display: flex; border: 1px solid #5A564F">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><button type="button" class="{{ d.cls }}" aria-pressed="{{ d.on }}" onClick="{{ d.go }}"><span>{{ d.k }}</span><span>{{ d.name }}</span></button></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-start">
+<p style="flex: 1.4 1 460px; margin: 0; max-width: 760px">{{ dayText }}</p>
+<img src="{{ dayPhoto }}" alt="{{ dayAlt }}" loading="lazy" style="display:block;max-width:100%;max-height:420px;width:auto;height:auto;border:1px solid #5A564F">
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>B3</span><h3>Will it survive the stack</h3><i></i></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
+<div style="flex: 1 1 420px; min-width: 0; max-width: 600px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0">Cargo on a freight aircraft stacks to about 180 cm, so I assumed ten packages in a column: nine sitting on the one at the bottom. I treated the load as spread evenly over the lid and asked for a factor of safety of 1.5.</p>
+<label class="mono" for="hz-n" style="font-size: 11px; color: #A49F96">Packages in the column</label>
+<input id="hz-n" class="zsl" type="range" min="1" max="12" step="1" value="{{ nRaw }}" onInput="{{ setN }}" onChange="{{ setN }}">
+<p style="margin: 0; font-size: 16px; color: #A49F96">{{ stackNote }}</p>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<div class="ztile"><span>Column height</span><span>{{ colH }}</span><span>cm, at 168 mm each</span></div>
+<div class="ztile"><span>Weight on the bottom lid</span><span>{{ load }}</span><span>N, from the packages above</span></div>
+<div class="ztile hot"><span>Design load</span><span>{{ dload }}</span><span>N, with the 1.5 factor</span></div>
+<div class="ztile"><span>Spread over the lid</span><span>{{ kpa }}</span><span>kPa, on 308 × 248 mm</span></div>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>B4</span><h3>Bill of materials</h3><i></i></div>
+<div style="border: 1px solid #5A564F; border-bottom: 0">
+<div class="zrow hd"><span>Part</span><span>Material</span><span>How it would be made</span></div>
+<div class="zrow"><span>Top and bottom outer shells</span><span>Turned-edge fiberboard with an embossed wrap</span><span>Wrap applied by hand. The wrap is the one part that is not recyclable.</span></div>
+<div class="zrow"><span>Headset tray and accessory tray</span><span>Molded pulp</span><span>Wet pressed in a mold. Costly at low volume, right at Apple&rsquo;s volume. Filleted because the press will not hold a sharp 90 degree edge.</span></div>
+<div class="zrow"><span>Cardboard support</span><span>Folded board</span><span>Folded to touch the tray where it needs support. Modeled with the sheet-metal tools in Fusion 360.</span></div>
+<div class="zrow"><span>Battery and adapter wraps</span><span>Glassine</span><span>Die cut.</span></div>
+<div class="zrow"><span>Documentation packet, band boxes, cable wraps</span><span>Cardstock</span><span>Cable wraps die cut. Parts joined with adhesive applied by roller.</span></div>
+<div class="zrow"><span>Display covers</span><span>PET film</span><span>My guess, for a clear look at the displays.</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
+<div style="flex: 1 1 420px; min-width: 0; max-width: 640px; display: flex; flex-direction: column; gap: 12px">
+<div class="zh"><span>B5</span><h3>What I assumed</h3><i></i></div>
+<p style="margin: 0">The headset weighs about 454 g, a number that was speculation at the time. Its size, roughly 90 × 160 × 250 mm, came from the AR file on Apple&rsquo;s site, which I scaled up 32 times until the front measured about 158 mm. The box holds a 30 W adapter and a 1 m USB-C cable. The pulp has the properties of bleached hardwood kraft pulp, 0.52 g/cm³, because I could not find Apple&rsquo;s.</p>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
+<div class="zh"><span>B6</span><h3>What I would redo</h3><i></i></div>
+<p style="margin: 0">Drawings for every part. A statistical look at where the tolerance stack would fail. The structural check again with FEA. The embossed wrap on the outer shells.</p>
+
+</div>
+</div>
+
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">Everything here comes from my July 2023 write-up, shortened. The numbers in B3 are arithmetic on those figures (2.346 kg, nine above, factor 1.5). The layer drawing is a diagram, not the CAD.</p>
+
+</section>
+</div>
+</div>

@@ -1,0 +1,83 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section id="sense" aria-label="How the board sees" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">S</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">How the board sees</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Gambit · sensing grid · summer 2022</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
+<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 660px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">Sixty-four sensors under a sheet of acrylic, one per square, each feeling for the magnet in the base of a chess piece.</p>
+<div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0">The first Gambit used reed switches, which are either on or off. That summer I rebuilt the grid with Hall effect sensors, which report how strong the field is. It took a matrix that gave false readings, a printed wiring template, a two by two test, and a lot of solder before all sixty-four read correctly on July 7.</p>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>S1</span><h3>Move the piece</h3><i></i></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
+<div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 12px">
+<div class="zpad" ref="{{ padRef }}" role="application" tabindex="0" aria-label="Top view of the sensor grid. Drag the piece across the board, or use the arrow keys."></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{ modes }}" as="b" hint-placeholder-count="2"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.label }}</button></sc-for>
+</div>
+</div>
+<div style="flex: 1.1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0">Drag the piece. Each dot is a sensor, and it grows with the field it feels. Slide it between two squares and watch what the board can and cannot tell.</p>
+<label class="mono" for="hz-z" style="font-size: 11px; color: #A49F96">Acrylic thickness · {{ zTxt }} in</label>
+<input id="hz-z" class="zsl" type="range" min="5" max="45" step="1" value="{{ zRaw }}" onInput="{{ setZ }}" onChange="{{ setZ }}">
+<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+<div class="ztile"><span>Strongest sensor</span><span>{{ sq }}</span><span>{{ sqNote }}</span></div>
+<div class="ztile"><span>Reading</span><span>{{ rd }}</span><span>{{ rdNote }}</span></div>
+<div class="ztile hot"><span>The board says</span><span>{{ says }}</span><span>{{ saysNote }}</span></div>
+</div>
+<p style="margin: 0; font-size: 16px; color: #A49F96">{{ note }}</p>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>S2</span><h3>The template that did not add up</h3><i></i></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
+<div style="flex: 1 1 420px; min-width: 0; max-width: 620px; display: flex; flex-direction: column; gap: 14px">
+<p class="cond" style="margin: 0; font-weight: 500; font-size: 28px; line-height: 1.18; color: #F2EFE8">&ldquo;The first two columns seemed to be fine, but as one progressed further into the far side of the matrix, the wires and hall effect sensors did not seem to be anywhere near where they were supposed to be.&rdquo;</p>
+<p class="mono" style="margin: 0; font-size: 11px; color: #A49F96">Day 57 · they were 0.25 to 0.5 in off, on a board about 18 in across</p>
+<p style="margin: 0">I had soldered the grid using a printed template that covered two squares by two, moved along for each new section. Every move added a little error, and each section was placed from the one before it, so the error stacked. I knew it would. I did not expect how much.</p>
+<p style="margin: 0">It is the same lesson as dimensioning a drawing: measure everything from one edge and errors stay small, chain each feature off the last and they add up.</p>
+</div>
+<div style="flex: 1.1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div ref="{{ stackRef }}" role="img" aria-label="Eight sensor columns, where they should be and where they ended up"></div>
+<p class="mono" style="margin: -6px 0 0; font-size: 10px; color: #A49F96">Dashed: where the acrylic is cut · Solid: where the sensors landed · Not to scale</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{ ways }}" as="b" hint-placeholder-count="2"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.label }}</button></sc-for>
+</div>
+<label class="mono" for="hz-e" style="font-size: 11px; color: #A49F96">Error each time the template is placed · {{ eTxt }} in</label>
+<input id="hz-e" class="zsl" type="range" min="0" max="20" step="1" value="{{ eRaw }}" onInput="{{ setE }}" onChange="{{ setE }}">
+<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<div class="ztile hot"><span>Far column is off by</span><span>{{ far }}</span><span>in</span></div>
+<div class="ztile"><span>Columns you would resolder</span><span>{{ redo }}</span><span>of 8, if more than 0.1 in off</span></div>
+</div>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 900px">
+<div class="zh" style="padding-bottom: 8px"><span>S3</span><h3>How it got there</h3><i></i></div>
+<div class="zli"><span><a href="/log/day-5/">Day 5</a></span><span>The board uses reed switches. Plan to test a Hall effect sensor next.</span></div>
+<div class="zli"><span><a href="/log/day-6/">Day 6</a></span><span>First Hall matrix wired to the Arduino. A reed switch gives 1 or 0. A Hall sensor gives a range.</span></div>
+<div class="zli"><span><a href="/log/day-7/">Day 7</a></span><span>Readings from most sensors, but not accurate, and they fluctuate. Decide to rebuild smaller.</span></div>
+<div class="zli"><span><a href="/log/day-23/">Day 23</a></span><span>Design a printed template for wiring the sensors.</span></div>
+<div class="zli"><span><a href="/log/day-26/">Day 26</a></span><span>Two by two matrix soldered on the template. The scan script works.</span></div>
+<div class="zli"><span><a href="/log/day-43/">Day 43</a></span><span>All 64 sensors at 2.25 in spacing read a magnet, even through 0.22 in of acrylic. &ldquo;Success. Success at last.&rdquo;</span></div>
+<div class="zli"><span><a href="/log/day-56/">Day 56</a></span><span>The acrylic fits the chassis like a glove. The matrix does not fit the acrylic.</span></div>
+<div class="zli"><span><a href="/log/day-57/">Day 57</a></span><span>Unsolder, resolder, hold it with painter&rsquo;s tape, fix it in place. The board is closed up for the first time.</span></div>
+</div>
+
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">The story, the quotes, 64 sensors, 2.25 in, 0.22 in and the 0.25 to 0.5 in error are from <a href="/log/">my build log</a>. Both drawings are toys. S1 uses a made-up falloff (field drops with the cube of distance from a magnet 0.35 in below the surface, piece seen above 8 percent), not my sensor data. S2 assumes the same error on every placement, in the same direction.</p>
+
+</section>
+</div>
+</div>

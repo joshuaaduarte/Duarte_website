@@ -32,8 +32,8 @@
     "img": "images/projects/treadmill.jpg",
     "alt": "Illustration of a patient walking on the omni-directional treadmill wearing a VR headset",
     "desc": "A treadmill that lets a person walk endlessly in any direction while staying in one spot, for safe and immersive virtual reality. UC Berkeley capstone; I ran the ten-person project.",
-    "link": "/media/documents/projectDocs/projectBrief.pdf",
-    "linkKind": "PDF"
+    "link": "/work/treadmill/",
+    "linkKind": "Case study"
   },
   {
     "title": "Vision Pro packaging",
@@ -41,7 +41,7 @@
     "img": "images/projects/rough assembly v2.png",
     "alt": "Apple Vision Pro packaging design",
     "desc": "Seven days following the design process, from requirements to an exploded render, to create packaging for the Apple Vision Pro.",
-    "link": "/blog/visionPro.html",
+    "link": "/work/vision-pro/",
     "linkKind": "Case study"
   },
   {
@@ -184,9 +184,9 @@
     "cat": "hardware",
     "img": "images/projects/scissorLift.jpg",
     "alt": "Manufactured scissor lift",
-    "desc": "A scissor lift built to practice additive and subtractive manufacturing, including 3D printing, lathe, and mill operations. Ultimately held 6 kg with less than 3 mm of deflection.",
-    "link": "/media/documents/projectDocs/Scissorlift%20Report.pdf",
-    "linkKind": "PDF"
+    "desc": "A scissor lift built to practice additive and subtractive manufacturing, including 3D printing, lathe, and mill operations. It lifted 9 kg and traveled 208 mm.",
+    "link": "/work/scissor-lift/",
+    "linkKind": "Case study"
   },
   {
     "title": "The Right Left",

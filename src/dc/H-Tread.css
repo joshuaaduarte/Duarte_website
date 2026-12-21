@@ -1,0 +1,37 @@
+.hz .ztile{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-right:1px solid #5A564F;border-bottom:1px solid #5A564F;min-width:0}
+.hz .ztile>span:first-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.hz .ztile>span:nth-child(2){font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:36px;line-height:1;color:#F2EFE8}
+.hz .ztile>span:last-child{font-size:14px;color:#A49F96}
+.hz .ztile.hot>span:nth-child(2){color:#F0894A}
+.hz .zh{display:flex;align-items:center;gap:14px}
+.hz .zh>span:first-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;color:#A49F96;border:1px solid #5A564F;padding:4px 9px}
+.hz .zh>h3{margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:34px;line-height:1;text-transform:uppercase;letter-spacing:.02em;color:#F2EFE8}
+.hz .zh>i{flex:1;border-bottom:1px solid #2C2A27}
+.hz .zlay{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-bottom:1px solid #2C2A27;background:transparent;color:#D8D3CA;font:inherit;text-align:left;cursor:pointer;align-items:baseline}
+.hz .zlay:hover{background:#1B1A18}
+.hz .zlay.on{background:#2B1C12}
+.hz .zlay>span:first-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;color:#A49F96}
+.hz .zlay.on>span:first-child{color:#F0894A}
+.hz .zlay b{font-weight:600;color:#F2EFE8}
+.hz .zday{flex:1 1 0;min-width:120px;min-height:64px;padding:10px 12px;border:0;border-right:1px solid #5A564F;background:transparent;color:#D8D3CA;font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.hz .zday:last-child{border-right:0}
+.hz .zday>span:first-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.hz .zday>span:last-child{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:22px;line-height:1.05;color:#F2EFE8}
+.hz .zday:hover>span:last-child{color:#F0894A}
+.hz .zday.on{background:#F2EFE8}
+.hz .zday.on>span{color:#121110!important}
+.hz .zrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,1.6fr);gap:14px;padding:11px 16px;border-bottom:1px solid #2C2A27;font-size:16px;align-items:baseline}
+.hz .zrow.hd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96;border-bottom:1px solid #5A564F}
+.hz .zrow>span:first-child{color:#F2EFE8}
+.hz .zph{display:flex;align-items:flex-end;min-height:150px;padding:12px;border:1px dashed #5A564F;background:repeating-linear-gradient(135deg,#161514 0 12px,#1B1A18 12px 24px);font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.hz .zsl{width:100%;accent-color:#F0894A;height:32px}
+.hz .zslab{cursor:pointer}
+@media (max-width:860px){.hz section{padding-left:20px!important;padding-right:20px!important}.hz section>div:first-child>span.mono:last-child{display:none}.hz section>div:first-child>h2{font-size:38px!important}.hz section>div:first-child>span.mono:first-child{flex:none}.hz .zdays{flex-wrap:wrap}.hz .zday{flex:1 1 40%;border-bottom:1px solid #5A564F}.hz .zrow{grid-template-columns:1fr;gap:2px}.hz .zrow.hd{display:none}.hz .zh>h3{font-size:28px}.hz .ztile>span:nth-child(2){font-size:28px}}
+.hz.emb{padding:0 !important;background:transparent !important}
+.hz.emb>div{border:0 !important;max-width:none !important}
+.hz .zbtn{min-height:48px;padding:0 20px;border:1.5px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.hz .zbtn:hover{border-color:#F0894A;color:#F0894A}
+.hz .zbtn.on{border-color:#E8763A;background:#E8763A;color:#121110}
+.hz .zpad{touch-action:none;cursor:crosshair}
+.hz .zli{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid #2C2A27}
+.hz .zli>span:first-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;color:#A49F96}

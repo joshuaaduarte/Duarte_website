@@ -1,0 +1,86 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section id="lift" aria-label="Scissor lift" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">D</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Scissor lift</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Detail D · Texas A&amp;M · Spring 2021 · team of four</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
+<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 660px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">One rod, one bar and one plate of aluminum. Make a lift that folds under 50 mm, rises 200 mm and carries 9 kg.</p>
+<div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0">A term project for the materials and manufacturing lab. We designed it from scratch: the top plate cut on the bandsaw, bent and slotted on the mill, four arms cut from the bar, a 3D-printed base, and the threaded rod down the middle as a lead screw. Turn the rod and a printed block pulls the arm ends together.</p>
+<p style="margin: 0"><a href="/media/documents/projectDocs/Scissorlift%20Report.pdf">Read the report (PDF) →</a></p>
+</div>
+</div>
+
+<img src="/img/scissor-lift.webp" width="1200" height="900" alt="The finished scissor lift: green printed base, crossed aluminum arms, a threaded rod with a red block, and a folded aluminum top" style="display: block; width: 100%; max-width: 760px; height: auto; border: 1px solid #5A564F">
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>D1</span><h3>Inspection report</h3><i></i></div>
+<div style="border: 1px solid #5A564F; border-bottom: 0">
+<div class="zrow hd"><span>Requirement</span><span>Asked for</span><span>Measured</span><span style="text-align: right">Result</span></div>
+<div class="zrow"><span>Carry the test weight, 6 × 8 in footprint</span><span>9 kg</span><span>Lifted it</span><span class="ok">Accept</span></div>
+<div class="zrow"><span>Vertical travel</span><span>200 mm or more</span><span>208.17 mm</span><span class="ok">Accept</span></div>
+<div class="zrow"><span>Height when closed</span><span>Under 50 mm</span><span>47.43 mm</span><span class="ok">Accept</span></div>
+<div class="zrow"><span>Raised and lowered by hand</span><span>Yes</span><span>Lead screw, 20 threads per inch</span><span class="ok">Accept</span></div>
+<div class="zrow"><span>Deflection under load</span><span>As low as possible</span><span>4.41 mm</span><span class="ok" style="color: #A49F96">Recorded</span></div>
+<div class="zrow"><span>Weight of the lift</span><span>As low as possible</span><span>957 g</span><span class="ok" style="color: #A49F96">Recorded</span></div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>D2</span><h3>Turn the screw</h3><i></i></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
+<div style="flex: 1.2 1 440px; min-width: 0; max-width: 640px" ref="{{ figRef }}" role="img" aria-label="Side view of the scissor lift at the chosen height"></div>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<label class="mono" for="hl-t" style="font-size: 11px; color: #A49F96">Platform travel</label>
+<input id="hl-t" class="zsl" type="range" min="0" max="208" step="1" value="{{ tRaw }}" onInput="{{ setT }}" onChange="{{ setT }}">
+<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<div class="ztile"><span>Travel</span><span>{{ travel }}</span><span>mm of 208.17</span></div>
+<div class="ztile"><span>Arm angle</span><span>{{ ang }}</span><span>degrees from flat</span></div>
+<div class="ztile"><span>Turns of the rod so far</span><span>{{ turns }}</span><span>at 1.27 mm per turn</span></div>
+<div class="ztile hot"><span>Push needed from the screw</span><span>{{ force }}</span><span>N, to hold 9 kg here</span></div>
+</div>
+<p style="margin: 0; font-size: 16px; color: #A49F96">{{ liftNote }}</p>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>D3</span><h3>Predicted weight against the scale</h3><i></i></div>
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 1000px">
+<div class="mono" style="font-size: 11px; color: #A49F96">Predicted · 914.44 g</div>
+<div style="display: flex; width: 95.55%; gap: 2px"><div class="zbar" style="flex: 460" title="Aluminum 460 g"></div><div class="zbar c" style="flex: 233.4" title="3D printed 233.4 g"></div><div class="zbar b" style="flex: 221" title="Bolts and nuts 221 g"></div></div>
+<div class="mono" style="font-size: 11px; color: #A49F96; padding-top: 8px">On the scale · 957 g</div>
+<div style="display: flex; width: 100%; gap: 2px"><div class="zbar" style="flex: 914.44"></div><div class="zbar x" style="flex: 42.56" title="42.56 g over"></div></div>
+<div class="mono" style="display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 11px; color: #A49F96; padding-top: 6px">
+<span><i style="display:inline-block;width:10px;height:10px;background:#D8D3CA;margin-right:7px"></i>Aluminum 460 g</span>
+<span><i style="display:inline-block;width:10px;height:10px;background:#8F8A81;margin-right:7px"></i>3D printed 233.4 g</span>
+<span><i style="display:inline-block;width:10px;height:10px;background:#5A564F;margin-right:7px"></i>Bolts and nuts 221 g</span>
+<span><i style="display:inline-block;width:10px;height:10px;background:#F0894A;margin-right:7px"></i>42.56 g over, 4.7 percent</span>
+</div>
+</div>
+<p style="margin: 0; max-width: 760px">The extra came from washers we added for stability, and from a top plate that the machining left slightly heavier than the drawing.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
+<div style="flex: 1 1 420px; min-width: 0; max-width: 640px; display: flex; flex-direction: column; gap: 12px">
+<div class="zh"><span>D4</span><h3>What we ranked first</h3><i></i></div>
+<p style="margin: 0">Stable at full height came first, closing under 50 mm second, reaching 200 mm third. Weight and deflection were not weighted as heavily, and the numbers show it. Printing the base saved machining time on the slots and the rod support.</p>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
+<div class="zh"><span>D5</span><h3>What we would change</h3><i></i></div>
+<p style="margin: 0">A small groove at the end of each slot, so the arms cannot slide back when the weight goes on. That is where the 4.41 mm came from. Less infill and a grid of holes to take weight out. And a motor on the rod, because the fine thread made it slow to raise by hand.</p>
+</div>
+</div>
+
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">Every number in D1, D3, D4 and D5 is from our April 2021 report. D2 is a model of how a single-stage scissor behaves, using the 257.3 mm between pins from the arm drawing in that report. It assumes the pins sit 15 mm apart when closed and ignores friction, and the push is the weight divided by the tangent of the arm angle.</p>
+
+</section>
+</div>
+</div>

@@ -1,0 +1,17 @@
+.hd .dchip{min-height:44px;padding:0 16px;border:1px solid #5A564F;background:transparent;color:#D8D3CA;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.hd .dchip:hover{border-color:#F0894A;color:#F0894A}
+.hd .dchip.on{border-color:#F2EFE8;background:#F2EFE8;color:#121110}
+.hd .drow{display:grid;grid-template-columns:64px minmax(0,1.7fr) minmax(0,1fr) 110px 28px;gap:14px;width:100%;box-sizing:border-box;padding:16px 18px;border:0;border-bottom:1px solid #2C2A27;background:transparent;color:#D8D3CA;font:inherit;text-align:left;cursor:pointer;align-items:baseline}
+.hd .drow:hover{background:#1B1A18}
+.hd .drow.on{background:#2B1C12;border-bottom-color:transparent}
+.hd .drow .no,.hd .drow .dt{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.hd .drow b{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:26px;line-height:1.1;color:#F2EFE8}
+.hd .drow.on b{color:#F0894A}
+.hd .drow .pm{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px;color:#A49F96;text-align:right}
+.hd .dopen{display:flex;flex-wrap:wrap;gap:18px 40px;padding:4px 18px 22px 96px;background:#2B1C12;border-bottom:1px solid #2C2A27}
+.hd .dkv{display:flex;flex-direction:column;gap:3px;min-width:150px}
+.hd .dkv>span:first-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.hd .dkv>span:last-child{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:28px;line-height:1;color:#F2EFE8}
+@media (max-width:860px){.hd section{padding-left:20px!important;padding-right:20px!important}.hd section>div:first-child>span.mono:last-child{display:none}.hd section>div:first-child>h2{font-size:38px!important}.hd section>div:first-child>span.mono:first-child{flex:none}.hd .drow{grid-template-columns:34px minmax(0,1fr) 20px;gap:8px 10px;padding:14px 10px}.hd .drow .cs{grid-column:2;grid-row:2;font-size:15px}.hd .drow .dt{grid-column:2;grid-row:3}.hd .drow .pm{grid-column:3;grid-row:1}.hd .dopen{padding:4px 12px 20px 12px}.hd .drow b{font-size:22px}}
+.hd.emb{padding:0 !important;background:transparent !important}
+.hd.emb>div{border:0 !important;max-width:none !important}

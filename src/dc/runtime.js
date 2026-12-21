@@ -68,6 +68,12 @@ function build(node, scope, out) {
     const name = attr.name;
     if (name.startsWith('hint-')) continue;
     const whole = attr.value.match(/^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/);
+    // ref="{{ fn }}": fn gets the element once, and owns everything inside it.
+    if (name === 'ref' && whole) {
+      const fn = lookup(whole[1], scope);
+      if (typeof fn === 'function') el._ref = fn;
+      continue;
+    }
     if (name.startsWith('on') && whole) {
       const fn = lookup(whole[1], scope);
       if (typeof fn === 'function') (el._dc || (el._dc = {}))[name.slice(2).toLowerCase()] = fn;
@@ -111,7 +117,11 @@ function patch(from, to) {
         have.checked = want.hasAttribute('checked');
       }
       have._dc = want._dc;
-      patch(have, want);
+      if (!have._ref || !want._ref) {
+        have._ref = want._ref;
+        have._refDone = false;
+        patch(have, want);
+      }
     }
   }
   for (let i = a.length - 1; i >= b.length; i--) from.removeChild(a[i]);
@@ -129,6 +139,12 @@ export function mount(name, Component, props) {
       const scope = logic.renderVals();
       for (const child of template.content.childNodes) build(child, scope, next);
       patch(root, next);
+      for (const el of root.querySelectorAll('*')) {
+        if (el._ref && !el._refDone) {
+          el._refDone = true;
+          el._ref(el);
+        }
+      }
     };
     logic._schedule = () => {
       if (queued) return;

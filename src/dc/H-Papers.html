@@ -1,0 +1,40 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section id="reports" aria-label="Reports on file" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">F</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Reports on file</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Document register · 2021 to 2023</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-start">
+<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 640px; font-weight: 500; font-size: 34px; line-height: 1.12; color: #F2EFE8">I write things down. These are the reports behind the projects, with the number that mattered pulled out of each.</p>
+<p style="flex: 1 1 380px; margin: 0; max-width: 520px">Eight documents: three hardware projects, four machine learning studies from Berkeley, and the log I kept for sixty days. Open a row for the short version, or read the original.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="4"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.go }}">{{ c.label }}</button></sc-for>
+</div>
+
+<div style="border: 1px solid #5A564F; border-bottom: 0">
+<div class="mono" style="display: flex; justify-content: space-between; padding: 10px 18px; border-bottom: 1px solid #5A564F; font-size: 10px; color: #A49F96"><span>{{ count }}</span><span>Newest first</span></div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<div>
+<button type="button" class="{{ r.cls }}" aria-expanded="{{ r.on }}" onClick="{{ r.go }}"><span class="no">{{ r.no }}</span><b>{{ r.title }}</b><span class="cs">{{ r.course }}</span><span class="dt">{{ r.date }}</span><span class="pm">{{ r.pm }}</span></button>
+<sc-if value="{{ r.on }}" hint-placeholder-val="{{ false }}">
+<div class="dopen">
+<div style="flex: 1.6 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px"><p style="margin: 0; color: #F2EFE8">{{ r.sum }}</p><p style="margin: 0"><a href="{{ r.href }}">{{ r.link }}</a></p></div>
+<div style="flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-content: flex-start"><div class="dkv"><span>{{ r.k1 }}</span><span>{{ r.v1 }}</span></div><div class="dkv"><span>{{ r.k2 }}</span><span>{{ r.v2 }}</span></div><div class="dkv"><span>Written with</span><span>{{ r.who }}</span></div></div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">Every figure here was read from the document itself.</p>
+
+</section>
+</div>
+</div>

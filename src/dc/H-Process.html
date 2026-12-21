@@ -1,0 +1,52 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section aria-label="Fix the part or fix the process" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">P</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Part or process</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Run chart · you are the engineer</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-start">
+<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 640px; font-weight: 500; font-size: 34px; line-height: 1.12; color: #F2EFE8">I fix processes, not just parts. Run this line for half a minute and you will feel the difference.</p>
+<p style="flex: 1 1 380px; margin: 0; max-width: 520px">A station turns shafts to 10.000 mm, give or take 0.050. Somewhere in the run something starts to drift. You have three buttons: rework the bad parts, nudge the offset, or stop the line and find the cause. The chart usually warns you before the first reject, if you are watching it.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="pchart" ref="{{ chartRef }}" role="img" aria-label="Run chart of shaft diameter by part number"></div>
+<div class="pkey">
+<span><i style="background:#D8D3CA;border-radius:50%"></i>In tolerance</span>
+<span><i style="background:#F0894A;border-radius:50%"></i>Reject</span>
+<span><i style="border:1.5px solid #F2EFE8;border-radius:50%;box-sizing:border-box"></i>Chart signal</span>
+<span><i style="border-top:1px dashed #A49F96;height:0;vertical-align:4px;width:18px"></i>Control limits, 3 sigma</span>
+<span><i style="border-top:1.5px solid #F2EFE8;height:0;vertical-align:4px;width:18px"></i>Tolerance</span>
+<span><i style="background:#2C2A27"></i>Line stopped</span>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px">
+<sc-for list="{{ btns }}" as="b" hint-placeholder-count="3"><button type="button" class="{{ b.cls }}" disabled="{{ b.disabled }}" onClick="{{ b.go }}">{{ b.label }}</button></sc-for>
+</div>
+<p role="status" style="margin: -12px 0 0; min-height: 28px; color: #F2EFE8">{{ status }}</p>
+
+<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr))">
+<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="5"><div class="{{ t.cls }}"><span>{{ t.k }}</span><span>{{ t.v }}</span></div></sc-for>
+</div>
+
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<p class="cond" style="margin: 0; max-width: 900px; font-weight: 500; font-size: 30px; line-height: 1.15; color: #F2EFE8">{{ verdict }}</p>
+<div style="border: 1px solid #5A564F; border-bottom: 0">
+<div class="rcrow hd"><span>Same line, same noise, four ways to run it</span><span class="num">Good first time</span><span class="num">Rejects</span><span class="num">Times touched</span><span class="num">Parts lost to stops</span></div>
+<sc-for list="{{ table }}" as="r" hint-placeholder-count="4"><div class="{{ r.cls }}"><span>{{ r.name }}</span><span class="num">{{ r.good }}</span><span class="num">{{ r.bad }}</span><span class="num">{{ r.touch }}</span><span class="num">{{ r.lost }}</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">The line and its numbers are made up: 150 part slots, sigma 0.010 mm, and at a random point something works loose: the average drifts 0.001 mm per part and the spread grows 2.5 percent per part. Finding a cause takes ten slots. The chart rules are real ones: a point outside the 3 sigma limits, or eight in a row on one side of the center line (a Western Electric run rule). Nudging the offset recenters on the last five parts. It leaves the drift running and can do nothing about the spread, which is why it never stays fixed.</p>
+
+</section>
+</div>
+</div>

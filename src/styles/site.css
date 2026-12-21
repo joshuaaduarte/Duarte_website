@@ -157,7 +157,7 @@ img{max-width:100%}
 
 /* Home: cards that lead to the interactive pages */
 .try{padding:104px 40px 0}
-.try-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));border-top:1.5px solid #5A564F;border-left:1px solid #5A564F}
+.try-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));border-top:1.5px solid #5A564F;border-left:1px solid #5A564F}
 .try-card{display:flex;flex-direction:column;gap:10px;min-height:240px;padding:24px 24px 22px;border-right:1px solid #5A564F;border-bottom:1px solid #5A564F;color:#D8D3CA;text-decoration:none}
 .try-card:hover{background:#2B1C12;color:#D8D3CA}
 .try-card .k{font-size:11px;color:#A49F96}
