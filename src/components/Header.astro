@@ -1,18 +1,15 @@
 ---
 interface Props { sheet?: string }
 const { sheet } = Astro.props;
+// The sections of the home page are in its own index, and everything else is in the menu.
 const links = [
-  { href: '/#about', label: 'About' },
-  { href: '/#hardware', label: 'Hardware' },
+  { href: '/work/', label: 'Work' },
   { href: '/play/', label: 'Play' },
-  { href: '/#software', label: 'Software' },
-  { href: '/#workshop', label: 'Workshop' },
-  { href: '/#experience', label: 'Experience' },
-  { href: '/work/', label: 'All work' },
   { href: '/log/', label: 'Logbook' },
   { href: '/tools/', label: 'Tools' },
   { href: '/media/documents/Duarte-Joshua.pdf', label: 'Résumé' },
 ];
+const here = Astro.url.pathname.replace(/\/?$/, '/');
 ---
 <div aria-hidden="true" class="mono ruler">
   {[8, 7, 6, 5, 4, 3, 2, 1].map((n) => <span>{n}</span>)}
@@ -20,9 +17,10 @@ const links = [
 <header class="site-header">
   <a href="/" class="cond wordmark">Joshua Duarte</a>
   <nav aria-label="Main" class="mono">
-    {links.map((l) => <a href={l.href}>{l.label}</a>)}
+    {links.map((l) => <a href={l.href} aria-current={here === l.href ? 'page' : undefined}>{l.label}</a>)}
     <a href="#contact" class="accent">Contact</a>
     <button type="button" class="kbtn" data-open-palette aria-label="⌘K, open the command menu">⌘K</button>
+    <a href="#more" role="button" class="kbtn menu-btn" data-open-set><svg viewBox="0 0 20 20" aria-hidden="true"><path class="p3" d="M10 9.5 18.5 14 10 18.5 1.5 14z"/><path class="p2" d="M10 5.5 18.5 10 10 14.5 1.5 10z"/><path class="p1" d="M10 1.5 18.5 6 10 10.5 1.5 6z"/></svg>Menu</a>
   </nav>
   {sheet && <span class="mono sheet-note">{sheet}</span>}
 </header>

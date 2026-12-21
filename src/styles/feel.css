@@ -1,0 +1,146 @@
+/* How the site moves. One idea: it behaves like Gambit. Things travel on two axes,
+   lock onto a part, and come apart in layers. Everything here is off or instant when
+   the visitor asks for less motion. */
+:root{--travel:cubic-bezier(.3,.9,.25,1)}
+
+/* ---- header ---- */
+.site-header{position:sticky;top:0;z-index:30;background:#121110;transition:transform .32s var(--travel)}
+.site-header.away{transform:translateY(-102%)}
+.site-header nav{align-items:center}
+.site-header nav a[aria-current]{color:#F2EFE8;box-shadow:inset 0 -2px 0 #E8763A}
+.menu-btn{gap:10px;text-decoration:none}
+.site-header nav a.menu-btn{padding:0 14px;color:#F2EFE8}
+.site-header nav a.menu-btn:hover{color:#F0894A}
+.menu-btn svg{display:block;width:20px;height:20px;overflow:visible}
+.menu-btn path{fill:#121110;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round;transition:transform .28s var(--travel)}
+.menu-btn:hover .p1,.menu-btn:focus-visible .p1{transform:translateY(-3px)}
+.menu-btn:hover .p3,.menu-btn:focus-visible .p3{transform:translateY(3px)}
+@media (max-width:760px){
+.site-header{flex-wrap:nowrap;padding:8px 20px}
+.site-header nav{width:auto}
+.site-header nav>:not(.menu-btn){display:none}
+.site-header .sheet-note{display:none}
+}
+
+/* ---- the menu ---- */
+.set{position:fixed;inset:0;z-index:40;background:#121110;overflow:hidden;cursor:default}
+/* A turned page is wider than the window. Phones would zoom out to fit it. */
+.set-on,.set-on body{overflow-x:clip}
+.set-on .page{position:relative;z-index:41;background:#121110;will-change:transform}
+.set-on .page::after{content:'';position:absolute;left:0;top:var(--y);width:100%;height:var(--ph);box-shadow:inset 0 0 0 calc(var(--px)*1.4px) #E4E0D7;pointer-events:none}
+.set-on :is(.si-rail,.si-dock,.gantry){visibility:hidden}
+.set-move .page{transition:transform .46s var(--travel),clip-path .46s var(--travel)}
+.plate{position:absolute;left:0;top:0;width:var(--w);height:var(--h);transform-origin:0 0;color:#E4E0D7}
+.plate .face{position:absolute;inset:0;background:#121110;box-shadow:inset 0 0 0 calc(var(--px)*1.4px) currentColor;transition:background .2s,color .2s}
+.plate svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#8F8A81;stroke-width:calc(var(--px)*1px)}
+.plate svg *{vector-effect:non-scaling-stroke}
+.plate .sq,.plate .dot{fill:#DCD7CD;stroke:none}
+.plate .hot{fill:#E8763A;stroke:none}
+.plate .dash{stroke-dasharray:calc(var(--px)*7px) calc(var(--px)*4px)}
+/* The two visible edges, seen as one outline with the face on top of it. */
+.plate i{--t:calc(var(--px)*var(--thick,8)*1px);position:absolute;left:0;top:0;width:calc(100% + var(--t));height:calc(100% + var(--t));background:#E4E0D7;clip-path:polygon(0 0,calc(100% - var(--t)) 0,100% var(--t),100% 100%,var(--t) 100%,0 calc(100% - var(--t)))}
+.plate .s2{--thick:6.4;background:#2A2824;transition:background .2s}
+.set-move .plate{transition:transform .42s var(--travel),opacity .2s}
+.set-move:not(.set-spread) .plate{opacity:0}
+.set-move .plate.base{opacity:1}
+.set-spread .plate{opacity:1}
+.plate.on .face{background:#6B3418}
+.plate.on .s2{background:#8C4621}
+.plate.up{z-index:42;transition:transform .38s cubic-bezier(.5,0,.2,1)!important}
+.plate.up svg{opacity:0;transition:opacity .2s}
+.plate.up .face{background:#121110}
+.going .set-list,.going .set-loose,.going .set-bar{opacity:0!important}
+.set-list,.set-loose{list-style:none;margin:0;padding:0}
+.set-list li{position:absolute;transform:translateY(-50%);display:flex;align-items:center}
+.set-list li::before{content:'';width:clamp(14px,5vw,88px);margin-right:clamp(8px,1.2vw,18px);border-top:1px solid #6E6961;transition:border-color .2s}
+.set-list li.on::before{border-color:#F0894A}
+.set-list :is(a,button){display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:0;border:0;background:none;color:#D8D3CA;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.set-list .n{font-weight:600;font-size:var(--name,28px);line-height:.95;text-transform:uppercase;color:#F2EFE8;transition:color .2s}
+.set-list .d{font-size:clamp(14px,1.2vw,17px);line-height:1.25;color:#A49F96}
+.set-list li.on .n{color:#F0894A}
+.set-list li:first-child .n{font-size:clamp(20px,2vw,28px);color:#F0894A}
+.set-loose{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px;padding:8px 20px max(12px,env(safe-area-inset-bottom));font-size:12px}
+.set-loose a{display:inline-flex;align-items:center;min-height:44px;color:#D8D3CA;text-decoration:none}
+.set-loose a:hover{color:#F0894A}
+.set-bar{position:absolute;right:20px;top:14px;z-index:1;display:flex;gap:10px}
+.set-key{color:#A49F96}
+@media (hover:none){.set-key{display:none}}
+.set-move :is(.set-list li,.set-loose,.set-bar){opacity:0;transition:opacity .24s}
+.set-move.set-spread :is(.set-list li,.set-loose,.set-bar){opacity:1;transition-delay:.12s}
+.set.flat{overflow-y:auto;padding:64px 24px 16px}
+.set.flat .plate{display:none}
+.set-on:has(.set.flat) .page{visibility:hidden}
+.set.flat .set-list li{position:static;transform:none}
+.set.flat .set-loose{position:static;justify-content:flex-start;padding:12px 0}
+@media (max-width:760px){.set-loose{gap:0 20px}}
+
+/* ---- the gantry ---- */
+.gantry{position:fixed;inset:0;z-index:35;pointer-events:none;overflow:hidden}
+.gantry i,.gantry b{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;transition:transform .24s var(--travel),opacity .16s}
+.gantry i{background:#E8763A}
+.gantry .ax{width:1px;height:4px}
+.gantry .ay{width:4px;height:1px}
+.gantry.live i{opacity:1}
+.gantry b{width:13px;height:13px;border:solid #F0894A;border-width:2px 0 0 2px}
+.gantry.on b{opacity:1}
+.gantry.press b{border-width:4px 0 0 4px;transition-duration:.09s}
+.gantry.now *{transition:none!important}
+
+/* ---- parts that can be picked up ---- */
+@media (prefers-reduced-motion:no-preference){
+.try-card,.pg-next a,.row{transition:background .2s}
+:is(.cta,.kbtn,.seg):active{transform:translateY(1px)}
+}
+
+/* ---- turning to another sheet ---- */
+.turn-rail{position:fixed;left:0;top:0;width:3px;height:100vh;background:#E8763A;visibility:hidden;pointer-events:none;z-index:300}
+@media (prefers-reduced-motion:no-preference){
+@view-transition{navigation:auto}
+[data-turn=on] .turn-rail,[data-turn=back] .turn-rail{visibility:visible;view-transition-name:rail}
+::view-transition-group(root){animation:none}
+::view-transition-old(root){animation:tn-hold .4s linear both;mix-blend-mode:normal}
+::view-transition-new(root){animation:tn-in .4s cubic-bezier(.45,0,.2,1) both;mix-blend-mode:normal}
+::view-transition-group(rail){animation:tn-rail .4s cubic-bezier(.45,0,.2,1) both}
+::view-transition-new(rail){animation:none}
+[data-turn=back]::view-transition-new(root){animation-name:tn-in-back}
+[data-turn=back]::view-transition-group(rail){animation-direction:reverse}
+[data-turn=part]::view-transition-old(root){animation:hide .18s linear both}
+[data-turn=part]::view-transition-new(root){animation:show .3s linear .08s both}
+::view-transition-group(part){animation-duration:.46s;animation-timing-function:cubic-bezier(.3,.9,.25,1);z-index:1}
+::view-transition-image-pair(part){overflow:clip}
+::view-transition-old(part),::view-transition-new(part){width:100%;height:100%;object-fit:cover;overflow:clip}
+}
+@keyframes tn-hold{to{opacity:1}}
+@keyframes tn-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes tn-in-back{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+/* Moved with left, not transform, so the rail and the clip edge are painted together. */
+@keyframes tn-rail{from{left:-3px}to{left:100vw}}
+
+/* ---- section rules are drawn as they arrive ---- */
+@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){
+@keyframes rule{from{transform:scaleX(0)}to{transform:none}}
+.rule{transform-origin:0 50%;animation:rule linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+}}
+
+/* ---- home on a phone: things you swipe instead of a long column ---- */
+@media (max-width:760px){
+.opening figure img{height:420px!important}
+.glance{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.glance>div{padding:12px 14px!important}
+.glance>div>span:last-child{font-size:16px}
+#asm{margin-top:56px!important}
+#hardware,#software,#workshop{padding-top:64px!important}
+#toolbox{margin-top:64px!important}
+.swipe{display:flex!important;flex-wrap:nowrap!important;gap:16px!important;margin-left:-20px;margin-right:-20px;padding:4px 20px 8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none}
+.swipe::-webkit-scrollbar{display:none}
+.swipe>*{flex:0 0 76%!important;scroll-snap-align:start}
+.details{margin-top:40px!important}
+.shopwall>div{display:contents!important}
+.shopwall figure{flex:0 0 76%!important;scroll-snap-align:start}
+.shopwall figure img{height:340px!important}
+.try-card{padding:18px 18px 20px;gap:6px}
+.try-card .t{font-size:30px}
+.try-card .d{font-size:16px}
+.try-card .go{display:none}
+}
+@media print{.set,.gantry,.turn-rail{display:none!important}.site-header{position:static}}
