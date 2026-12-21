@@ -1,0 +1,19 @@
+{
+  "name": "joshuaduarte-site",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/check-legacy-urls.mjs",
+    "preview": "astro preview",
+    "check:legacy": "node scripts/check-legacy-urls.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "astro": "^7.5.2",
+    "sharp": "^0.35.6"
+  }
+}

@@ -1,0 +1,1481 @@
+/* Toolbox UI. Each tool is a plain object: its fields, optional presets and a run()
+   function that turns field values into tiles, a figure and a table. The calculations
+   themselves live in calc.js. */
+(function () {
+  'use strict';
+  var C = window.Calc;
+  var STORE = 'jd-toolbox-v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fx = function (x, d) { return isFinite(x) ? x.toFixed(d).replace('-', '−') : '–'; };
+  /* Significant-figure format that drops trailing zeros. */
+  var sig = function (x, n) {
+    if (!isFinite(x)) return '–';
+    if (x === 0) return '0';
+    var a = Math.abs(x);
+    var s = a >= 1e7 || a < 1e-4 ? x.toExponential(n - 1) : String(Number(x.toPrecision(n || 4)));
+    return s.replace('-', '−');
+  };
+  var signed = function (x, d) { return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d == null ? 0 : d); };
+  var num = function (x) { return isFinite(x); };
+
+  var TOOLS = [];
+
+  /* ------------------------------------------------------------------ T-01 fits */
+  TOOLS.push({
+    id: 'fits', cat: 'Design', name: 'Fits and limits',
+    blurb: 'Pick a hole and shaft tolerance class and get the limit sizes and how tight the fit can get.',
+    fields: [
+      { id: 'size', label: 'Nominal size', unit: 'mm', value: 25, step: 'any' },
+      { id: 'hl', label: 'Hole letter', value: 'H', options: C.HOLE_LETTERS.map(function (l) { return [l, l]; }) },
+      { id: 'hg', label: 'Hole grade', value: '7', options: C.GRADES.map(function (g) { return [String(g), 'IT' + g]; }) },
+      { id: 'sl', label: 'Shaft letter', value: 'g', options: C.SHAFT_LETTERS.map(function (l) { return [l, l]; }) },
+      { id: 'sg', label: 'Shaft grade', value: '6', options: C.GRADES.map(function (g) { return [String(g), 'IT' + g]; }) }
+    ],
+    presets: [
+      ['H9/d9 free running', { hl: 'H', hg: '9', sl: 'd', sg: '9' }],
+      ['H8/f7 close running', { hl: 'H', hg: '8', sl: 'f', sg: '7' }],
+      ['H7/g6 sliding', { hl: 'H', hg: '7', sl: 'g', sg: '6' }],
+      ['H7/h6 locating', { hl: 'H', hg: '7', sl: 'h', sg: '6' }],
+      ['H7/k6 transition', { hl: 'H', hg: '7', sl: 'k', sg: '6' }],
+      ['H7/p6 press', { hl: 'H', hg: '7', sl: 'p', sg: '6' }],
+      ['H7/s6 drive', { hl: 'H', hg: '7', sl: 's', sg: '6' }]
+    ],
+    run: function (v) {
+      if (!(v.size > 0 && v.size <= 500)) return { error: 'Enter a nominal size above 0 and up to 500 mm.' };
+      var f = C.fit(v.size, v.hl, +v.hg, v.sl, +v.sg);
+      if (!f) return { error: 'That combination is not in the table.' };
+      var d = v.size, lim = function (dev) { return fx(d + dev / 1000, 3); };
+      var gap = function (x) { return x >= 0 ? fx(x, 0) + ' µm clearance' : fx(-x, 0) + ' µm interference'; };
+      var tone = { clearance: 'good', transition: 'warn', interference: 'bad' }[f.type];
+      return {
+        status: [f.type + ' fit', tone === 'bad' ? 'plain' : tone === 'warn' ? 'warn' : 'good'],
+        tiles: [
+          { k: 'Hole Ø' + sig(d, 6) + ' ' + v.hl + v.hg, v: lim(f.hole.lo) + ' to ' + lim(f.hole.hi), u: 'mm', s: signed(f.hole.lo, f.hole.lo % 1 ? 1 : 0) + ' / ' + signed(f.hole.hi, f.hole.hi % 1 ? 1 : 0) + ' µm', wide: true },
+          { k: 'Shaft Ø' + sig(d, 6) + ' ' + v.sl + v.sg, v: lim(f.shaft.lo) + ' to ' + lim(f.shaft.hi), u: 'mm', s: signed(f.shaft.lo, f.shaft.lo % 1 ? 1 : 0) + ' / ' + signed(f.shaft.hi, f.shaft.hi % 1 ? 1 : 0) + ' µm', wide: true },
+          { k: 'Loosest', v: gap(f.loosest), key: true, wide: true, s: 'largest hole with smallest shaft' },
+          { k: 'Tightest', v: gap(f.tightest), key: true, wide: true, s: 'smallest hole with largest shaft' }
+        ],
+        figure: fitFigure(f, v),
+        caption: 'Tolerance zones against the nominal size (zero line). Not to scale with the diameter.',
+        link: f.tightest < 0 ? { label: 'Work out the press fit', tool: 'press', set: { d: d, imin: Math.max(0, -f.loosest), imax: -f.tightest } } : null
+      };
+    },
+    notes: [
+      'Values follow the ISO 286 tables for sizes up to 500 mm and grades IT5 to IT11.',
+      'Holes are limited to H, G, F, E, D and JS, which covers hole-basis fits. Shafts run from d to s.',
+      'Limits are at 20 °C. A steel shaft grows about 12 µm per metre per °C, so 25 mm warmed by 10 °C grows 3 µm.'
+    ]
+  });
+  function fitFigure(f, v) {
+    var vals = [0, f.hole.hi, f.hole.lo, f.shaft.hi, f.shaft.lo];
+    var hi = Math.max.apply(null, vals), lo = Math.min.apply(null, vals), span = hi - lo || 1;
+    var y = function (dev) { return 24 + (hi - dev) / span * 132; };
+    var bar = function (x, z, cls, name) {
+      var top = y(z.hi), h = Math.max(2, y(z.lo) - top);
+      return '<rect x="' + x + '" y="' + top + '" width="86" height="' + h + '" class="' + cls + '" opacity=".9"/>' +
+        '<text x="' + (x + 43) + '" y="' + (top - 6) + '" text-anchor="middle" class="t-ink">' + esc(name) + '</text>' +
+        '<text x="' + (x + 92) + '" y="' + (top + 4) + '">' + signed(z.hi, z.hi % 1 ? 1 : 0) + '</text>' +
+        '<text x="' + (x + 92) + '" y="' + (top + h + 4) + '">' + signed(z.lo, z.lo % 1 ? 1 : 0) + '</text>';
+    };
+    return '<svg viewBox="0 0 360 180" role="img" aria-label="Tolerance zone diagram">' +
+      '<line x1="34" x2="350" y1="' + y(0) + '" y2="' + y(0) + '" class="dimline" stroke-dasharray="4 3"/>' +
+      '<text x="6" y="' + (y(0) + 4) + '">0</text>' +
+      bar(70, f.hole, 'f-dim', 'Hole ' + v.hl + v.hg) + bar(210, f.shaft, 'f-acc', 'Shaft ' + v.sl + v.sg) +
+      '<text x="6" y="176">µm</text></svg>';
+  }
+
+  /* ------------------------------------------------------------------ T-02 torque */
+  var sizeOptions = C.METRIC.map(function (m) { return [m[0], m[0]]; });
+  TOOLS.push({
+    id: 'torque', cat: 'Design', name: 'Bolt torque',
+    blurb: 'Tightening torque and clamp load for metric bolts, from property class and friction condition.',
+    fields: [
+      { id: 'size', label: 'Thread', value: 'M8', options: sizeOptions },
+      { id: 'pitch', label: 'Pitch', value: 'coarse', options: [['coarse', 'Coarse'], ['fine', 'Fine']] },
+      { id: 'cls', label: 'Property class', value: '8.8', options: ['4.8', '8.8', '10.9', '12.9', 'A2-70', 'A4-80'].map(function (c) { return [c, c]; }) },
+      { id: 'pct', label: 'Preload target', unit: '% of proof', value: 75, step: 'any' },
+      { id: 'cond', label: 'Thread condition', value: '0.20', options: [['0.12', 'Anti-seize or moly, K 0.12'], ['0.15', 'Oiled, K 0.15'], ['0.20', 'Zinc plated or plain, dry, K 0.20'], ['0.30', 'Stainless, dry, K 0.30']] },
+      { id: 'k', label: 'Nut factor K override', value: '', step: 'any', placeholder: 'optional' }
+    ],
+    run: function (v) {
+      var m = C.metric(v.size), pitch = v.pitch === 'fine' && m.fine ? m.fine : m.coarse;
+      var k = num(v.k) && v.k > 0 ? v.k : +v.cond;
+      if (!(v.pct > 0 && v.pct <= 100)) return { error: 'Preload target should be between 1 and 100 % of proof load.' };
+      var r = C.boltTorque(m.d, pitch, v.cls, v.pct, k);
+      return {
+        status: v.pitch === 'fine' && !m.fine ? ['No standard fine pitch for ' + m.name + ', using coarse', 'warn'] : null,
+        tiles: [
+          { k: 'Tightening torque', v: sig(r.torque, 3), u: 'N·m', key: true, s: sig(C.convert(r.torque, 'N·m', 'lbf·ft'), 3) + ' lbf·ft  ·  ' + sig(C.convert(r.torque, 'N·m', 'lbf·in'), 3) + ' lbf·in' },
+          { k: 'Clamp load', v: sig(r.preload / 1000, 3), u: 'kN', s: sig(C.convert(r.preload, 'N', 'lbf'), 3) + ' lbf' },
+          { k: 'Likely clamp range', v: sig(r.preload * 0.75 / 1000, 3) + ' to ' + sig(r.preload * 1.25 / 1000, 3), u: 'kN', s: 'torque wrench scatter, about ±25 %' },
+          { k: 'Thread', v: m.name + ' × ' + pitch, s: 'stress area ' + sig(r.area, 3) + ' mm²' },
+          { k: 'Proof strength', v: r.proof, u: 'MPa', s: 'class ' + v.cls },
+          { k: 'Nut factor', v: sig(k, 3), s: 'T = K · F · d' }
+        ]
+      };
+    },
+    notes: [
+      'Uses the short-form equation <code>T = K · F · d</code> with clamp load <code>F = % × proof strength × stress area</code>.',
+      'K is the biggest unknown. The same torque can give clamp loads 25 % either side of the target, so treat the result as a starting point for joints that matter and follow the drawing or a torque-angle spec where one exists.',
+      'Stainless classes use the 0.2 % proof stress in place of proof strength. Stainless on stainless galls, so use anti-seize.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ T-03 holes */
+  TOOLS.push({
+    id: 'holes', cat: 'Shop', name: 'Tap and clearance holes',
+    blurb: 'Drill sizes for tapping and for clearance, plus socket head cap screw head sizes.',
+    fields: [
+      { id: 'size', label: 'Thread', value: 'M5', options: sizeOptions },
+      { id: 'pitch', label: 'Pitch', value: 'coarse', options: [['coarse', 'Coarse'], ['fine', 'Fine']] },
+      { id: 'pct', label: 'Thread engagement', unit: '%', value: 65, step: 'any' }
+    ],
+    run: function (v) {
+      var m = C.metric(v.size), pitch = v.pitch === 'fine' && m.fine ? m.fine : m.coarse;
+      if (!(v.pct >= 40 && v.pct <= 100)) return { error: 'Thread engagement is normally between 50 and 80 %. Enter 40 to 100.' };
+      var rows = C.METRIC.map(function (r) {
+        return '<tr' + (r[0] === m.name ? ' class="sel"' : '') + '><td>' + r[0] + '</td><td>' + r[2] + '</td><td>' + fx(r[1] - r[2], 2) +
+          '</td><td>' + r[4] + '</td><td>' + r[5] + '</td><td>' + r[6] + '</td><td>' + r[7] + '</td><td>' + r[8] + '</td></tr>';
+      }).join('');
+      return {
+        status: v.pitch === 'fine' && !m.fine ? ['No standard fine pitch for ' + m.name + ', using coarse', 'warn'] : null,
+        tiles: [
+          { k: 'Tap drill, standard', v: fx(m.d - pitch, 2), u: 'mm', key: true, s: m.name + ' × ' + pitch + ', diameter minus pitch' },
+          { k: 'Tap drill at ' + sig(v.pct, 3) + ' %', v: fx(C.tapDrill(m.d, pitch, v.pct), 2), u: 'mm', s: 'easier tapping in tough material' },
+          { k: 'Clearance, close', v: m.close, u: 'mm' },
+          { k: 'Clearance, normal', v: m.normal, u: 'mm' },
+          { k: 'Clearance, loose', v: m.loose, u: 'mm' },
+          { k: 'Cap screw head', v: 'Ø' + m.head + ' × ' + m.d, u: 'mm', s: 'hex key ' + m.key + ' mm' }
+        ],
+        table: '<table><thead><tr><th>Thread</th><th>Pitch</th><th>Tap</th><th>Close</th><th>Normal</th><th>Loose</th><th>Head Ø</th><th>Key</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      };
+    },
+    notes: [
+      'Clearance holes follow ISO 273 (fine, medium and coarse series). Head sizes are for ISO 4762 socket head cap screws.',
+      'Tap drill at a chosen engagement uses <code>D − % × P / 76.98</code>. Diameter minus pitch gives about 77 %.',
+      'For 3D printed holes, print a test coupon first. Small holes usually come out 0.1 to 0.3 mm undersize.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ T-04 motion */
+  TOOLS.push({
+    id: 'motion', cat: 'Motion', name: 'Steppers and CoreXY',
+    blurb: 'Steps per millimetre for belt and leadscrew axes, and what each CoreXY motor does for a given move.',
+    groups: [
+      { fields: [
+        { id: 'drive', label: 'Drive', value: 'belt', options: [['belt', 'Belt and pulley'], ['screw', 'Leadscrew']] },
+        { id: 'spr', label: 'Motor', value: '200', options: [['200', '1.8° (200 steps)'], ['400', '0.9° (400 steps)']] },
+        { id: 'micro', label: 'Microstepping', value: '16', options: [1, 2, 4, 8, 16, 32, 64, 128, 256].map(function (x) { return [String(x), '1/' + x]; }) },
+        { id: 'bp', label: 'Belt pitch', unit: 'mm', value: 2, step: 'any', show: function (v) { return v.drive === 'belt'; } },
+        { id: 'teeth', label: 'Pulley teeth', value: 20, step: 1, show: function (v) { return v.drive === 'belt'; } },
+        { id: 'lead', label: 'Screw lead', unit: 'mm/rev', value: 8, step: 'any', show: function (v) { return v.drive === 'screw'; } },
+        { id: 'speed', label: 'Target speed', unit: 'mm/s', value: 150, step: 'any' }
+      ] },
+      { fields: [
+        { id: 'dx', label: 'CoreXY move in X', unit: 'mm', value: 50, step: 'any' },
+        { id: 'dy', label: 'CoreXY move in Y', unit: 'mm', value: 50, step: 'any' }
+      ] }
+    ],
+    presets: [
+      ['GT2, 20 tooth, 1/16', { drive: 'belt', spr: '200', micro: '16', bp: 2, teeth: 20 }],
+      ['GT2, 16 tooth, 1/16', { drive: 'belt', spr: '200', micro: '16', bp: 2, teeth: 16 }],
+      ['T8 leadscrew, 8 mm lead', { drive: 'screw', spr: '200', micro: '16', lead: 8 }],
+      ['T8 leadscrew, 2 mm lead', { drive: 'screw', spr: '200', micro: '16', lead: 2 }]
+    ],
+    run: function (v) {
+      var spr = +v.spr, micro = +v.micro, perRev = v.drive === 'belt' ? v.bp * v.teeth : v.lead;
+      if (!(perRev > 0)) return { error: v.drive === 'belt' ? 'Enter a belt pitch and tooth count above zero.' : 'Enter a screw lead above zero.' };
+      var spm = spr * micro / perRev, rpm = v.speed / perRev * 60, rate = v.speed * spm;
+      var dx = num(v.dx) ? v.dx : 0, dy = num(v.dy) ? v.dy : 0, m = C.coreXY(dx, dy);
+      var turn = function (mm) { return mm === 0 ? 'holds still' : sig(Math.abs(mm) / perRev, 3) + ' rev ' + (mm > 0 ? 'forward' : 'reverse'); };
+      return {
+        tiles: [
+          { k: 'Steps per mm', v: sig(spm, 6), key: true, s: 'firmware value' },
+          { k: 'Resolution', v: sig(1000 / spm, 3), u: 'µm', s: 'per microstep, ' + sig(1000 * perRev / spr, 3) + ' µm per full step' },
+          { k: 'Travel per rev', v: sig(perRev, 4), u: 'mm' },
+          { k: 'At ' + sig(v.speed, 4) + ' mm/s', v: sig(rpm, 3), u: 'rpm', s: sig(rate / 1000, 3) + ' kHz step rate' },
+          { k: 'Motor A', v: signed(m.a, 1) + ' mm', s: fx(Math.round(m.a * spm), 0) + ' steps, ' + turn(m.a) },
+          { k: 'Motor B', v: signed(m.b, 1) + ' mm', s: fx(Math.round(m.b * spm), 0) + ' steps, ' + turn(m.b) }
+        ],
+        figure: coreFigure(dx, dy, m),
+        caption: m.a === 0 || m.b === 0 ? 'A pure diagonal runs on one motor while the other holds.' : dx === 0 || dy === 0 ? 'A straight move along one axis needs both motors.' : 'Both motors turn, by different amounts.'
+      };
+    },
+    notes: [
+      'CoreXY mixing: <code>A = X + Y</code> and <code>B = X − Y</code>, in millimetres of belt at each motor. Which direction counts as forward depends on how the belts are routed and the motors are wired.',
+      'Step rate matters for the controller. An 8-bit board tops out near 40 kHz, so drop the microstepping before you drop the speed.',
+      'Microstep resolution is not accuracy. Belt stretch, pulley runout and missed microstep positions under load all sit on top of it.'
+    ]
+  });
+  function coreFigure(dx, dy, m) {
+    var max = Math.max(Math.abs(dx), Math.abs(dy), 1), s = 46 / max, cx = 180, cy = 96;
+    var ex = cx + dx * s, ey = cy - dy * s;
+    var motor = function (x, name, mm) {
+      var dir = mm === 0 ? '' : mm > 0 ? '↻' : '↺';
+      return '<circle cx="' + x + '" cy="30" r="15" fill="none" class="' + (mm === 0 ? 'dimline' : 'acc') + '" stroke-width="1.5"/>' +
+        '<text x="' + x + '" y="34" text-anchor="middle" class="' + (mm === 0 ? '' : 't-acc') + '">' + name + ' ' + dir + '</text>' +
+        '<text x="' + x + '" y="62" text-anchor="middle">' + signed(mm, 1) + ' mm</text>';
+    };
+    return '<svg viewBox="0 0 360 180" role="img" aria-label="CoreXY move and motor directions">' +
+      '<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" class="f-acc"/></marker></defs>' +
+      '<rect x="22" y="12" width="316" height="156" fill="none" class="hair"/>' +
+      '<path d="M57 30H303M42 45V150H318V45" fill="none" class="hair" stroke-dasharray="3 3"/>' +
+      motor(42, 'A', m.a) + motor(318, 'B', m.b) +
+      '<line x1="' + (cx - 60) + '" x2="' + (cx + 60) + '" y1="' + cy + '" y2="' + cy + '" class="hair"/><line y1="' + (cy - 60) + '" y2="' + (cy + 60) + '" x1="' + cx + '" x2="' + cx + '" class="hair"/>' +
+      '<text x="' + (cx + 64) + '" y="' + (cy + 4) + '">+X</text><text x="' + (cx - 8) + '" y="' + (cy - 64) + '">+Y</text>' +
+      '<rect x="' + (cx - 5) + '" y="' + (cy - 5) + '" width="10" height="10" fill="none" class="dimline"/>' +
+      (dx || dy ? '<line x1="' + cx + '" y1="' + cy + '" x2="' + ex + '" y2="' + ey + '" class="acc" stroke-width="2" marker-end="url(#arr)"/>' : '') +
+      '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ T-05 capability */
+  var SAMPLE = '25.012 25.009 25.011 25.014 25.010 25.008 25.013 25.011 25.012 25.015\n25.010 25.009 25.012 25.011 25.013 25.007 25.010 25.012 25.014 25.011\n25.009 25.013 25.012 25.010 25.016 25.011 25.008 25.012 25.010 25.013';
+  TOOLS.push({
+    id: 'cpk', cat: 'Quality', name: 'Process capability',
+    blurb: 'Paste measurements in the order they were taken to get Cp, Cpk, Pp, Ppk and the expected fallout.',
+    groups: [
+      { cls: 'full', fields: [{ id: 'data', label: 'Measurements, in run order', kind: 'area', value: SAMPLE, placeholder: 'Paste numbers separated by spaces, commas or new lines' }] },
+      { fields: [
+        { id: 'lsl', label: 'Lower spec limit', value: 25.000, step: 'any', placeholder: 'none' },
+        { id: 'usl', label: 'Upper spec limit', value: 25.021, step: 'any', placeholder: 'none' }
+      ] }
+    ],
+    run: function (v) {
+      var data = C.parseNumbers(v.data);
+      if (data.length < 5) return { error: 'Paste at least 5 measurements. 30 or more gives a result you can trust.' };
+      if (!num(v.lsl) && !num(v.usl)) return { error: 'Enter at least one spec limit.' };
+      if (num(v.lsl) && num(v.usl) && v.usl <= v.lsl) return { error: 'The upper spec limit must be above the lower one.' };
+      var r = C.capability(data, v.lsl, v.usl);
+      if (!(r.sOverall > 0)) return { error: 'All the measurements are identical, so there is no spread to analyse.' };
+      var ck = r.within.cpk, tone = ck >= 1.33 ? 'good' : ck >= 1 ? 'warn' : 'bad';
+      var word = ck >= 1.67 ? 'Capable, Cpk 1.67 or better' : ck >= 1.33 ? 'Capable, Cpk 1.33 or better' : ck >= 1 ? 'Marginal, Cpk between 1.00 and 1.33' : 'Not capable, Cpk below 1.00';
+      var dp = Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(r.sOverall))));
+      var centre = num(v.lsl) && num(v.usl) ? r.mean - (v.lsl + v.usl) / 2 : NaN;
+      return {
+        status: [word, tone],
+        tiles: [
+          { k: 'Cpk', v: fx(ck, 2), key: true, s: 'short-term, moving range' },
+          { k: 'Cp', v: fx(r.within.cp, 2), s: 'potential if centred' },
+          { k: 'Ppk', v: fx(r.overall.cpk, 2), s: 'long-term, overall' },
+          { k: 'Pp', v: fx(r.overall.cp, 2) },
+          { k: 'Mean', v: fx(r.mean, dp), s: num(centre) ? signed(centre, dp) + ' from mid-spec' : 'n = ' + r.n },
+          { k: 'Std deviation', v: fx(r.sOverall, dp + 1), s: 'within ' + fx(r.sWithin, dp + 1) },
+          { k: 'Expected out of spec', v: r.ppm < 0.01 ? 'under 0.01' : sig(r.ppm, 3), u: 'ppm', s: 'normal model, overall spread' },
+          { k: 'Sample', v: 'n = ' + r.n, s: 'range ' + fx(r.min, dp) + ' to ' + fx(r.max, dp) }
+        ],
+        figure: histFigure(data, r, v.lsl, v.usl, dp),
+        caption: (r.n < 30 ? 'Only ' + r.n + ' points. Under 30, treat the indices as rough. ' : '') + 'Bars are your data, the curve is a normal fit, dashed lines are the spec limits.',
+        link: { label: 'See these readings on a control chart', tool: 'chart', set: { data: v.data } }
+      };
+    },
+    notes: [
+      'Cp and Cpk use the within spread, estimated from the average moving range divided by 1.128. That only means something if the data is in the order it was made.',
+      'Pp and Ppk use the overall sample standard deviation. A Ppk well below Cpk says the process is drifting or shifting between runs.',
+      'The fallout estimate assumes a normal distribution. Check the histogram before you quote it.'
+    ]
+  });
+  function histFigure(data, r, lsl, usl, dp) {
+    var lo = Math.min(r.min, num(lsl) ? lsl : r.min, r.mean - 3.2 * r.sOverall), hi = Math.max(r.max, num(usl) ? usl : r.max, r.mean + 3.2 * r.sOverall);
+    var pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    var bins = Math.max(6, Math.min(18, Math.ceil(Math.sqrt(data.length)) + 2));
+    var bw = (r.max - r.min) / bins || 1, counts = [];
+    for (var i = 0; i < bins; i++) counts.push(0);
+    data.forEach(function (d) { counts[Math.min(bins - 1, Math.floor((d - r.min) / bw))]++; });
+    var peak = data.length * bw / (r.sOverall * Math.sqrt(2 * Math.PI));
+    var top = Math.max(Math.max.apply(null, counts), peak);
+    var X = function (x) { return 20 + (x - lo) / (hi - lo) * 320; }, Y = function (c) { return 150 - c / top * 118; };
+    var out = '<svg viewBox="0 0 360 180" role="img" aria-label="Histogram with spec limits"><line x1="20" x2="340" y1="150" y2="150" class="dimline"/>';
+    counts.forEach(function (c, i) {
+      if (c) out += '<rect x="' + (X(r.min + i * bw) + 0.5) + '" y="' + Y(c) + '" width="' + Math.max(1, X(r.min + (i + 1) * bw) - X(r.min + i * bw) - 1) + '" height="' + (150 - Y(c)) + '" class="f-dim" opacity=".55"/>';
+    });
+    var path = '';
+    for (var k = 0; k <= 80; k++) {
+      var x = lo + (hi - lo) * k / 80, z = (x - r.mean) / r.sOverall;
+      path += (k ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(peak * Math.exp(-z * z / 2)).toFixed(1);
+    }
+    out += '<path d="' + path + '" fill="none" class="acc" stroke-width="1.5"/>';
+    var spec = function (x, name, anchor) {
+      return '<line x1="' + X(x) + '" x2="' + X(x) + '" y1="22" y2="150" class="s-bad" stroke-dasharray="4 3"/>' +
+        '<text x="' + X(x) + '" y="16" text-anchor="' + anchor + '">' + name + ' ' + fx(x, dp) + '</text>';
+    };
+    if (num(lsl)) out += spec(lsl, 'LSL', 'start');
+    if (num(usl)) out += spec(usl, 'USL', 'end');
+    out += '<line x1="' + X(r.mean) + '" x2="' + X(r.mean) + '" y1="150" y2="156" class="acc"/><text x="' + X(r.mean) + '" y="170" text-anchor="middle" class="t-acc">mean ' + fx(r.mean, dp) + '</text>';
+    return out + '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ T-06 stack */
+  var stackDefaults = [['Housing pocket depth', '+', 42, 0.05], ['Bearing width', '-', 12, 0.06], ['Spacer length', '-', 17.5, 0.03], ['Gear hub width', '-', 10, 0.05], ['Retaining ring', '-', 1.75, 0.03], ['', '-', '', '']];
+  var stackFields = [{ head: 'Part or feature' }, { head: 'Dir' }, { head: 'Nominal' }, { head: '± Tol' }];
+  stackDefaults.forEach(function (d, i) {
+    var n = i + 1;
+    stackFields.push({ id: 'n' + n, label: 'Name of row ' + n, kind: 'text', value: d[0], nolabel: true, placeholder: 'unused' });
+    stackFields.push({ id: 'd' + n, label: 'Direction of row ' + n, value: d[1], options: [['+', '+'], ['-', '−']], nolabel: true });
+    stackFields.push({ id: 'v' + n, label: 'Nominal of row ' + n, value: d[2], step: 'any', nolabel: true });
+    stackFields.push({ id: 't' + n, label: 'Tolerance of row ' + n, value: d[3], step: 'any', nolabel: true });
+  });
+  TOOLS.push({
+    id: 'stack', cat: 'Design', name: 'Tolerance stack',
+    blurb: 'Add up a one-dimensional stack and compare worst case with the statistical (RSS) result.',
+    groups: [
+      { cls: 'rows4', fields: stackFields },
+      { fields: [{ id: 'min', label: 'Smallest gap allowed', unit: 'mm', value: 0.5, step: 'any', placeholder: 'optional' }, { id: 'max', label: 'Largest gap allowed', unit: 'mm', value: '', step: 'any', placeholder: 'optional' }] }
+    ],
+    run: function (v) {
+      var rows = [];
+      for (var i = 1; i <= stackDefaults.length; i++) {
+        if (num(v['v' + i])) rows.push({ name: v['n' + i] || 'Row ' + i, sign: v['d' + i] === '-' ? -1 : 1, nominal: v['v' + i], tol: num(v['t' + i]) ? Math.abs(v['t' + i]) : 0 });
+      }
+      if (!rows.length) return { error: 'Enter a nominal for at least one row.' };
+      var r = C.stack(rows);
+      var check = function (half) {
+        var lo = r.nominal - half, hi = r.nominal + half;
+        return (!num(v.min) || lo >= v.min) && (!num(v.max) || hi <= v.max);
+      };
+      var limits = num(v.min) || num(v.max), wcOk = check(r.wc), rssOk = check(r.rss);
+      var bars = rows.filter(function (x) { return x.tol > 0; }).sort(function (a, b) { return b.tol - a.tol; });
+      return {
+        status: !limits ? null : wcOk ? ['Passes at worst case', 'good'] : rssOk ? ['Passes statistically, fails at worst case', 'warn'] : ['Fails both checks', 'bad'],
+        tiles: [
+          { k: 'Nominal gap', v: fx(r.nominal, 3), u: 'mm', key: true, wide: true },
+          { k: 'Worst case', v: fx(r.nominal - r.wc, 3) + ' to ' + fx(r.nominal + r.wc, 3), u: 'mm', s: '± ' + fx(r.wc, 3) + ', every part at its limit' },
+          { k: 'RSS', v: fx(r.nominal - r.rss, 3) + ' to ' + fx(r.nominal + r.rss, 3), u: 'mm', s: '± ' + fx(r.rss, 3) + ', covers about 99.7 % of builds' }
+        ],
+        figure: bars.length ? shareFigure(bars, r.sq) : '',
+        caption: bars.length ? 'Share of the variation each row contributes. Tighten the top bar first.' : ''
+      };
+    },
+    notes: [
+      'Mark a row + if making it bigger opens the gap and − if it closes it. Tolerances are symmetric. For an uneven tolerance, shift the nominal to the middle of the band first.',
+      'RSS assumes each tolerance is a ±3σ band on an independent, centred, normal process. Real parts drift, so many teams multiply the RSS result by 1.5 before they trust it.',
+      'Contribution is each tolerance squared over the sum of squares.'
+    ]
+  });
+  function shareFigure(rows, sq) {
+    var h = 22 * rows.length + 8, out = '<svg viewBox="0 0 360 ' + h + '" role="img" aria-label="Contribution of each row">';
+    rows.forEach(function (r, i) {
+      var share = r.tol * r.tol / sq, y = 6 + i * 22;
+      out += '<text x="0" y="' + (y + 11) + '" class="t-ink">' + esc(r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name) + '</text>' +
+        '<rect x="160" y="' + y + '" width="150" height="14" fill="none" class="hair"/>' +
+        '<rect x="160" y="' + y + '" width="' + (150 * share).toFixed(1) + '" height="14" class="' + (i ? 'f-dim' : 'f-acc') + '"/>' +
+        '<text x="356" y="' + (y + 11) + '" text-anchor="end">' + fx(share * 100, 0) + ' %</text>';
+    });
+    return out + '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ T-07 beam */
+  /* [label, E in GPa, yield or (for brittle and printed materials) breaking stress in MPa] */
+  var MATERIALS = { steel: ['Mild steel', 200, 250], al: ['Aluminium 6061-T6', 69, 276], ss: ['Stainless 304', 193, 215], pla: ['PLA, printed', 3.0, 45], petg: ['PETG, printed', 2.0, 40], ply: ['Birch plywood', 9, 35], acr: ['Acrylic', 3.1, 65] };
+  TOOLS.push({
+    id: 'beam', cat: 'Design', name: 'Beam deflection',
+    blurb: 'How far a bar, tube or printed arm sags under load, and how close it is to yielding.',
+    fields: [
+      { id: 'kind', label: 'Support and load', value: 'cant-point', options: [['cant-point', 'Cantilever, load at the tip'], ['cant-udl', 'Cantilever, load spread evenly'], ['ss-point', 'Supported both ends, load at centre'], ['ss-udl', 'Supported both ends, load spread evenly']] },
+      { id: 'len', label: 'Length', unit: 'mm', value: 300, step: 'any' },
+      { id: 'load', label: 'Total load', value: 2, step: 'any' },
+      { id: 'lu', label: 'Load unit', value: 'kgf', options: [['N', 'N'], ['kgf', 'kg'], ['lbf', 'lb']] },
+      { id: 'mat', label: 'Material', value: 'al', options: Object.keys(MATERIALS).map(function (k) { return [k, MATERIALS[k][0]]; }) },
+      { id: 'sec', label: 'Section', value: 'rect', options: [['rect', 'Solid rectangle'], ['round', 'Solid round'], ['tube', 'Round tube'], ['rtube', 'Square tube']] },
+      { id: 'a', label: 'Width', unit: 'mm', value: 20, step: 'any', labelFn: function (v) { return { rect: 'Width', round: 'Diameter', tube: 'Outer diameter', rtube: 'Outer side' }[v.sec]; } },
+      { id: 'b', label: 'Height', unit: 'mm', value: 5, step: 'any', show: function (v) { return v.sec !== 'round'; }, labelFn: function (v) { return { rect: 'Height (in load direction)', tube: 'Inner diameter', rtube: 'Wall thickness' }[v.sec] || 'Height'; } }
+    ],
+    run: function (v) {
+      if (!(v.len > 0)) return { error: 'Enter a length above zero.' };
+      if (!(v.a > 0)) return { error: 'Enter the section size.' };
+      if (v.sec !== 'round' && !(v.b > 0)) return { error: 'Enter both section dimensions.' };
+      if (v.sec === 'tube' && v.b >= v.a) return { error: 'The inner diameter must be smaller than the outer diameter.' };
+      if (v.sec === 'rtube' && v.b * 2 >= v.a) return { error: 'The wall is too thick for that outer size.' };
+      if (!num(v.load)) return { error: 'Enter a load.' };
+      var mat = MATERIALS[v.mat], s = C.section(v.sec, v.a, v.b), P = C.convert(v.load, v.lu, 'N');
+      var r = C.beam(v.kind, P, v.len, mat[1] * 1000, s.I), stress = r.moment * s.c / s.I, ratio = Math.abs(stress) / mat[2];
+      var tone = ratio < 0.5 ? 'good' : ratio < 1 ? 'warn' : 'bad';
+      return {
+        status: [ratio < 0.5 ? 'Stress under half of yield' : ratio < 1 ? 'Stress above half of yield' : 'Stress above yield, expect it to bend or break', tone],
+        tiles: [
+          { k: 'Max deflection', v: sig(r.deflection, 3), u: 'mm', key: true, s: 'span / ' + (r.deflection ? fx(Math.abs(v.len / r.deflection), 0) : '∞') + (v.kind.indexOf('cant') === 0 ? ', at the tip' : ', at mid-span') },
+          { k: 'Max bending stress', v: sig(stress, 3), u: 'MPa', s: fx(ratio * 100, 0) + ' % of ' + mat[2] + ' MPa' },
+          { k: 'Max moment', v: sig(r.moment / 1000, 3), u: 'N·m', s: v.kind.indexOf('cant') === 0 ? 'at the fixed end' : 'at mid-span' },
+          { k: 'Second moment I', v: sig(s.I, 4), u: 'mm⁴', s: 'area ' + sig(s.area, 3) + ' mm²' },
+          { k: 'Load', v: sig(P, 3), u: 'N', s: mat[0] + ', E = ' + mat[1] + ' GPa' }
+        ],
+        figure: beamFigure(v.kind),
+        caption: 'Deflected shape, exaggerated.'
+      };
+    },
+    notes: [
+      'Classic Euler-Bernoulli formulas for small deflections of a straight, uniform beam. Self-weight is ignored.',
+      'A real cantilever is only as stiff as its clamp. Bolted and printed joints give more sag than the formula.',
+      'Printed plastics depend on layer direction and infill and they creep under steady load. The PLA and PETG values assume solid walls loaded along the layers. Design to a fraction of them.'
+    ]
+  });
+  function beamFigure(kind) {
+    var cant = kind.indexOf('cant') === 0, udl = kind.indexOf('udl') > 0, x0 = 50, x1 = 310, y0 = 60, amp = 46;
+    var shape = function (t) {
+      if (kind === 'cant-point') return t * t * (3 - t) / 2;
+      if (kind === 'cant-udl') return t * t * (6 - 4 * t + t * t) / 3;
+      if (kind === 'ss-point') { var u = t <= 0.5 ? t : 1 - t; return u * (3 - 4 * u * u); }
+      return 16 / 5 * t * (1 - 2 * t * t + t * t * t);
+    };
+    var path = '';
+    for (var i = 0; i <= 40; i++) path += (i ? 'L' : 'M') + (x0 + (x1 - x0) * i / 40).toFixed(1) + ' ' + (y0 + amp * shape(i / 40)).toFixed(1);
+    var out = '<svg viewBox="0 0 360 150" role="img" aria-label="Beam sketch"><defs><marker id="ld" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 0L4 8z" class="f-ink"/></marker></defs>';
+    out += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + y0 + '" y2="' + y0 + '" class="dimline" stroke-dasharray="4 3"/>';
+    out += '<path d="' + path + '" fill="none" class="acc" stroke-width="3"/>';
+    if (cant) {
+      out += '<line x1="' + x0 + '" x2="' + x0 + '" y1="30" y2="96" class="ink" stroke-width="2"/>';
+      for (var h = 0; h < 6; h++) out += '<line x1="' + x0 + '" x2="' + (x0 - 10) + '" y1="' + (36 + h * 11) + '" y2="' + (46 + h * 11) + '" class="dimline"/>';
+    } else {
+      out += '<path d="M' + x0 + ' ' + (y0 + 3) + 'l-9 16h18z M' + x1 + ' ' + (y0 + 3) + 'l-9 16h18z" fill="none" class="ink"/>';
+    }
+    var arrow = function (x) { return '<line x1="' + x + '" x2="' + x + '" y1="18" y2="' + (y0 - 6) + '" class="ink" marker-end="url(#ld)"/>'; };
+    if (udl) { for (var k = 0; k <= 6; k++) out += arrow(x0 + (x1 - x0) * k / 6); out += '<line x1="' + x0 + '" x2="' + x1 + '" y1="18" y2="18" class="ink"/>'; }
+    else out += arrow(cant ? x1 : (x0 + x1) / 2);
+    var mx = cant ? x1 : (x0 + x1) / 2;
+    out += '<text x="' + (cant ? mx - 6 : mx) + '" y="' + (y0 + amp + 22) + '" text-anchor="' + (cant ? 'end' : 'middle') + '" class="t-acc">max deflection</text>';
+    return out + '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ T-08 feeds */
+  /* [label, surface speed carbide, surface speed HSS (m/min), chip load per tooth as a fraction of cutter diameter] */
+  var CUT = { al: ['Aluminium', 250, 90, 0.010], steel: ['Mild steel', 120, 30, 0.006], ss: ['Stainless steel', 80, 18, 0.005], brass: ['Brass', 180, 60, 0.008], plastic: ['Acrylic and plastics', 200, 100, 0.015], wood: ['Hardwood and plywood', 400, 150, 0.020] };
+  TOOLS.push({
+    id: 'feeds', cat: 'Shop', name: 'Speeds and feeds',
+    blurb: 'Spindle speed and feed rate to start from for milling, routing and drilling.',
+    fields: [
+      { id: 'mat', label: 'Material', value: 'al', options: Object.keys(CUT).map(function (k) { return [k, CUT[k][0]]; }) },
+      { id: 'tool', label: 'Cutter', value: 'carbide', options: [['carbide', 'Carbide'], ['hss', 'High speed steel']] },
+      { id: 'dia', label: 'Cutter diameter', unit: 'mm', value: 6, step: 'any' },
+      { id: 'flutes', label: 'Flutes', value: 2, step: 1 },
+      { id: 'max', label: 'Spindle top speed', unit: 'rpm', value: 10000, step: 'any' },
+      { id: 'vc', label: 'Surface speed override', unit: 'm/min', value: '', step: 'any', placeholder: 'optional' },
+      { id: 'fz', label: 'Chip load override', unit: 'mm/tooth', value: '', step: 'any', placeholder: 'optional' }
+    ],
+    run: function (v) {
+      if (!(v.dia > 0)) return { error: 'Enter a cutter diameter above zero.' };
+      if (!(v.flutes >= 1)) return { error: 'Enter at least one flute.' };
+      var c = CUT[v.mat], vc = num(v.vc) && v.vc > 0 ? v.vc : c[v.tool === 'carbide' ? 1 : 2];
+      var ideal = C.spindleRpm(vc, v.dia), limited = num(v.max) && v.max > 0 && ideal > v.max, rpm = limited ? v.max : ideal;
+      var fz = num(v.fz) && v.fz > 0 ? v.fz : c[3] * v.dia, feed = rpm * v.flutes * fz;
+      return {
+        status: limited ? ['Spindle limited, running below the ideal surface speed', 'warn'] : null,
+        tiles: [
+          { k: 'Spindle speed', v: fx(Math.round(rpm / 10) * 10, 0), u: 'rpm', key: true, s: limited ? 'ideal would be ' + fx(Math.round(ideal / 10) * 10, 0) + ' rpm' : 'at ' + sig(vc, 3) + ' m/min' },
+          { k: 'Feed rate', v: sig(feed, 3), u: 'mm/min', key: true, s: sig(feed / 25.4, 3) + ' in/min' },
+          { k: 'Chip load', v: sig(fz, 3), u: 'mm/tooth', s: sig(fz * v.flutes, 3) + ' mm per rev' },
+          { k: 'Surface speed', v: sig(Math.PI * v.dia * rpm / 1000, 3), u: 'm/min', s: sig(Math.PI * v.dia * rpm / 304.8, 3) + ' ft/min' }
+        ]
+      };
+    },
+    notes: [
+      '<code>rpm = 1000 × surface speed / (π × diameter)</code> and <code>feed = rpm × flutes × chip load</code>.',
+      'The presets are conservative starting points for a rigid setup, with chip load taken as a fraction of cutter diameter. Use the cutter maker\'s chart when you have one.',
+      'On a light machine, keep the chip load and take a shallower cut. Slowing the feed alone makes the cutter rub and heat up.',
+      'For drilling, set flutes to 1 and enter the feed per revolution as the chip load.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ T-09 units */
+  var unitGroups = Object.keys(C.UNITS).map(function (g) { return { group: g, items: Object.keys(C.UNITS[g]).map(function (u) { return [u, u]; }) }; });
+  TOOLS.push({
+    id: 'units', cat: 'Shop', name: 'Unit converter',
+    blurb: 'Type a value, pick its unit and read it in every related unit at once.',
+    fields: [
+      { id: 'val', label: 'Value', value: 25, step: 'any' },
+      { id: 'from', label: 'Unit', value: 'N·m', groups: unitGroups }
+    ],
+    run: function (v) {
+      if (!num(v.val)) return { error: 'Enter a value to convert.' };
+      var g = C.unitGroup(v.from);
+      var rows = Object.keys(C.UNITS[g]).filter(function (u) { return u !== v.from; }).map(function (u) {
+        return '<tr><td>' + esc(u) + '</td><td>' + sig(C.convert(v.val, v.from, u), 6) + '</td></tr>';
+      }).join('');
+      return {
+        tiles: [{ k: g, v: sig(v.val, 8), u: v.from, key: true, wide: true }],
+        table: '<table><thead><tr><th>Unit</th><th>Value</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      };
+    },
+    notes: ['Results are shown to six significant figures. kg under Force means kilogram-force, the weight of one kilogram.']
+  });
+
+  /* ------------------------------------------------------------------ T-10 stitch */
+  TOOLS.push({
+    id: 'stitch', cat: 'Craft', name: 'Saddle stitch',
+    blurb: 'Hole count and thread length for a hand-sewn leather seam, so you cut the thread once.',
+    fields: [
+      { id: 'seam', label: 'Seam length', unit: 'mm', value: 420, step: 'any' },
+      { id: 'pitch', label: 'Stitch spacing', unit: 'mm', value: 3.85, step: 'any' },
+      { id: 'thick', label: 'Total leather thickness', unit: 'mm', value: 3.2, step: 'any' },
+      { id: 'back', label: 'Backstitches', value: 3, step: 1 },
+      { id: 'tail', label: 'Spare per needle', unit: 'mm', value: 100, step: 'any' }
+    ],
+    presets: [['3.0 mm irons', { pitch: 3 }], ['3.38 mm irons', { pitch: 3.38 }], ['3.85 mm irons', { pitch: 3.85 }], ['4.0 mm chisels', { pitch: 4 }], ['5.0 mm chisels', { pitch: 5 }]],
+    run: function (v) {
+      if (!(v.seam > 0 && v.pitch > 0)) return { error: 'Enter a seam length and a stitch spacing above zero.' };
+      var t = num(v.thick) && v.thick > 0 ? v.thick : 0;
+      var r = C.stitch(v.seam, v.pitch, t, num(v.back) ? Math.max(0, v.back) : 0, num(v.tail) ? Math.max(0, v.tail) : 0);
+      return {
+        tiles: [
+          { k: 'Thread to cut', v: sig(r.thread / 1000, 3), u: 'm', key: true, s: sig(r.thread / 25.4, 3) + ' in, ' + sig(r.thread / v.seam, 3) + ' × the seam' },
+          { k: 'Holes', v: r.holes, key: true, s: r.stitches + ' stitches' },
+          { k: 'Spacing to land evenly', v: fx(r.even, 2), u: 'mm', s: Math.abs(r.even - v.pitch) < 0.005 ? 'matches your irons' : signed(r.even - v.pitch, 2) + ' mm from your irons' },
+          { k: 'Stitches per inch', v: sig(25.4 / v.pitch, 3), s: 'at ' + sig(v.pitch, 3) + ' mm' }
+        ]
+      };
+    },
+    notes: [
+      'Each end of the thread travels one spacing along the surface and one thickness through the leather for every stitch, so <code>thread = 2 × (stitches × (spacing + thickness) + spare)</code>.',
+      'This lands close to the bench rule of four times the seam for thin work and more for thick work.',
+      'If the seam does not divide evenly, walk the last few holes with a two-tooth iron instead of resetting the whole line.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ press fit */
+  /* [label, E in GPa, Poisson's ratio, expansion in µm per m per °C] */
+  var SOLIDS = { steel: ['Steel', 200, 0.29, 11.7], ss: ['Stainless 304', 193, 0.29, 17.3], al: ['Aluminium', 69, 0.33, 23.6], iron: ['Cast iron', 120, 0.26, 10.8], brass: ['Brass', 100, 0.34, 19] };
+  var solidOptions = Object.keys(SOLIDS).map(function (k) { return [k, SOLIDS[k][0]]; });
+  TOOLS.push({
+    id: 'press', cat: 'Design', name: 'Press fit',
+    blurb: 'Contact pressure, press force and torque capacity of an interference fit, and how hot to make the hub to drop it on.',
+    fields: [
+      { id: 'd', label: 'Fit diameter', unit: 'mm', value: 25 },
+      { id: 'od', label: 'Hub outer diameter', unit: 'mm', value: 50 },
+      { id: 'bore', label: 'Shaft bore', unit: 'mm', value: 0 },
+      { id: 'len', label: 'Engaged length', unit: 'mm', value: 20 },
+      { id: 'imin', label: 'Least interference', unit: 'µm', value: 14 },
+      { id: 'imax', label: 'Most interference', unit: 'µm', value: 48 },
+      { id: 'hub', label: 'Hub material', value: 'steel', options: solidOptions },
+      { id: 'shaft', label: 'Shaft material', value: 'steel', options: solidOptions },
+      { id: 'mu', label: 'Friction coefficient', value: 0.12 },
+      { id: 'slip', label: 'Clearance wanted when hot', unit: 'µm', value: 25 }
+    ],
+    run: function (v) {
+      if (!(v.d > 0 && v.len > 0)) return { error: 'Enter the fit diameter and engaged length.' };
+      if (!(v.od > v.d)) return { error: 'The hub outer diameter must be larger than the fit diameter.' };
+      var bore = num(v.bore) ? v.bore : 0;
+      if (bore < 0 || bore >= v.d) return { error: 'The shaft bore must be smaller than the fit diameter. Use 0 for a solid shaft.' };
+      if (!(v.imin >= 0 && v.imax >= v.imin)) return { error: 'Enter the interference on diameter, least then most, both zero or more.' };
+      if (!(v.mu > 0)) return { error: 'Enter a friction coefficient above zero. Dry steel on steel is about 0.12 to 0.15.' };
+      var h = SOLIDS[v.hub], s = SOLIDS[v.shaft];
+      var at = function (um) { return C.pressFit(v.d, v.od, bore, um / 1000, v.len, h[1] * 1000, h[2], s[1] * 1000, s[2], v.mu); };
+      var lo = at(v.imin), hi = at(v.imax), slip = num(v.slip) ? Math.max(0, v.slip) : 0;
+      var dT = (v.imax + slip) / (h[3] * v.d / 1000);
+      return {
+        tiles: [
+          { k: 'Torque it will hold', v: sig(lo.torque, 3), u: 'N·m', key: true, s: 'at least interference, before any safety factor' },
+          { k: 'Press force', v: sig(hi.force / 1000, 3), u: 'kN', key: true, s: 'at most interference, ' + sig(C.convert(hi.force, 'N', 'lbf'), 3) + ' lbf' },
+          { k: 'Contact pressure', v: sig(lo.pressure, 3) + ' to ' + sig(hi.pressure, 3), u: 'MPa' },
+          { k: 'Hub hoop stress', v: sig(hi.hubStress, 3), u: 'MPa', s: 'at the bore, most interference' },
+          { k: 'Axial grip', v: sig(lo.force / 1000, 3), u: 'kN', s: 'push-out force at least interference' },
+          { k: 'Heat the hub by', v: fx(dT, 0), u: '°C', s: 'above the shaft, for ' + fx(slip, 0) + ' µm of slip clearance' }
+        ]
+      };
+    },
+    notes: [
+      'Lamé thick-cylinder equations for a plain hub on a plain shaft, both elastic, with the full length in contact.',
+      'Interference is on diameter. Take the least and most values from the Fits and limits tool: for H7/s6 at 25 mm they are 14 and 48 µm.',
+      'Surface roughness flattens during pressing and eats part of the interference. Subtract about 0.8 × (Rz of the hole + Rz of the shaft) from both values for a closer answer.',
+      'Compare the hoop stress with the hub material\'s yield strength. Cast iron and printed parts crack well before the number suggests.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ spring */
+  var WIRE = { music: ['Music wire', 79.3], ss: ['Stainless 302', 69], bronze: ['Phosphor bronze', 41.4] };
+  TOOLS.push({
+    id: 'spring', cat: 'Design', name: 'Compression spring',
+    blurb: 'Spring rate, force and stress for a round-wire compression spring.',
+    fields: [
+      { id: 'wire', label: 'Wire diameter', unit: 'mm', value: 1 },
+      { id: 'od', label: 'Outer diameter', unit: 'mm', value: 10 },
+      { id: 'coils', label: 'Active coils', value: 8 },
+      { id: 'free', label: 'Free length', unit: 'mm', value: 30 },
+      { id: 'defl', label: 'Compressed by', unit: 'mm', value: 10 },
+      { id: 'mat', label: 'Wire', value: 'music', options: Object.keys(WIRE).map(function (k) { return [k, WIRE[k][0]]; }) }
+    ],
+    run: function (v) {
+      if (!(v.wire > 0 && v.od > 2 * v.wire)) return { error: 'The outer diameter must be more than twice the wire diameter.' };
+      if (!(v.coils > 0)) return { error: 'Enter the number of active coils.' };
+      var D = v.od - v.wire, idx = D / v.wire, k = C.springRate(v.wire, D, v.coils, WIRE[v.mat][1] * 1000);
+      var solid = (v.coils + 2) * v.wire, travel = num(v.free) ? v.free - solid : NaN;
+      var x = num(v.defl) ? v.defl : 0, F = k * x, over = num(travel) && x > travel;
+      return {
+        status: over ? ['Compressed past solid height', 'bad'] : idx < 4 || idx > 12 ? ['Spring index ' + sig(idx, 3) + ' is outside 4 to 12, hard to wind', 'warn'] : null,
+        tiles: [
+          { k: 'Spring rate', v: sig(k, 3), u: 'N/mm', key: true, s: sig(k * 5.7101, 3) + ' lbf/in' },
+          { k: 'Force at ' + sig(x, 3) + ' mm', v: sig(F, 3), u: 'N', key: true, s: sig(F / 9.80665, 3) + ' kg' },
+          { k: 'Shear stress', v: sig(C.springStress(F, v.wire, D), 3), u: 'MPa', s: 'with Wahl correction' },
+          { k: 'Solid height', v: sig(solid, 3), u: 'mm', s: 'closed ends, ' + sig(v.coils + 2, 3) + ' total coils' },
+          { k: 'Travel to solid', v: num(travel) ? sig(travel, 3) : '–', u: 'mm', s: num(travel) ? sig(k * Math.max(0, travel), 3) + ' N at solid' : 'enter a free length' },
+          { k: 'Spring index', v: sig(idx, 3), s: 'mean diameter ' + sig(D, 3) + ' mm' }
+        ]
+      };
+    },
+    notes: [
+      '<code>k = G d⁴ / (8 D³ n)</code> with D the mean coil diameter (outer diameter minus wire).',
+      'Solid height assumes closed ends, which add two inactive coils.',
+      'Keep working shear stress under roughly 45 % of the wire\'s tensile strength for a spring that should last. Music wire at 1 mm is about 2000 MPa tensile.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ control chart */
+  var DRIFT = '12.02 11.98 12.01 12.03 11.99 12.00 12.02 11.97 12.01 12.00 11.99 12.03 12.01 11.98 12.00 12.02 12.04 12.03 12.05 12.04 12.06 12.05 12.11 12.06';
+  TOOLS.push({
+    id: 'chart', cat: 'Quality', name: 'Control chart',
+    blurb: 'An individuals and moving range chart from pasted readings, with the points that signal a change picked out.',
+    groups: [{ cls: 'full', fields: [{ id: 'data', label: 'Readings, in run order', kind: 'area', value: DRIFT, placeholder: 'Paste numbers separated by spaces, commas or new lines' }] }],
+    run: function (v) {
+      var data = C.parseNumbers(v.data);
+      if (data.length < 8) return { error: 'Paste at least 8 readings. 20 or more gives steadier limits.' };
+      var r = C.imr(data);
+      if (!(r.mrBar > 0)) return { error: 'All the readings are identical, so there are no limits to draw.' };
+      var dp = Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(r.mrBar))));
+      var rows = r.flags.map(function (f) { return '<tr><td>' + (f.index + 1) + '</td><td>' + fx(data[f.index], dp) + '</td><td>' + esc(f.why.join(', ')) + '</td></tr>'; }).join('');
+      return {
+        status: r.flags.length ? [r.flags.length + (r.flags.length === 1 ? ' point signals' : ' points signal') + ' a change', 'bad'] : ['In control, no signals', 'good'],
+        tiles: [
+          { k: 'Centre line', v: fx(r.mean, dp), key: true, s: 'n = ' + data.length },
+          { k: 'Upper limit', v: fx(r.ucl, dp) },
+          { k: 'Lower limit', v: fx(r.lcl, dp) },
+          { k: 'Average moving range', v: fx(r.mrBar, dp + 1), s: 'range chart limit ' + fx(r.mrUcl, dp) }
+        ],
+        figure: chartFigure(data, r, dp),
+        caption: 'Dashed lines are the control limits. Flagged points are drawn solid.',
+        table: rows ? '<table><thead><tr><th>Point</th><th>Value</th><th style="text-align:left">Signal</th></tr></thead><tbody>' + rows.replace(/<td>([^<]*)<\/td><\/tr>/g, '<td style="text-align:left">$1</td></tr>') + '</tbody></table>' : ''
+      };
+    },
+    notes: [
+      'Limits are the mean ± 2.66 × the average moving range. They come from the process itself and have nothing to do with the spec limits.',
+      'Three tests are applied: a point beyond a limit, eight in a row on one side of the centre line, and six in a row rising or falling.',
+      'If the first readings came from a period you know was unstable, leave them out before you set limits.'
+    ]
+  });
+  function chartFigure(data, r, dp) {
+    var lo = Math.min(r.lcl, Math.min.apply(null, data)), hi = Math.max(r.ucl, Math.max.apply(null, data)), pad = (hi - lo) * 0.1;
+    lo -= pad; hi += pad;
+    var n = data.length, X = function (i) { return 26 + i / (n - 1) * 258; }, Y = function (y) { return 12 + (hi - y) / (hi - lo) * 150; };
+    var flagged = {}; r.flags.forEach(function (f) { flagged[f.index] = 1; });
+    var line = function (y, cls, name) {
+      return '<line x1="26" x2="284" y1="' + Y(y) + '" y2="' + Y(y) + '" class="' + cls + '"' + (name === 'CL' ? '' : ' stroke-dasharray="4 3"') + '/>' +
+        '<text x="290" y="' + (Y(y) + 4) + '">' + name + ' ' + fx(y, dp) + '</text>';
+    };
+    var out = '<svg viewBox="0 0 360 176" role="img" aria-label="Individuals control chart">' + line(r.ucl, 's-bad', 'UCL') + line(r.mean, 'dimline', 'CL') + line(r.lcl, 's-bad', 'LCL');
+    out += '<path d="' + data.map(function (d, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(d).toFixed(1); }).join('') + '" fill="none" class="dimline"/>';
+    data.forEach(function (d, i) { out += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(d).toFixed(1) + '" r="' + (flagged[i] ? 3.5 : 2.5) + '" class="' + (flagged[i] ? 'f-bad' : 'f-ink') + '"/>'; });
+    return out + '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ true position */
+  TOOLS.push({
+    id: 'position', cat: 'Quality', name: 'True position',
+    blurb: 'Turn measured X and Y deviations into a position value and check it against the callout, with MMC bonus if it applies.',
+    fields: [
+      { id: 'dx', label: 'Deviation in X', unit: 'mm', value: 0.04 },
+      { id: 'dy', label: 'Deviation in Y', unit: 'mm', value: -0.03 },
+      { id: 'tol', label: 'Position tolerance Ø', unit: 'mm', value: 0.1 },
+      { id: 'mod', label: 'Modifier', value: 'rfs', options: [['rfs', 'None (RFS)'], ['hole', 'MMC, hole'], ['pin', 'MMC, pin or shaft']] },
+      { id: 'mmc', label: 'MMC size', unit: 'mm', value: 6.0, show: function (v) { return v.mod !== 'rfs'; }, labelFn: function (v) { return v.mod === 'pin' ? 'Largest allowed size (MMC)' : 'Smallest allowed size (MMC)'; } },
+      { id: 'act', label: 'Measured size', unit: 'mm', value: 6.03, show: function (v) { return v.mod !== 'rfs'; } }
+    ],
+    run: function (v) {
+      if (!num(v.dx) || !num(v.dy)) return { error: 'Enter the measured deviation in X and in Y.' };
+      if (!(v.tol >= 0)) return { error: 'Enter the position tolerance from the drawing.' };
+      var pos = 2 * Math.sqrt(v.dx * v.dx + v.dy * v.dy), bonus = 0;
+      if (v.mod !== 'rfs') {
+        if (!num(v.mmc) || !num(v.act)) return { error: 'Enter the MMC size and the measured size to work out the bonus.' };
+        bonus = v.mod === 'hole' ? v.act - v.mmc : v.mmc - v.act;
+        if (bonus < -1e-9) return { error: 'The measured size is beyond MMC, so the feature is out of size tolerance before position matters.' };
+        bonus = Math.max(0, bonus);
+      }
+      var allowed = v.tol + bonus, ok = pos <= allowed + 1e-12;
+      return {
+        status: [ok ? 'In tolerance' : 'Out of tolerance', ok ? 'good' : 'bad'],
+        tiles: [
+          { k: 'Position', v: 'Ø' + fx(pos, 3), u: 'mm', key: true, s: 'radial miss ' + fx(pos / 2, 3) + ' mm' },
+          { k: 'Allowed', v: 'Ø' + fx(allowed, 3), u: 'mm', s: bonus ? fx(v.tol, 3) + ' + ' + fx(bonus, 3) + ' bonus' : 'no bonus' },
+          { k: 'Tolerance used', v: allowed > 0 ? fx(pos / allowed * 100, 0) : '–', u: '%' },
+          { k: 'Direction', v: fx(Math.atan2(v.dy, v.dx) * 180 / Math.PI, 0) + '°', s: 'from +X, counter-clockwise' }
+        ],
+        figure: posFigure(v.dx, v.dy, allowed, v.tol, ok),
+        caption: 'The circle is the tolerance zone around the true position. The dot is where the feature landed.'
+      };
+    },
+    notes: [
+      '<code>position = 2 × √(ΔX² + ΔY²)</code>. The result is a diameter, so a feature 0.05 mm off centre has a position of 0.10.',
+      'With an MMC modifier the zone grows by however far the feature has departed from its maximum material size.',
+      'Deviations must be measured in the datum reference frame on the drawing.'
+    ]
+  });
+  function posFigure(dx, dy, allowed, tol, ok) {
+    var r = Math.sqrt(dx * dx + dy * dy), max = Math.max(allowed / 2, r, 1e-9) * 1.25, s = 70 / max, cx = 180, cy = 88;
+    var out = '<svg viewBox="0 0 360 176" role="img" aria-label="Tolerance zone and measured position">' +
+      '<line x1="' + (cx - 80) + '" x2="' + (cx + 80) + '" y1="' + cy + '" y2="' + cy + '" class="hair"/><line x1="' + cx + '" x2="' + cx + '" y1="' + (cy - 80) + '" y2="' + (cy + 80) + '" class="hair"/>';
+    if (allowed > tol) out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (tol / 2 * s) + '" fill="none" class="dimline" stroke-dasharray="3 3"/>';
+    out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (allowed / 2 * s) + '" fill="none" class="ink" stroke-width="1.5"/>' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + dx * s) + '" y2="' + (cy - dy * s) + '" class="' + (ok ? 'acc' : 's-bad') + '"/>' +
+      '<circle cx="' + (cx + dx * s) + '" cy="' + (cy - dy * s) + '" r="4" class="' + (ok ? 'f-acc' : 'f-bad') + '"/>' +
+      '<text x="' + (cx + 84) + '" y="' + (cy + 4) + '">+X</text><text x="' + (cx + 4) + '" y="' + (cy - 76) + '">+Y</text>';
+    return out + '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ sample size */
+  TOOLS.push({
+    id: 'sample', cat: 'Quality', name: 'Test sample size',
+    blurb: 'How many parts to test to demonstrate a reliability at a given confidence, and what a finished test actually proved.',
+    groups: [
+      { fields: [
+        { id: 'rel', label: 'Reliability to show', unit: '%', value: 95 },
+        { id: 'conf', label: 'Confidence', unit: '%', value: 90 },
+        { id: 'fail', label: 'Failures allowed', value: 0, step: 1 }
+      ] },
+      { fields: [
+        { id: 'n', label: 'Parts actually tested', value: 30, step: 1, placeholder: 'optional' },
+        { id: 'x', label: 'Failures seen', value: 0, step: 1 }
+      ] }
+    ],
+    presets: [['R90 / C90', { rel: 90, conf: 90 }], ['R95 / C90', { rel: 95, conf: 90 }], ['R95 / C95', { rel: 95, conf: 95 }], ['R99 / C90', { rel: 99, conf: 90 }], ['R99 / C95', { rel: 99, conf: 95 }]],
+    run: function (v) {
+      if (!(v.rel > 0 && v.rel < 100)) return { error: 'Reliability must be between 0 and 100 %, for example 95.' };
+      if (!(v.conf > 0 && v.conf < 100)) return { error: 'Confidence must be between 0 and 100 %, for example 90.' };
+      var f = num(v.fail) ? Math.max(0, Math.round(v.fail)) : 0;
+      if (f > 50) return { error: 'This tool handles up to 50 allowed failures.' };
+      var R = v.rel / 100, Cf = v.conf / 100, n = C.sampleSize(R, Cf, f);
+      var tiles = [
+        { k: 'Parts to test', v: num(n) ? n : 'over 2 million', key: true, s: f === 0 ? 'all must pass' : 'with no more than ' + f + ' failing' },
+        { k: 'With one more failure allowed', v: C.sampleSize(R, Cf, f + 1), s: 'the cost of a single failure' }
+      ];
+      if (num(v.n) && v.n >= 1) {
+        var tested = Math.round(v.n), x = num(v.x) ? Math.max(0, Math.round(v.x)) : 0;
+        if (x > tested) return { error: 'Failures seen cannot be more than parts tested.' };
+        var shown = C.demonstrated(tested, x, Cf);
+        tiles.push({ k: tested + ' tested, ' + x + ' failed', v: fx(shown * 100, 2), u: '%', key: true, wide: true, s: 'reliability demonstrated at ' + sig(v.conf, 4) + ' % confidence' });
+      }
+      return { tiles: tiles };
+    },
+    notes: [
+      'Pass or fail testing with the binomial distribution. With no failures allowed this is the success-run formula <code>n = ln(1 − C) / ln(R)</code>.',
+      'The result says nothing about life beyond the test. Each part has to see the full duty it is meant to survive.',
+      'The demonstrated figure is the exact one-sided lower bound (Clopper-Pearson).'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ bolt circle */
+  TOOLS.push({
+    id: 'circle', cat: 'Shop', name: 'Bolt circle',
+    blurb: 'X and Y coordinates for holes spaced evenly around a circle, ready for the DRO or a CAD sketch.',
+    fields: [
+      { id: 'n', label: 'Number of holes', value: 6, step: 1 },
+      { id: 'pcd', label: 'Circle diameter', unit: 'mm', value: 60 },
+      { id: 'start', label: 'Angle of first hole', unit: '°', value: 0 },
+      { id: 'cx', label: 'Centre X', unit: 'mm', value: 0 },
+      { id: 'cy', label: 'Centre Y', unit: 'mm', value: 0 }
+    ],
+    run: function (v) {
+      var n = Math.round(v.n);
+      if (!(n >= 2 && n <= 72)) return { error: 'Enter between 2 and 72 holes.' };
+      if (!(v.pcd > 0)) return { error: 'Enter a circle diameter above zero.' };
+      var cx = num(v.cx) ? v.cx : 0, cy = num(v.cy) ? v.cy : 0, a0 = num(v.start) ? v.start : 0, pts = [], rows = '';
+      for (var i = 0; i < n; i++) {
+        var deg = a0 + 360 * i / n, a = deg * Math.PI / 180, x = cx + v.pcd / 2 * Math.cos(a), y = cy + v.pcd / 2 * Math.sin(a);
+        pts.push([Math.cos(a), Math.sin(a)]);
+        rows += '<tr><td>' + (i + 1) + '</td><td>' + fx(((deg % 360) + 360) % 360, 2) + '</td><td>' + fx(x, 3) + '</td><td>' + fx(y, 3) + '</td></tr>';
+      }
+      var out = '<svg viewBox="0 0 360 176" role="img" aria-label="Hole pattern"><line x1="100" x2="260" y1="88" y2="88" class="hair"/><line x1="180" x2="180" y1="8" y2="168" class="hair"/><circle cx="180" cy="88" r="64" fill="none" class="dimline" stroke-dasharray="4 3"/>';
+      pts.forEach(function (p, i) {
+        var x = 180 + 64 * p[0], y = 88 - 64 * p[1];
+        out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5" fill="none" class="' + (i ? 'ink' : 'acc') + '" stroke-width="1.5"/>';
+        if (n <= 24) out += '<text x="' + (180 + 80 * p[0]).toFixed(1) + '" y="' + (92 - 80 * p[1]).toFixed(1) + '" text-anchor="middle"' + (i ? '' : ' class="t-acc"') + '>' + (i + 1) + '</text>';
+      });
+      return {
+        tiles: [
+          { k: 'Hole to hole', v: fx(v.pcd * Math.sin(Math.PI / n), 3), u: 'mm', key: true, s: 'straight-line distance between neighbours' },
+          { k: 'Angle between holes', v: sig(360 / n, 6) + '°' }
+        ],
+        figure: out + '</svg>',
+        caption: 'Hole 1 is highlighted. Angles run counter-clockwise from +X.',
+        table: '<table><thead><tr><th>Hole</th><th>Angle °</th><th>X</th><th>Y</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      };
+    },
+    notes: ['Coordinates are <code>X = centre + r cos θ</code> and <code>Y = centre + r sin θ</code>. Use the hole-to-hole distance to check the layout with calipers before you drill.']
+  });
+
+  /* ------------------------------------------------------------------ stock weight */
+  /* [label, density in g/cm³] */
+  var DENS = { steel: ['Steel', 7.85], ss: ['Stainless steel', 8.0], al: ['Aluminium', 2.70], brass: ['Brass', 8.5], cu: ['Copper', 8.96], ti: ['Titanium', 4.43], pla: ['PLA', 1.24], petg: ['PETG', 1.27], abs: ['ABS', 1.04], acr: ['Acrylic', 1.18], ply: ['Birch plywood', 0.68], oak: ['Oak', 0.75] };
+  TOOLS.push({
+    id: 'weight', cat: 'Shop', name: 'Stock weight',
+    blurb: 'Weight of bar, tube, plate and sheet from its size and material, for quoting, shipping or checking a design.',
+    fields: [
+      { id: 'shape', label: 'Shape', value: 'flat', options: [['flat', 'Plate or flat bar'], ['round', 'Round bar'], ['tube', 'Round tube'], ['square', 'Square tube'], ['hex', 'Hex bar']] },
+      { id: 'mat', label: 'Material', value: 'al', options: Object.keys(DENS).map(function (k) { return [k, DENS[k][0]]; }) },
+      { id: 'a', label: 'Width', unit: 'mm', value: 50, labelFn: function (v) { return { flat: 'Width', round: 'Diameter', tube: 'Outer diameter', square: 'Outer side', hex: 'Across flats' }[v.shape]; } },
+      { id: 'b', label: 'Thickness', unit: 'mm', value: 6, show: function (v) { return v.shape !== 'round' && v.shape !== 'hex'; }, labelFn: function (v) { return v.shape === 'flat' ? 'Thickness' : 'Wall thickness'; } },
+      { id: 'len', label: 'Length', unit: 'mm', value: 500 },
+      { id: 'qty', label: 'Quantity', value: 1, step: 1 },
+      { id: 'price', label: 'Price per kg', value: '', placeholder: 'optional' }
+    ],
+    run: function (v) {
+      if (!(v.a > 0 && v.len > 0)) return { error: 'Enter the section size and the length.' };
+      var needB = v.shape !== 'round' && v.shape !== 'hex';
+      if (needB && !(v.b > 0)) return { error: 'Enter the thickness.' };
+      if ((v.shape === 'tube' || v.shape === 'square') && v.b * 2 >= v.a) return { error: 'The wall is too thick for that outer size.' };
+      var area = C.stockArea(v.shape, v.a, v.b), qty = num(v.qty) && v.qty > 0 ? v.qty : 1, rho = DENS[v.mat][1];
+      var each = area * v.len * rho / 1e6, total = each * qty;
+      var tiles = [
+        { k: qty > 1 ? 'Total weight' : 'Weight', v: sig(total, 3), u: 'kg', key: true, s: sig(total * 2.20462, 3) + ' lb' + (qty > 1 ? ', ' + sig(each, 3) + ' kg each' : '') },
+        { k: 'Per metre', v: sig(area * rho / 1000, 3), u: 'kg/m', s: sig(area * rho / 1000 * 0.671969, 3) + ' lb/ft' },
+        { k: 'Cross-section', v: sig(area, 4), u: 'mm²' },
+        { k: 'Volume', v: sig(area * v.len * qty / 1000, 4), u: 'cm³', s: DENS[v.mat][0] + ', ' + rho + ' g/cm³' }
+      ];
+      if (num(v.price) && v.price > 0) tiles.push({ k: 'Material cost', v: fx(total * v.price, 2), s: 'at ' + sig(v.price, 4) + ' per kg' });
+      return { tiles: tiles };
+    },
+    notes: ['Densities are typical values. Wood and plywood vary by 10 % or more with species and moisture, and printed parts weigh less than solid by roughly their infill.']
+  });
+
+  /* ------------------------------------------------------------------ belt length */
+  TOOLS.push({
+    id: 'belt', cat: 'Motion', name: 'Belt and pulleys',
+    blurb: 'Closed timing belt length for two pulleys, the nearest whole-tooth belt and the centre distance it really needs.',
+    fields: [
+      { id: 'pitch', label: 'Belt pitch', unit: 'mm', value: 2 },
+      { id: 'z1', label: 'Small pulley teeth', value: 20, step: 1 },
+      { id: 'z2', label: 'Large pulley teeth', value: 60, step: 1 },
+      { id: 'c', label: 'Centre distance wanted', unit: 'mm', value: 80 },
+      { id: 'zb', label: 'Stock belt teeth', value: '', step: 1, placeholder: 'optional' }
+    ],
+    presets: [['GT2 20:60', { pitch: 2, z1: 20, z2: 60 }], ['GT2 20:40', { pitch: 2, z1: 20, z2: 40 }], ['GT2 16:16', { pitch: 2, z1: 16, z2: 16 }], ['HTD 3M 15:45', { pitch: 3, z1: 15, z2: 45 }]],
+    run: function (v) {
+      if (!(v.pitch > 0 && v.z1 >= 8 && v.z2 >= 8)) return { error: 'Enter a pitch and at least 8 teeth on each pulley.' };
+      var zs = Math.min(v.z1, v.z2), zl = Math.max(v.z1, v.z2), d1 = zs * v.pitch / Math.PI, d2 = zl * v.pitch / Math.PI;
+      var useStock = num(v.zb) && v.zb > 0, teeth;
+      if (useStock) teeth = Math.round(v.zb);
+      else {
+        if (!(v.c > (d1 + d2) / 2)) return { error: 'The pulleys would touch. Centre distance must be more than ' + fx((d1 + d2) / 2, 1) + ' mm.' };
+        teeth = Math.round(C.beltLength(d1, d2, v.c) / v.pitch);
+      }
+      var c = C.beltCentre(d1, d2, teeth * v.pitch);
+      if (!num(c) || c <= (d1 + d2) / 2) return { error: 'A ' + teeth + ' tooth belt is too short for these pulleys.' };
+      var mesh = zs * (0.5 - Math.asin((d2 - d1) / (2 * c)) / Math.PI);
+      return {
+        status: mesh < 6 ? ['Only ' + fx(mesh, 1) + ' teeth in mesh on the small pulley, aim for 6 or more', 'warn'] : null,
+        tiles: [
+          { k: 'Belt', v: teeth + ' teeth', key: true, s: sig(teeth * v.pitch, 5) + ' mm long' },
+          { k: 'Centre distance', v: fx(c, 2), u: 'mm', key: true, s: useStock || !num(v.c) ? 'for the stock belt' : signed(c - v.c, 2) + ' mm from what you wanted' },
+          { k: 'Ratio', v: sig(zl / zs, 4) + ' : 1', s: zs + ' and ' + zl + ' teeth' },
+          { k: 'Pitch diameters', v: fx(d1, 2) + ' / ' + fx(d2, 2), u: 'mm' },
+          { k: 'Teeth in mesh', v: fx(mesh, 1), s: 'on the small pulley' }
+        ]
+      };
+    },
+    notes: [
+      'Uses the exact open-belt geometry, then solves back for the centre distance of a whole-tooth belt.',
+      'Closed belts come in set tooth counts. Enter the one you can buy under Stock belt teeth to get its centre distance.',
+      'Leave a slot or an idler for tensioning. About 1 % of the centre distance is enough adjustment for GT2.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ drive */
+  TOOLS.push({
+    id: 'drive', cat: 'Motion', name: 'Torque, power and thrust',
+    blurb: 'What a motor delivers at a given speed, and the push it gives through a leadscrew or a belt.',
+    fields: [
+      { id: 't', label: 'Motor torque', unit: 'N·m', value: 0.4 },
+      { id: 'rpm', label: 'Speed', unit: 'rpm', value: 300 },
+      { id: 'ratio', label: 'Reduction ratio', unit: ': 1', value: 1 },
+      { id: 'lead', label: 'Screw lead', unit: 'mm/rev', value: 8 },
+      { id: 'eff', label: 'Screw efficiency', unit: '%', value: 35 },
+      { id: 'teeth', label: 'Belt pulley teeth', value: 20, step: 1 },
+      { id: 'bp', label: 'Belt pitch', unit: 'mm', value: 2 }
+    ],
+    run: function (v) {
+      if (!num(v.t) || !num(v.rpm)) return { error: 'Enter the motor torque and speed.' };
+      var ratio = num(v.ratio) && v.ratio > 0 ? v.ratio : 1, T = v.t * ratio, rpm = v.rpm / ratio, P = v.t * v.rpm * 2 * Math.PI / 60;
+      var tiles = [
+        { k: 'Power', v: sig(P, 3), u: 'W', key: true, s: sig(P / 745.6999, 3) + ' hp' },
+        { k: 'At the output', v: sig(T, 3), u: 'N·m', s: sig(rpm, 4) + ' rpm, ' + sig(C.convert(T, 'N·m', 'lbf·in'), 3) + ' lbf·in' }
+      ];
+      if (v.lead > 0) {
+        var eff = num(v.eff) && v.eff > 0 ? Math.min(100, v.eff) / 100 : 1, F = 2 * Math.PI * T * eff / (v.lead / 1000);
+        tiles.push({ k: 'Leadscrew thrust', v: sig(F, 3), u: 'N', s: sig(F / 9.80665, 3) + ' kg at ' + sig(rpm * v.lead / 60, 3) + ' mm/s' });
+      }
+      if (v.teeth > 0 && v.bp > 0) {
+        var r = v.teeth * v.bp / (2 * Math.PI), Fb = T / (r / 1000);
+        tiles.push({ k: 'Belt pull', v: sig(Fb, 3), u: 'N', s: sig(Fb / 9.80665, 3) + ' kg at ' + sig(rpm * v.teeth * v.bp / 60, 3) + ' mm/s' });
+      }
+      return { tiles: tiles };
+    },
+    notes: [
+      '<code>P = T × ω</code>, leadscrew thrust <code>F = 2π T η / lead</code>, belt pull <code>F = T / pitch radius</code>.',
+      'Stepper torque falls as speed rises. Use the torque from the motor\'s curve at your speed, not the holding torque on the label.',
+      'A plain T8 leadscrew with a brass nut runs at roughly 25 to 40 % efficiency. Ball screws reach about 90 %.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ print cost */
+  TOOLS.push({
+    id: 'print', cat: 'Craft', name: '3D print cost',
+    blurb: 'What a print really costs in filament and power, and how much filament it pulls off the spool.',
+    fields: [
+      { id: 'g', label: 'Filament used', unit: 'g', value: 180 },
+      { id: 'mat', label: 'Filament', value: 'pla', options: [['pla', 'PLA'], ['petg', 'PETG'], ['abs', 'ABS']] },
+      { id: 'dia', label: 'Filament diameter', unit: 'mm', value: 1.75 },
+      { id: 'spool', label: 'Spool price', value: 22 },
+      { id: 'kg', label: 'Spool weight', unit: 'g', value: 1000 },
+      { id: 'hours', label: 'Print time', unit: 'h', value: 7.5 },
+      { id: 'watts', label: 'Average power draw', unit: 'W', value: 110 },
+      { id: 'rate', label: 'Electricity price', unit: 'per kWh', value: 0.35 },
+      { id: 'fail', label: 'Allowance for failed prints', unit: '%', value: 10 }
+    ],
+    run: function (v) {
+      if (!(v.g > 0)) return { error: 'Enter the filament weight from your slicer.' };
+      if (!(v.kg > 0 && v.dia > 0)) return { error: 'Enter the spool weight and filament diameter.' };
+      var mat = (num(v.spool) ? v.spool : 0) * v.g / v.kg, kwh = (num(v.hours) ? v.hours : 0) * (num(v.watts) ? v.watts : 0) / 1000;
+      var power = kwh * (num(v.rate) ? v.rate : 0), extra = (mat + power) * (num(v.fail) ? Math.max(0, v.fail) : 0) / 100;
+      var len = v.g / DENS[v.mat][1] / (Math.PI * v.dia * v.dia / 4);
+      return {
+        tiles: [
+          { k: 'Cost of this print', v: fx(mat + power + extra, 2), key: true, wide: true, s: 'filament ' + fx(mat, 2) + ', power ' + fx(power, 2) + ', failures ' + fx(extra, 2) },
+          { k: 'Filament length', v: sig(len, 3), u: 'm' },
+          { k: 'Share of spool', v: fx(v.g / v.kg * 100, 1), u: '%', s: sig(v.kg / v.g, 3) + ' of these per spool' },
+          { k: 'Energy', v: sig(kwh, 3), u: 'kWh' }
+        ]
+      };
+    },
+    notes: ['Costs are in whatever currency you type the prices in. Power draw is the average over the print, which is far below the printer\'s rated wattage once the bed is up to temperature.']
+  });
+
+  /* ------------------------------------------------------------------ thermal */
+  /* [label, expansion in µm per m per °C] */
+  var CTE = { steel: ['Steel', 11.7], ss: ['Stainless 304', 17.3], al: ['Aluminium', 23.6], iron: ['Cast iron', 10.8], brass: ['Brass', 19], cu: ['Copper', 16.5], ti: ['Titanium', 8.6], pla: ['PLA', 68], petg: ['PETG', 60], abs: ['ABS', 90], acr: ['Acrylic', 70], nylon: ['Nylon', 80] };
+  var cteOptions = Object.keys(CTE).map(function (k) { return [k, CTE[k][0]]; });
+  TOOLS.push({
+    id: 'thermal', cat: 'Design', name: 'Thermal growth',
+    blurb: 'How much a part grows or shrinks with temperature, and how two materials drift apart.',
+    fields: [
+      { id: 'len', label: 'Length or diameter', unit: 'mm', value: 100 },
+      { id: 't0', label: 'From', unit: '°C', value: 20 },
+      { id: 't1', label: 'To', unit: '°C', value: 80 },
+      { id: 'a', label: 'Material', value: 'al', options: cteOptions },
+      { id: 'b', label: 'Mating material', value: 'steel', options: cteOptions }
+    ],
+    run: function (v) {
+      if (!(v.len > 0) || !num(v.t0) || !num(v.t1)) return { error: 'Enter a size and both temperatures.' };
+      var dT = v.t1 - v.t0, ga = CTE[v.a][1] * v.len / 1000 * dT, gb = CTE[v.b][1] * v.len / 1000 * dT;
+      return {
+        tiles: [
+          { k: CTE[v.a][0] + ' changes by', v: signed(ga, Math.abs(ga) < 10 ? 1 : 0), u: 'µm', key: true, s: fx(v.len + ga / 1000, 4) + ' mm at ' + sig(v.t1, 4) + ' °C' },
+          { k: CTE[v.b][0] + ' changes by', v: signed(gb, Math.abs(gb) < 10 ? 1 : 0), u: 'µm', s: fx(v.len + gb / 1000, 4) + ' mm at ' + sig(v.t1, 4) + ' °C' },
+          { k: 'Difference between them', v: signed(ga - gb, Math.abs(ga - gb) < 10 ? 1 : 0), u: 'µm', key: true, wide: true, s: 'for a ' + signed(dT, 0) + ' °C change. A bore in the first material on a shaft in the second ' + (ga - gb > 0 ? 'loosens' : ga - gb < 0 ? 'tightens' : 'stays the same') + ' by this much.' }
+        ]
+      };
+    },
+    notes: [
+      '<code>ΔL = α × L × ΔT</code>. A hole grows as if it were solid material, so a bore diameter follows the same rule.',
+      'Expansion values are room-temperature averages. Plastics vary a lot by grade and by print direction.',
+      'Parts measured warm off the machine read large. A 100 mm aluminium part 5 °C above the gauge reads about 12 µm over.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ gears */
+  TOOLS.push({
+    id: 'gears', cat: 'Motion', name: 'Spur gear pair',
+    blurb: 'Diameters, centre distance and ratio for a pair of standard metric spur gears.',
+    fields: [
+      { id: 'm', label: 'Module', unit: 'mm', value: 1 },
+      { id: 'z1', label: 'Pinion teeth', value: 16, step: 1 },
+      { id: 'z2', label: 'Gear teeth', value: 48, step: 1 },
+      { id: 'pa', label: 'Pressure angle', unit: '°', value: 20 },
+      { id: 'rpm', label: 'Pinion speed', unit: 'rpm', value: 600 }
+    ],
+    run: function (v) {
+      if (!(v.m > 0 && v.z1 >= 5 && v.z2 >= 5)) return { error: 'Enter a module and at least 5 teeth on each gear.' };
+      var z1 = Math.round(v.z1), z2 = Math.round(v.z2), pa = (num(v.pa) ? v.pa : 20) * Math.PI / 180;
+      var under = Math.ceil(2 / Math.pow(Math.sin(pa), 2));
+      var row = function (name, z) { return '<tr><td>' + name + '</td><td>' + z + '</td><td>' + fx(v.m * z, 3) + '</td><td>' + fx(v.m * (z + 2), 3) + '</td><td>' + fx(v.m * (z - 2.5), 3) + '</td><td>' + fx(v.m * z * Math.cos(pa), 3) + '</td></tr>'; };
+      return {
+        status: Math.min(z1, z2) < under ? ['Under ' + under + ' teeth undercuts at this pressure angle. Use profile shift or more teeth.', 'warn'] : null,
+        tiles: [
+          { k: 'Centre distance', v: fx(v.m * (z1 + z2) / 2, 3), u: 'mm', key: true },
+          { k: 'Ratio', v: sig(z2 / z1, 5) + ' : 1', key: true, s: num(v.rpm) ? 'gear turns at ' + sig(v.rpm * z1 / z2, 4) + ' rpm' : '' },
+          { k: 'Circular pitch', v: fx(Math.PI * v.m, 3), u: 'mm' },
+          { k: 'Tooth depth', v: fx(2.25 * v.m, 3), u: 'mm', s: 'addendum ' + sig(v.m, 4) + ', dedendum ' + sig(1.25 * v.m, 4) }
+        ],
+        table: '<table><thead><tr><th>Gear</th><th>Teeth</th><th>Pitch Ø</th><th>Outside Ø</th><th>Root Ø</th><th>Base Ø</th></tr></thead><tbody>' + row('Pinion', z1) + row('Gear', z2) + '</tbody></table>'
+      };
+    },
+    notes: [
+      'Standard full-depth teeth with no profile shift: pitch diameter <code>m × z</code>, outside diameter <code>m × (z + 2)</code>, root diameter <code>m × (z − 2.5)</code>.',
+      'For printed gears, open the centre distance by 0.1 to 0.2 mm or the mesh will bind.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ move time */
+  TOOLS.push({
+    id: 'move', cat: 'Motion', name: 'Move time',
+    blurb: 'How long a point-to-point move takes with a speed and acceleration limit, and whether it ever reaches full speed.',
+    fields: [
+      { id: 'd', label: 'Distance', unit: 'mm', value: 120 },
+      { id: 'v', label: 'Top speed', unit: 'mm/s', value: 150 },
+      { id: 'a', label: 'Acceleration', unit: 'mm/s²', value: 1500 },
+      { id: 'mass', label: 'Moving mass', unit: 'kg', value: 0.4, placeholder: 'optional' }
+    ],
+    run: function (v) {
+      if (!(v.d > 0 && v.v > 0 && v.a > 0)) return { error: 'Enter a distance, top speed and acceleration above zero.' };
+      var r = C.moveProfile(v.d, v.v, v.a), W = 300, H = 120;
+      var X = function (t) { return 30 + t / r.time * W; }, Y = function (s) { return 136 - s / Math.max(v.v, r.peak) * H; };
+      var path = 'M' + X(0) + ' ' + Y(0) + 'L' + X(r.tAccel).toFixed(1) + ' ' + Y(r.peak).toFixed(1) + 'L' + X(r.time - r.tAccel).toFixed(1) + ' ' + Y(r.peak).toFixed(1) + 'L' + X(r.time) + ' ' + Y(0);
+      var fig = '<svg viewBox="0 0 360 160" role="img" aria-label="Speed against time"><line x1="30" x2="330" y1="136" y2="136" class="dimline"/><line x1="30" x2="30" y1="10" y2="136" class="dimline"/>' +
+        (r.triangular ? '<line x1="30" x2="330" y1="' + Y(v.v) + '" y2="' + Y(v.v) + '" class="hair" stroke-dasharray="4 3"/><text x="326" y="' + (Y(v.v) + 14) + '" text-anchor="end">top speed ' + sig(v.v, 4) + '</text>' : '') +
+        '<path d="' + path + '" fill="none" class="acc" stroke-width="2"/><text x="330" y="152" text-anchor="end">' + sig(r.time, 3) + ' s</text><text x="30" y="152">0</text><text x="36" y="18">mm/s</text></svg>';
+      var tiles = [
+        { k: 'Move time', v: sig(r.time, 3), u: 's', key: true, s: sig(v.d / r.time, 3) + ' mm/s average' },
+        { k: 'Peak speed', v: sig(r.peak, 3), u: 'mm/s', s: r.triangular ? 'never reaches top speed' : 'cruises for ' + sig(r.cruise, 3) + ' s' },
+        { k: 'Ramp', v: sig(r.tAccel, 3), u: 's', s: sig(r.peak * r.tAccel / 2, 3) + ' mm each end' }
+      ];
+      if (num(v.mass) && v.mass > 0) tiles.push({ k: 'Force to accelerate', v: sig(v.mass * v.a / 1000, 3), u: 'N', s: 'plus friction, ' + sig(v.a / 9806.65, 3) + ' g' });
+      return {
+        status: r.triangular ? ['Short move: acceleration sets the time, not top speed', 'warn'] : null,
+        tiles: tiles, figure: fig,
+        caption: r.triangular ? 'A triangle. Raising top speed will not make this move any faster.' : 'A trapezoid: ramp up, cruise, ramp down.'
+      };
+    },
+    notes: [
+      'Constant-acceleration (trapezoid) profile with equal ramps. Firmware with jerk limiting or S-curves takes a little longer.',
+      'A move shorter than <code>v² / a</code> never reaches top speed. On a chessboard-sized machine most moves are like that, so acceleration is the number to tune.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ inch threads */
+  /* [name, major Ø in, tap drill, tap in, close drill, close in, free drill, free in] */
+  var INCH = [
+    ['#2-56', 0.086, '#50', 0.07, '#43', 0.089, '#41', 0.096], ['#4-40', 0.112, '#43', 0.089, '#32', 0.116, '#30', 0.1285],
+    ['#6-32', 0.138, '#36', 0.1065, '#27', 0.144, '#25', 0.1495], ['#8-32', 0.164, '#29', 0.136, '#18', 0.1695, '#16', 0.177],
+    ['#10-24', 0.19, '#25', 0.1495, '#9', 0.196, '#7', 0.201], ['#10-32', 0.19, '#21', 0.159, '#9', 0.196, '#7', 0.201],
+    ['1/4-20', 0.25, '#7', 0.201, 'F', 0.257, 'H', 0.266], ['1/4-28', 0.25, '#3', 0.213, 'F', 0.257, 'H', 0.266],
+    ['5/16-18', 0.3125, 'F', 0.257, 'P', 0.323, 'Q', 0.332], ['5/16-24', 0.3125, 'I', 0.272, 'P', 0.323, 'Q', 0.332],
+    ['3/8-16', 0.375, '5/16', 0.3125, 'W', 0.386, 'X', 0.397], ['3/8-24', 0.375, 'Q', 0.332, 'W', 0.386, 'X', 0.397],
+    ['1/2-13', 0.5, '27/64', 0.4219, '33/64', 0.5156, '17/32', 0.5312], ['1/2-20', 0.5, '29/64', 0.4531, '33/64', 0.5156, '17/32', 0.5312]
+  ];
+  TOOLS.push({
+    id: 'inch', cat: 'Shop', name: 'Inch threads',
+    blurb: 'Tap and clearance drills for common UNC and UNF screws, with millimetre equivalents and the nearest metric size.',
+    fields: [{ id: 'size', label: 'Thread', value: '1/4-20', options: INCH.map(function (r) { return [r[0], r[0]]; }) }],
+    run: function (v) {
+      var r = INCH.filter(function (x) { return x[0] === v.size; })[0], mm = function (x) { return fx(x * 25.4, 2) + ' mm'; };
+      var tpi = +r[0].split('-')[1], near = C.METRIC.slice().sort(function (a, b) { return Math.abs(a[1] - r[1] * 25.4) - Math.abs(b[1] - r[1] * 25.4); })[0];
+      var rows = INCH.map(function (x) {
+        return '<tr' + (x === r ? ' class="sel"' : '') + '><td>' + x[0] + '</td><td>' + x[2] + '</td><td>' + fx(x[3], 4) + '</td><td>' + x[4] + '</td><td>' + fx(x[5], 4) + '</td><td>' + x[6] + '</td><td>' + fx(x[7], 4) + '</td></tr>';
+      }).join('');
+      return {
+        tiles: [
+          { k: 'Tap drill', v: r[2], key: true, s: fx(r[3], 4) + ' in, ' + mm(r[3]) },
+          { k: 'Clearance, close', v: r[4], s: fx(r[5], 4) + ' in, ' + mm(r[5]) },
+          { k: 'Clearance, free', v: r[6], s: fx(r[7], 4) + ' in, ' + mm(r[7]) },
+          { k: 'Major diameter', v: fx(r[1], 4), u: 'in', s: mm(r[1]) },
+          { k: 'Pitch', v: fx(25.4 / tpi, 3), u: 'mm', s: tpi + ' threads per inch' },
+          { k: 'Nearest metric', v: near[0], s: 'not interchangeable' }
+        ],
+        table: '<table><thead><tr><th>Thread</th><th>Tap</th><th>in</th><th>Close</th><th>in</th><th>Free</th><th>in</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      };
+    },
+    notes: ['Tap drills give about 75 % thread. Clearance drills are the usual close and free fits from the ASME B18.2.8 chart.']
+  });
+
+  /* ------------------------------------------------------------------ bend */
+  TOOLS.push({
+    id: 'bend', cat: 'Shop', name: 'Sheet metal bend',
+    blurb: 'Flat length for a single bend, from the two outside leg lengths, the inside radius and a K-factor.',
+    fields: [
+      { id: 't', label: 'Thickness', unit: 'mm', value: 2 },
+      { id: 'r', label: 'Inside radius', unit: 'mm', value: 2 },
+      { id: 'ang', label: 'Bend angle', unit: '°', value: 90 },
+      { id: 'k', label: 'K-factor', value: 0.4 },
+      { id: 'l1', label: 'Leg 1, outside', unit: 'mm', value: 40 },
+      { id: 'l2', label: 'Leg 2, outside', unit: 'mm', value: 25 }
+    ],
+    presets: [['Air bend, K 0.33', { k: 0.33 }], ['Typical steel, K 0.40', { k: 0.4 }], ['Soft or large radius, K 0.50', { k: 0.5 }]],
+    run: function (v) {
+      if (!(v.t > 0) || !(v.r >= 0)) return { error: 'Enter the thickness and the inside radius.' };
+      if (!(v.ang > 0 && v.ang < 180)) return { error: 'Enter a bend angle between 0 and 180°. A right-angle bracket is 90.' };
+      if (!(v.k > 0 && v.k <= 0.5)) return { error: 'K-factor is between 0 and 0.5. Use 0.4 if you have no test data.' };
+      var b = C.bend(v.t, v.r, v.ang, v.k), flat = num(v.l1) && num(v.l2) ? v.l1 + v.l2 - b.deduction : NaN;
+      return {
+        status: num(v.l1) && num(v.l2) && (v.l1 < b.setback || v.l2 < b.setback) ? ['A leg is shorter than the setback of ' + fx(b.setback, 2) + ' mm', 'bad'] : null,
+        tiles: [
+          { k: 'Flat length', v: fx(flat, 2), u: 'mm', key: true, wide: true, s: 'leg 1 + leg 2 − bend deduction' },
+          { k: 'Bend deduction', v: fx(b.deduction, 3), u: 'mm' },
+          { k: 'Bend allowance', v: fx(b.allowance, 3), u: 'mm', s: 'arc length along the neutral line' },
+          { k: 'Bend line from edge', v: num(v.l1) ? fx(v.l1 - b.deduction / 2, 2) : '–', u: 'mm', s: 'measured from the leg 1 end of the flat' }
+        ]
+      };
+    },
+    notes: [
+      'Bend angle is how far the sheet is folded from flat. Leg lengths are outside dimensions, measured to the outside corner where the two faces would meet.',
+      '<code>allowance = angle × (R + K × T)</code>, <code>deduction = 2 × tan(angle / 2) × (R + T) − allowance</code>.',
+      'K-factor depends on material, tooling and radius. Bend a test strip and back-calculate it before cutting a batch.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ yield */
+  TOOLS.push({
+    id: 'yield', cat: 'Quality', name: 'Yield and ppm',
+    blurb: 'Roll step yields into a line yield, and convert between Cpk, sigma level and defects per million.',
+    groups: [
+      { cls: 'full', fields: [{ id: 'steps', label: 'First-pass yield of each step, %', kind: 'area', value: '99.2 98.5 99.8 97.9 99.5', placeholder: 'One yield per process step' }] },
+      { fields: [{ id: 'cpk', label: 'Cpk to convert', value: 1.33 }, { id: 'ppm', label: 'Or defects per million', value: '', placeholder: 'optional' }] }
+    ],
+    run: function (v) {
+      var steps = C.parseNumbers(v.steps), tiles = [];
+      if (steps.some(function (y) { return y < 0 || y > 100; })) return { error: 'Each step yield must be between 0 and 100 %.' };
+      if (steps.length) {
+        var rty = steps.reduce(function (a, y) { return a * y / 100; }, 1), worst = Math.min.apply(null, steps);
+        tiles.push({ k: 'Rolled throughput yield', v: fx(rty * 100, 2), u: '%', key: true, wide: true, s: steps.length + ' steps. ' + fx((1 - rty) * 1000, 0) + ' of every 1000 units need rework or scrap somewhere. Weakest step is ' + sig(worst, 4) + ' %.' });
+        tiles.push({ k: 'Average step yield', v: fx(Math.pow(rty, 1 / steps.length) * 100, 2), u: '%', s: 'geometric mean' });
+        tiles.push({ k: 'Units to start for 100 good', v: Math.ceil(100 / rty - 1e-9), s: 'if nothing is reworked' });
+      }
+      if (num(v.cpk) && v.cpk > 0) {
+        var one = C.normTail(3 * v.cpk) * 1e6;
+        tiles.push({ k: 'Cpk ' + sig(v.cpk, 3) + ' gives', v: one < 0.001 ? 'under 0.001' : sig(one, 3), u: 'ppm', key: true, s: 'out on the near side. ' + (2 * one < 0.001 ? 'Under 0.001' : sig(2 * one, 3)) + ' ppm if centred, both sides' });
+      }
+      if (num(v.ppm) && v.ppm > 0 && v.ppm < 1e6) {
+        var lo = 0, hi = 10;
+        for (var i = 0; i < 60; i++) { var mid = (lo + hi) / 2; if (C.normTail(mid) * 1e6 > v.ppm) lo = mid; else hi = mid; }
+        tiles.push({ k: sig(v.ppm, 4) + ' ppm is', v: 'Cpk ' + fx(lo / 3, 2), s: sig(lo, 3) + ' sigma to the nearest limit, yield ' + fx(100 - v.ppm / 1e4, 4) + ' %' });
+      }
+      return tiles.length ? { tiles: tiles } : { error: 'Enter some step yields, a Cpk or a ppm value.' };
+    },
+    notes: [
+      'Rolled throughput yield is the product of the first-pass yields. It is always lower than the final inspection yield, because it counts units that were reworked along the way.',
+      'Cpk to ppm assumes a normal, stable process and counts only the nearer spec limit unless stated. No 1.5 sigma shift is applied.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ compare */
+  TOOLS.push({
+    id: 'compare', cat: 'Quality', name: 'Before and after',
+    blurb: 'Did the change move the process? Paste two sets of measurements and get the shift, its confidence interval and a p-value.',
+    groups: [
+      { fields: [
+        { id: 'a', label: 'Before', kind: 'area', value: '4.82 4.91 4.77 4.88 4.95 4.80 4.86 4.90 4.79 4.84 4.93 4.87' },
+        { id: 'b', label: 'After', kind: 'area', value: '4.71 4.78 4.69 4.80 4.74 4.66 4.77 4.72 4.75 4.70' }
+      ] },
+      { fields: [{ id: 'conf', label: 'Confidence', unit: '%', value: 95 }] }
+    ],
+    run: function (v) {
+      var a = C.parseNumbers(v.a), b = C.parseNumbers(v.b);
+      if (a.length < 3 || b.length < 3) return { error: 'Paste at least 3 measurements in each box.' };
+      if (!(v.conf > 50 && v.conf < 100)) return { error: 'Confidence should be between 50 and 100 %, for example 95.' };
+      var r = C.welch(a, b, v.conf / 100);
+      if (!(r.se > 0)) return { error: 'Both sets have no spread, so there is nothing to test.' };
+      var dp = Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(r.se)))), real = r.p < 1 - v.conf / 100;
+      var ratio = Math.max(r.a.sd, r.b.sd) / Math.min(r.a.sd, r.b.sd);
+      return {
+        status: [real ? 'The shift is real at ' + sig(v.conf, 4) + ' % confidence' : 'No clear shift at ' + sig(v.conf, 4) + ' % confidence', real ? 'good' : 'plain'],
+        tiles: [
+          { k: 'Shift in the mean', v: signed(r.diff, dp), key: true, s: signed(r.diff / r.a.mean * 100, 1) + ' % of the before mean' },
+          { k: sig(v.conf, 4) + ' % interval', v: signed(r.lo, dp) + ' to ' + signed(r.hi, dp), s: 'where the true shift probably lies' },
+          { k: 'p-value', v: r.p < 0.0001 ? 'under 0.0001' : sig(r.p, 2), s: 't = ' + fx(r.t, 2) + ', ' + fx(r.df, 1) + ' degrees of freedom' },
+          { k: 'Before', v: fx(r.a.mean, dp), s: 'n = ' + r.a.n + ', std dev ' + fx(r.a.sd, dp + 1) },
+          { k: 'After', v: fx(r.b.mean, dp), s: 'n = ' + r.b.n + ', std dev ' + fx(r.b.sd, dp + 1) },
+          { k: 'Spread ratio', v: isFinite(ratio) ? fx(ratio, 2) : '–', s: ratio > 2 ? 'the spread changed too, look at that first' : 'spreads are similar' }
+        ],
+        figure: dotFigure(a, b, r),
+        caption: 'Every measurement as a dot. The tick marks each mean.'
+      };
+    },
+    notes: [
+      'Welch\'s two-sample t-test, which does not assume the two sets have the same spread.',
+      'It assumes independent, roughly normal measurements. If the same parts were measured before and after, a paired test is the right one and will be more sensitive.',
+      'A real shift is not always a useful one. Compare the interval with what the tolerance needs.'
+    ]
+  });
+  function dotFigure(a, b, r) {
+    var all = a.concat(b), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo) * 0.08 || 1;
+    lo -= pad; hi += pad;
+    var X = function (x) { return 70 + (x - lo) / (hi - lo) * 270; };
+    var row = function (data, y, name, mean, cls) {
+      return '<text x="4" y="' + (y + 4) + '" class="t-ink">' + name + '</text><line x1="70" x2="340" y1="' + y + '" y2="' + y + '" class="hair"/>' +
+        data.map(function (d) { return '<circle cx="' + X(d).toFixed(1) + '" cy="' + y + '" r="3.5" class="' + cls + '" opacity=".7"/>'; }).join('') +
+        '<line x1="' + X(mean) + '" x2="' + X(mean) + '" y1="' + (y - 14) + '" y2="' + (y + 14) + '" class="acc" stroke-width="2"/>';
+    };
+    return '<svg viewBox="0 0 360 120" role="img" aria-label="Dot plot of both sets">' + row(a, 36, 'Before', r.a.mean, 'f-dim') + row(b, 80, 'After', r.b.mean, 'f-ink') +
+      '<text x="70" y="114">' + sig(lo, 4) + '</text><text x="340" y="114" text-anchor="end">' + sig(hi, 4) + '</text></svg>';
+  }
+
+  /* ------------------------------------------------------------------ wire */
+  var awgOptions = [10, 12, 14, 16, 18, 20, 22, 24, 26, 28].map(function (g) { return [String(g), g + ' AWG, ' + sig(Math.PI * Math.pow(C.awgDiameter(g), 2) / 4, 3) + ' mm²']; });
+  TOOLS.push({
+    id: 'wire', cat: 'Craft', name: 'Wire voltage drop',
+    blurb: 'Voltage lost in a low-voltage DC run, for LED strips, steppers, heated beds and battery projects.',
+    fields: [
+      { id: 'volts', label: 'Supply', unit: 'V', value: 24 },
+      { id: 'amps', label: 'Current', unit: 'A', value: 5 },
+      { id: 'len', label: 'One-way length', unit: 'm', value: 3 },
+      { id: 'awg', label: 'Wire', value: '18', options: awgOptions }
+    ],
+    run: function (v) {
+      if (!(v.volts > 0 && v.amps > 0 && v.len > 0)) return { error: 'Enter the supply voltage, current and length.' };
+      var area = function (g) { return Math.PI * Math.pow(C.awgDiameter(g), 2) / 4; };
+      var drop = function (g) { return v.amps * C.copperResistance(area(g), 2 * v.len); };
+      var d = drop(+v.awg), pct = d / v.volts * 100, best = [28, 26, 24, 22, 20, 18, 16, 14, 12, 10].filter(function (g) { return drop(g) / v.volts <= 0.03; })[0];
+      return {
+        status: pct <= 3 ? ['Drop is within 3 %', 'good'] : pct <= 5 ? ['Drop is between 3 and 5 %', 'warn'] : ['Drop is over 5 %, use heavier wire', 'bad'],
+        tiles: [
+          { k: 'Voltage drop', v: sig(d, 3), u: 'V', key: true, s: fx(pct, 1) + ' % of supply, out and back' },
+          { k: 'At the load', v: sig(v.volts - d, 4), u: 'V' },
+          { k: 'Heat in the wire', v: sig(d * v.amps, 3), u: 'W', s: sig(d * v.amps / (2 * v.len), 3) + ' W per metre of wire' },
+          { k: 'Thinnest wire for 3 %', v: best ? best + ' AWG' : 'heavier than 10 AWG', s: best ? sig(area(best), 3) + ' mm²' : 'shorten the run or raise the voltage' }
+        ]
+      };
+    },
+    notes: [
+      'Copper at 20 °C, <code>R = 0.01724 × length / area</code>, counted over both the supply and return wire.',
+      'Voltage drop is not the only limit. Check the wire\'s current rating for the insulation and how it is bundled.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ gambit */
+  TOOLS.push({
+    id: 'gambit', cat: 'Motion', name: 'Gambit move planner',
+    blurb: 'Plan one chess move on the Gambit board: the path the magnet takes, what each CoreXY motor does and how long it takes.',
+    fields: [
+      { id: 'mv', label: 'Move', kind: 'text', value: 'g8f6', placeholder: 'e7e5' },
+      { id: 'sq', label: 'Square size', unit: 'mm', value: 50 },
+      { id: 'route', label: 'Route', value: 'auto', options: [['auto', 'Auto: knights follow the grid lines'], ['straight', 'Always straight'], ['grid', 'Always along grid lines']] },
+      { id: 'v', label: 'Top speed', unit: 'mm/s', value: 120 },
+      { id: 'a', label: 'Acceleration', unit: 'mm/s²', value: 800 },
+      { id: 'spm', label: 'Steps per mm', value: 80 }
+    ],
+    presets: [['Knight g8f6', { mv: 'g8f6' }], ['Pawn e7e5', { mv: 'e7e5' }], ['Bishop f8b4', { mv: 'f8b4' }], ['Queen d8h4', { mv: 'd8h4' }]],
+    run: function (v) {
+      var m = /^\s*([a-h])([1-8])\s*[-x ]?\s*([a-h])([1-8])\s*$/i.exec(v.mv || '');
+      if (!m) return { error: 'Type a move as two squares, for example g8f6 or e7-e5.' };
+      if (!(v.sq > 0 && v.v > 0 && v.a > 0)) return { error: 'Enter a square size, top speed and acceleration above zero.' };
+      var col = function (c) { return c.toLowerCase().charCodeAt(0) - 97; };
+      var x0 = col(m[1]), y0 = +m[2] - 1, x1 = col(m[3]), y1 = +m[4] - 1, dx = x1 - x0, dy = y1 - y0;
+      if (!dx && !dy) return { error: 'The two squares are the same.' };
+      var knight = Math.abs(dx * dy) === 2, line = !dx || !dy || Math.abs(dx) === Math.abs(dy);
+      var grid = v.route === 'grid' || (v.route === 'auto' && (knight || !line)), pts = [[x0, y0]];
+      if (grid) {
+        /* Step half a square onto a grid line, run along the lines, step half a square in. */
+        var sx = dx ? Math.sign(dx) * 0.5 : 0.5, sy = dy ? Math.sign(dy) * 0.5 : 0.5;
+        if (Math.abs(dy) >= Math.abs(dx)) { pts.push([x0 + sx, y0]); if (dx) { pts.push([x0 + sx, y1 - sy]); pts.push([x1 - sx, y1 - sy]); pts.push([x1 - sx, y1]); } else pts.push([x0 + sx, y1]); }
+        else { pts.push([x0, y0 + sy]); if (dy) { pts.push([x1 - sx, y0 + sy]); pts.push([x1 - sx, y1 - sy]); pts.push([x1, y1 - sy]); } else pts.push([x1, y0 + sy]); }
+      }
+      pts.push([x1, y1]);
+      pts = pts.filter(function (p, i) { return !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]; });
+      /* Drop points that sit on a straight run, so the gantry does not stop mid-line. */
+      pts = pts.filter(function (p, i) {
+        if (!i || i === pts.length - 1) return true;
+        var q = pts[i - 1], n = pts[i + 1];
+        return Math.abs((p[0] - q[0]) * (n[1] - p[1]) - (p[1] - q[1]) * (n[0] - p[0])) > 1e-9;
+      });
+      var len = 0, time = 0, a = 0, b = 0;
+      for (var i = 1; i < pts.length; i++) {
+        var ex = (pts[i][0] - pts[i - 1][0]) * v.sq, ey = (pts[i][1] - pts[i - 1][1]) * v.sq, d = Math.sqrt(ex * ex + ey * ey), mix = C.coreXY(ex, ey);
+        len += d; time += C.moveProfile(d, v.v, v.a).time; a += Math.abs(mix.a); b += Math.abs(mix.b);
+      }
+      var S = 18, ox = 108, oy = 8, P = function (p) { return (ox + (p[0] + 0.5) * S).toFixed(1) + ' ' + (oy + (7.5 - p[1]) * S).toFixed(1); };
+      var fig = '<svg viewBox="0 0 360 172" role="img" aria-label="Board with the planned path"><defs><marker id="gm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="f-acc"/></marker></defs>';
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if ((r + c) % 2 === 1) fig += '<rect x="' + (ox + c * S) + '" y="' + (oy + (7 - r) * S) + '" width="' + S + '" height="' + S + '" class="f-dim" opacity=".22"/>';
+      fig += '<rect x="' + ox + '" y="' + oy + '" width="' + 8 * S + '" height="' + 8 * S + '" fill="none" class="dimline"/>';
+      for (var k = 0; k < 8; k++) fig += '<text x="' + (ox + (k + 0.5) * S) + '" y="168" text-anchor="middle">' + 'abcdefgh'.charAt(k) + '</text><text x="' + (ox - 8) + '" y="' + (oy + (7.5 - k) * S + 4) + '" text-anchor="middle">' + (k + 1) + '</text>';
+      fig += '<path d="M' + pts.map(P).join('L') + '" fill="none" class="acc" stroke-width="2" marker-end="url(#gm)"/><circle cx="' + P(pts[0]).split(' ')[0] + '" cy="' + P(pts[0]).split(' ')[1] + '" r="4" class="f-acc"/></svg>';
+      var straight = Math.sqrt(dx * dx + dy * dy) * v.sq;
+      return {
+        status: !grid && !line ? ['Not a straight chess line, so this would cut across squares', 'warn'] : null,
+        tiles: [
+          { k: 'Move time', v: sig(time, 3), u: 's', key: true, s: (pts.length - 1) + (pts.length === 2 ? ' leg' : ' legs, stopping at each corner') },
+          { k: 'Path length', v: sig(len, 4), u: 'mm', s: grid ? sig(len - straight, 3) + ' mm longer than a straight line' : 'straight line' },
+          { k: 'Motor A', v: sig(a, 4), u: 'mm', s: num(v.spm) ? fx(Math.round(a * v.spm), 0) + ' steps of belt travel' : '' },
+          { k: 'Motor B', v: sig(b, 4), u: 'mm', s: num(v.spm) ? fx(Math.round(b * v.spm), 0) + ' steps of belt travel' : '' }
+        ],
+        figure: fig,
+        caption: (grid ? 'The piece steps onto the line between squares, runs along it and steps in. ' : 'The piece slides centre to centre. ') + 'Board drawn from White\'s side.'
+      };
+    },
+    notes: [
+      'Built from how you described Gambit: the gantry slides pieces along clear lines, and knights travel the gaps between squares so they never bump a neighbour.',
+      'The square size, speed, acceleration and steps per mm are placeholders. Put in the real numbers and the tool remembers them.',
+      'Not modelled yet: the trip from wherever the gantry was parked, and dragging a captured piece off the board first.'
+    ]
+  });
+
+  /* ================================================================== UI */
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
+  var persist = function () { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) { /* storage unavailable */ } };
+
+  function fieldsOf(tool) {
+    var out = [];
+    (tool.groups || [{ fields: tool.fields }]).forEach(function (g) { g.fields.forEach(function (f) { if (f.id) out.push(f); }); });
+    return out;
+  }
+  function optionsHtml(f) {
+    var opt = function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; };
+    if (f.groups) return f.groups.map(function (g) { return '<optgroup label="' + esc(g.group) + '">' + g.items.map(opt).join('') + '</optgroup>'; }).join('');
+    return f.options.map(opt).join('');
+  }
+  function fieldHtml(tool, f) {
+    if (f.head) return '<div class="field-head">' + esc(f.head) + '</div>';
+    var id = tool.id + '-' + f.id, control;
+    var aria = f.nolabel ? ' aria-label="' + esc(f.label) + '"' : '';
+    if (f.options || f.groups) control = '<select id="' + id + '"' + aria + '>' + optionsHtml(f) + '</select>';
+    else if (f.kind === 'area') control = '<textarea id="' + id + '" spellcheck="false" placeholder="' + esc(f.placeholder || '') + '"' + aria + '></textarea>';
+    else if (f.kind === 'text') control = '<input id="' + id + '" type="text" autocomplete="off" placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
+    else control = '<input id="' + id + '" type="number" inputmode="decimal" step="' + (f.step || 'any') + '" placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
+    var unit = f.unit ? '<span class="unit">' + esc(f.unit) + '</span>' : '';
+    var inner = '<span class="control">' + control + unit + '</span>';
+    return f.nolabel ? '<div class="field" data-f="' + id + '">' + inner + '</div>'
+      : '<label class="field" data-f="' + id + '"><span>' + esc(f.label) + '</span>' + inner + '</label>';
+  }
+  function read(tool) {
+    var v = {};
+    fieldsOf(tool).forEach(function (f) {
+      var raw = $(tool.id + '-' + f.id).value;
+      v[f.id] = f.options || f.groups || f.kind ? raw : (raw.trim() === '' ? NaN : parseFloat(raw));
+    });
+    return v;
+  }
+  function tileHtml(t) {
+    return '<div class="tile' + (t.key ? ' key' : '') + (t.wide ? ' wide' : '') + '"><span class="k">' + esc(t.k) + '</span><span class="v">' + esc(t.v) +
+      (t.u ? '<small>' + esc(t.u) + '</small>' : '') + '</span>' + (t.s ? '<span class="s">' + esc(t.s) + '</span>' : '') + '</div>';
+  }
+  function render(tool) {
+    var v = read(tool);
+    fieldsOf(tool).forEach(function (f) {
+      var wrap = document.querySelector('[data-f="' + tool.id + '-' + f.id + '"]');
+      if (f.show) wrap.hidden = !f.show(v);
+      if (f.labelFn) wrap.querySelector('span').textContent = f.labelFn(v);
+    });
+    var r, html = '';
+    try { r = tool.run(v); } catch (e) { r = { error: 'Something in those inputs could not be calculated. Check for blanks.' }; }
+    if (r.error) html = '<p class="error">' + esc(r.error) + '</p>';
+    else {
+      if (r.status) html += '<div class="status ' + r.status[1] + '">' + esc(r.status[0]) + '</div>';
+      html += '<div class="tiles">' + r.tiles.map(tileHtml).join('') + '</div>';
+      if (r.figure) html += '<figure>' + r.figure + (r.caption ? '<figcaption>' + esc(r.caption) + '</figcaption>' : '') + '</figure>';
+      if (r.table) html += '<div class="tablewrap">' + r.table + '</div>';
+      if (r.link) html += '<button type="button" class="link" data-link>' + esc(r.link.label) + ' →</button>';
+    }
+    tool.last = r; tool.lastValues = v;
+    $(tool.id + '-out').innerHTML = html;
+  }
+  function setValues(tool, values, save) {
+    fieldsOf(tool).forEach(function (f) {
+      if (!Object.prototype.hasOwnProperty.call(values, f.id)) return;
+      var el = $(tool.id + '-' + f.id);
+      el.value = values[f.id];
+      if (save) saved[el.id] = el.value;
+    });
+    if (save) persist();
+    render(tool);
+  }
+  /* Plain-text summary of a tool's inputs and results, for pasting into notes or an email. */
+  function summary(tool) {
+    var r = tool.last, v = tool.lastValues, lines = [tool.name, ''];
+    fieldsOf(tool).forEach(function (f) {
+      var el = $(tool.id + '-' + f.id), wrap = document.querySelector('[data-f="' + el.id + '"]');
+      if (wrap.hidden || el.value === '') return;
+      var shown = el.tagName === 'SELECT' ? el.options[el.selectedIndex].text : el.value.replace(/\s+/g, ' ');
+      var label = f.nolabel ? f.label : wrap.querySelector('span').textContent;
+      lines.push(label + ': ' + shown + (f.unit ? ' ' + f.unit : ''));
+    });
+    lines.push('');
+    if (!r || r.error) lines.push(r ? r.error : '');
+    else {
+      if (r.status) lines.push(r.status[0].charAt(0).toUpperCase() + r.status[0].slice(1));
+      r.tiles.forEach(function (t) { lines.push(t.k + ': ' + t.v + (t.u ? ' ' + t.u : '') + (t.s ? ' (' + t.s + ')' : '')); });
+    }
+    return lines.join('\n');
+  }
+  function copyResults(tool, button) {
+    var done = function (text) { button.textContent = text; setTimeout(function () { button.textContent = 'Copy results'; }, 1600); };
+    try { navigator.clipboard.writeText(summary(tool)).then(function () { done('Copied'); }, function () { done('Copy was blocked'); }); }
+    catch (e) { done('Copy was blocked'); }
+  }
+  function defaults(tool) { var d = {}; fieldsOf(tool).forEach(function (f) { d[f.id] = f.value; }); return d; }
+
+  /* Group the index by kind of work. Order inside a group follows the order tools are defined in. */
+  var CATS = ['Design', 'Quality', 'Shop', 'Motion', 'Craft'];
+  TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
+  var nav = $('nav'), main = $('main'), lastCat = '';
+  TOOLS.forEach(function (tool, i) {
+    tool.code = 'T-' + (i < 9 ? '0' : '') + (i + 1);
+    if (tool.cat !== lastCat) { nav.insertAdjacentHTML('beforeend', '<li class="cat">' + esc(tool.cat) + '</li>'); lastCat = tool.cat; }
+    nav.insertAdjacentHTML('beforeend', '<li><a href="#' + tool.id + '" id="nav-' + tool.id + '"><span class="code">' + tool.code + '</span><span class="name">' + esc(tool.name) + '</span></a></li>');
+    var groups = (tool.groups || [{ fields: tool.fields }]).map(function (g) {
+      return '<div class="group' + (g.cls ? ' ' + g.cls : '') + '">' + g.fields.map(function (f) { return fieldHtml(tool, f); }).join('') + '</div>';
+    }).join('');
+    var presets = tool.presets ? '<div class="presets"><span class="label">Presets</span>' + tool.presets.map(function (p, n) {
+      return '<button type="button" data-preset="' + n + '">' + esc(p[0]) + '</button>';
+    }).join('') + '</div>' : '';
+    main.insertAdjacentHTML('beforeend',
+      '<section class="tool" id="tool-' + tool.id + '" hidden>' +
+      '<div class="tool-head"><div class="grow"><span class="code">' + tool.code + '</span><h1>' + esc(tool.name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
+      '<div class="actions"><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset to example</button></div></div>' + presets +
+      '<div class="work"><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
+      '<div class="notes"><h2>Method and limits</h2><ul>' + tool.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>' +
+      '</section>');
+    var section = $('tool-' + tool.id);
+    fieldsOf(tool).forEach(function (f) {
+      var el = $(tool.id + '-' + f.id);
+      el.value = Object.prototype.hasOwnProperty.call(saved, el.id) ? saved[el.id] : f.value;
+    });
+    section.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); });
+    var onEdit = function (e) { saved[e.target.id] = e.target.value; persist(); render(tool); };
+    section.addEventListener('input', onEdit);
+    section.addEventListener('change', onEdit);
+    section.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-copy')) copyResults(tool, b);
+      else if (b.hasAttribute('data-link') && tool.last && tool.last.link) {
+        var target = TOOLS.filter(function (t) { return t.id === tool.last.link.tool; })[0];
+        setValues(target, tool.last.link.set, true);
+        location.hash = target.id;
+        window.scrollTo(0, 0);
+      }
+      else if (b.hasAttribute('data-reset')) setValues(tool, defaults(tool), true);
+      else if (b.hasAttribute('data-preset')) setValues(tool, tool.presets[+b.getAttribute('data-preset')][1], true);
+    });
+    render(tool);
+  });
+  $('sheet-count').textContent = TOOLS.length;
+
+  function route() {
+    var id = location.hash.slice(1), tool = TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
+    TOOLS.forEach(function (t) {
+      $('tool-' + t.id).hidden = t !== tool;
+      if (t === tool) $('nav-' + t.id).setAttribute('aria-current', 'page'); else $('nav-' + t.id).removeAttribute('aria-current');
+    });
+    $('sheet-code').textContent = tool.code;
+    document.title = tool.name + ' · Maker toolbox';
+    var link = $('nav-' + tool.id);
+    nav.scrollLeft = link.offsetLeft - nav.clientWidth / 2 + link.offsetWidth / 2; /* keeps the current tool in view on the phone strip */
+  }
+  /* Filter the index as you type. Slash focuses the box, Enter opens the first match. */
+  var find = $('find');
+  var matches = function () {
+    var q = find.value.trim().toLowerCase();
+    return TOOLS.filter(function (t) { return !q || (t.name + ' ' + t.cat + ' ' + t.blurb + ' ' + t.id).toLowerCase().indexOf(q) >= 0; });
+  };
+  find.addEventListener('input', function (e) {
+    e.stopPropagation();
+    var keep = matches(), cats = {};
+    keep.forEach(function (t) { cats[t.cat] = 1; });
+    TOOLS.forEach(function (t) { $('nav-' + t.id).parentNode.hidden = keep.indexOf(t) < 0; });
+    Array.prototype.forEach.call(nav.querySelectorAll('.cat'), function (li) { li.hidden = !cats[li.textContent]; });
+    $('find-none').hidden = keep.length > 0;
+  });
+  find.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { var m = matches(); if (m.length) { location.hash = m[0].id; find.blur(); } }
+    if (e.key === 'Escape') { find.value = ''; find.dispatchEvent(new Event('input')); find.blur(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); find.focus(); }
+  });
+  window.addEventListener('hashchange', route);
+  route();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(route); /* widths change once the web fonts arrive */
+})();

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maker toolbox · Joshua Duarte</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="description" content="A set of twenty-nine calculators for mechanical engineering and making, grouped as design, quality, shop, motion and craft: ISO 286 fits, press fits, bolt torque, tolerance stacks, beams, springs, process capability, control charts, true position, test sample size, drill sizes, bolt circles, speeds and feeds, stock weight, units, steppers and CoreXY, belts, gears, move time, sheet metal bends, yield, before and after tests, 3D print cost, wiring and leather stitching. Pick a tool from the index, type your numbers and the results update as you type. Dark drawing-sheet look with one orange accent and monospaced readouts.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="tools.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" title="Back to joshuaduarte.com" style="text-decoration:none;color:inherit"><span class="mark">JD</span><span class="brand-name">Toolbox</span></a>
+  <p class="top-note">Calculators I reach for at the bench and on the line. Everything runs in your browser.</p>
+  <dl class="sheet">
+    <div><dt>Sheet</dt><dd id="sheet-code">T-01</dd></div>
+    <div><dt>Tools</dt><dd id="sheet-count">10</dd></div>
+    <div><dt>Rev</dt><dd>A</dd></div>
+  </dl>
+</header>
+<div class="frame">
+  <nav class="index" aria-label="Tools">
+    <div class="find"><input id="find" type="search" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off"><kbd>/</kbd></div>
+    <p class="find-none" id="find-none" hidden>No tool matches. Try a word like torque, hole or Cpk.</p>
+    <ol id="nav"></ol>
+  </nav>
+  <main id="main"></main>
+</div>
+<footer class="foot">
+  <p><a href="/">← joshuaduarte.com</a></p>
+  <p>Reference values are starting points. Check them against the standard, the drawing or the supplier's data before you cut metal or release a part.</p>
+</footer>
+<script src="calc.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

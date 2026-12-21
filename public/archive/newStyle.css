@@ -309,7 +309,7 @@ section img#stars{
 /* Images for the segments between the images */
 
 .layer1 {
-    background-image: url('media/svg/layer1.svg');
+    background-image: url('/media/svg/layer1.svg');
     position: relative;
     display: block;
 }
@@ -317,39 +317,39 @@ section img#stars{
 .layerBack {
     position: relative;
     z-index: 10 !important;
-    background-image: url('media/svg/layerBack.svg');
+    background-image: url('/media/svg/layerBack.svg');
 } 
 
 .layerBack2 {
     position: relative;
     z-index: 10 !important;
-    background-image: url('media/svg/layerBack2.svg');
+    background-image: url('/media/svg/layerBack2.svg');
 } 
 
 .layer3 {
     position: relative;
     display: block;
     z-index: 10 !important;
-    background-image: url('media/svg/layer3.svg');
+    background-image: url('/media/svg/layer3.svg');
 } 
 
 .layer4 {
     position: relative;
     z-index: 10 !important;
-    background-image: url('media/svg/layer4.svg');
+    background-image: url('/media/svg/layer4.svg');
 } 
 
 .layer5 {
     position: relative;
     z-index: 10 !important;
-    background-image: url('media/svg/layer5.svg');
+    background-image: url('/media/svg/layer5.svg');
 } 
 
 .layer6 {
     position: relative;
     z-index: 10 !important;
     display: flex;
-    background-image: url('media/svg/layer6.svg');
+    background-image: url('/media/svg/layer6.svg');
 } 
 
 .spacer{

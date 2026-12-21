@@ -1,0 +1,209 @@
+[
+  {
+    "title": "Aucosto",
+    "cat": "software",
+    "img": "images/projects/aucosto.png",
+    "alt": "Aucosto personal workspace dashboard",
+    "desc": "A personal operating system that unifies time tracking, calendar, finance, tasks, habits, and projects into one context-aware workspace. Built with Next.js, React, Prisma, and Supabase.",
+    "link": "https://aucosto.com",
+    "linkKind": "Live site"
+  },
+  {
+    "title": "Gambit",
+    "cat": "hardware",
+    "img": "images/projects/gambitAssembly.jpg",
+    "alt": "Gambit automated chessboard project",
+    "desc": "An automated chess set that moves its own pieces. I lead the hardware design: a CoreXY gantry and magnet under the board, a Hall-effect sensor grid, and a wooden playing surface.",
+    "link": "https://github.com/joshuaaduarte/Gambit",
+    "linkKind": "GitHub"
+  },
+  {
+    "title": "Ana & Joshua Wedding Site",
+    "cat": "software",
+    "img": "images/projects/jawedding.png",
+    "alt": "Ana and Joshua wedding website",
+    "desc": "A bilingual (EN/ES) wedding website for our September 2026 celebration in Monterey, California. It includes RSVP, an event schedule, and guest login. Built with Next.js and TypeScript.",
+    "link": "https://jawedding.vercel.app",
+    "linkKind": "Live site"
+  },
+  {
+    "title": "Blue Goji omni-directional treadmill",
+    "cat": "hardware",
+    "img": "images/projects/treadmill.jpg",
+    "alt": "Illustration of a patient walking on the omni-directional treadmill wearing a VR headset",
+    "desc": "A treadmill that lets a person walk endlessly in any direction while staying in one spot, for safe and immersive virtual reality. UC Berkeley capstone; I ran the ten-person project.",
+    "link": "/media/documents/projectDocs/projectBrief.pdf",
+    "linkKind": "PDF"
+  },
+  {
+    "title": "Vision Pro packaging",
+    "cat": "hardware",
+    "img": "images/projects/rough assembly v2.png",
+    "alt": "Apple Vision Pro packaging design",
+    "desc": "Seven days following the design process, from requirements to an exploded render, to create packaging for the Apple Vision Pro.",
+    "link": "/blog/visionPro.html",
+    "linkKind": "Case study"
+  },
+  {
+    "title": "Nissan Design Challenge",
+    "cat": "hardware",
+    "img": "images/projects/nissanDesign.jpg",
+    "alt": "Nissan augmented-reality design concept",
+    "desc": "Worked with two others to create an augmented reality platform that would help Nissan increase sustainability efforts on both the environmental and customer fronts, aiming to better the vehicle purchasing experience.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "HP: 'Phygitally' Connected",
+    "cat": "hardware",
+    "img": "images/projects/portal.png",
+    "alt": "HP Portal virtual-meeting device",
+    "desc": "Used human-centered design methods to create a stand-alone product that enhances social interaction and the overall experience of virtual meetings.",
+    "link": "https://www.behance.net/gallery/158739541/The-PORTAL",
+    "linkKind": "Behance"
+  },
+  {
+    "title": "Sign Language Tracker",
+    "cat": "software",
+    "img": "images/blog/6-25/G.JPG",
+    "alt": "Sign language gesture tracker",
+    "desc": "Using OpenCV, MediaPipe, and TensorFlow, this project detects hand gestures that resemble the sign language alphabet. The end goal is to measure a user's signing words-per-minute to encourage growth in the language.",
+    "link": "https://github.com/joshuaaduarte/gestureRecognition",
+    "linkKind": "GitHub"
+  },
+  {
+    "title": "Ethnicity Prediction NN",
+    "cat": "software",
+    "img": "images/projects/ethnicity.JPG",
+    "alt": "Ethnicity prediction neural network",
+    "desc": "Explored how various neural network models can help predict ethnicity while weighing the ethical concerns pertaining to the test cases.",
+    "link": "/media/documents/projectDocs/ethnicity.pdf",
+    "linkKind": "PDF"
+  },
+  {
+    "title": "Webcam gimbal",
+    "cat": "hardware",
+    "img": "images/projects/gimbal.JPG",
+    "alt": "Multi-axis camera gimbal",
+    "desc": "Built a multi-axis slider and gimbal for my webcam to easily manipulate camera angles during virtual meetings and events for better presentation.",
+    "link": "https://github.com/joshuaaduarte/Gimbal",
+    "linkKind": "GitHub"
+  },
+  {
+    "title": "Walnut lounge chair",
+    "cat": "workshop",
+    "img": "images/crafting/woodenChair.jpeg",
+    "alt": "Walnut lounge chair with a dark leather seat",
+    "desc": "Walnut chair made by hand with a Japanese pull saw, chisels, hand planes and a bit of grit.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "Key and Picture Holder",
+    "cat": "workshop",
+    "img": "images/crafting/keyHolder.jpeg",
+    "alt": "Walnut key and picture holder with printed hooks",
+    "desc": "Key holder made from walnut with 3D printed hooks and a customizable mounting system.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "Patio Planters",
+    "cat": "workshop",
+    "img": "images/crafting/planters.jpeg",
+    "alt": "Cedar patio planters",
+    "desc": "Cedar patio planters built by hand to withstand the elements on a $45 budget.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "Engagement ring box",
+    "cat": "workshop",
+    "img": "images/crafting/engagementBox.jpeg",
+    "alt": "Walnut engagement ring box holding a ring",
+    "desc": "Custom walnut ring box made on a mill and a laser engraver. She said yes.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "Shop apron",
+    "cat": "workshop",
+    "img": "images/crafting/apron.jpeg",
+    "alt": "Brown canvas apron with leather pockets",
+    "desc": "My first sewing project: a shop and kitchen apron in durable canvas and leather.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "CW Morgan Bag",
+    "cat": "workshop",
+    "img": "images/crafting/cwMorganBag.jpeg",
+    "alt": "Hand-sewn leather and canvas bag",
+    "desc": "Reverse engineered a $1,000+ CW Morgan bag to learn leather crafting and sewing techniques.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "Leather Journal Cover",
+    "cat": "workshop",
+    "img": "images/crafting/journalCover.jpeg",
+    "alt": "Hand-stitched leather journal cover open on a wooden desk",
+    "desc": "Hand-cut, saddle-stitched and finished leather cover for my daily carry journal.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "Gravitational Effects on Boiling",
+    "cat": "software",
+    "img": "images/projects/boiling.JPG",
+    "alt": "Machine learning study of boiling under gravity",
+    "desc": "Used machine learning to explore the interplay of gravity and Marangoni effects during boiling of a water/2-propanol mixture across a range of gravity conditions.",
+    "link": "/media/documents/projectDocs/Understanding-the-gravitational-effects-on-boiling-through-machine.pdf",
+    "linkKind": "PDF"
+  },
+  {
+    "title": "Solar Cell Neural Network",
+    "cat": "software",
+    "img": "images/projects/solar_cell.jpg",
+    "alt": "Photovoltaic solar cell neural network",
+    "desc": "Modeled an artificial neural network to study the performance characteristics of solar photovoltaic cells.",
+    "link": "/media/documents/projectDocs/Implementation-of-Machine-Learning-to-Evaluate-the-Performance-of-a-Solar-PV-Cell.pdf",
+    "linkKind": "PDF"
+  },
+  {
+    "title": "Boiler Modeling NN",
+    "cat": "software",
+    "img": "images/projects/solar_plant.JPG",
+    "alt": "Solar boiler modeling neural network",
+    "desc": "Using an artificial neural network to accurately model the electricity output of a boiler that captures incident solar rays via an array of heliostats.",
+    "link": "/media/documents/projectDocs/boilerModel.pdf",
+    "linkKind": "PDF"
+  },
+  {
+    "title": "Scissor Lift",
+    "cat": "hardware",
+    "img": "images/projects/scissorLift.jpg",
+    "alt": "Manufactured scissor lift",
+    "desc": "A scissor lift built to practice additive and subtractive manufacturing, including 3D printing, lathe, and mill operations. Ultimately held 6 kg with less than 3 mm of deflection.",
+    "link": "/media/documents/projectDocs/Scissorlift%20Report.pdf",
+    "linkKind": "PDF"
+  },
+  {
+    "title": "The Right Left",
+    "cat": "hardware",
+    "img": "images/projects/stoplight.jpg",
+    "alt": "The Right Left traffic-sensor system",
+    "desc": "A sensor-based system built during a 24-hour hackathon that tackles the dreaded unprotected left-hand turn by tracking oncoming traffic speed and using pre-measured data to inform the driver.",
+    "link": null,
+    "linkKind": null
+  },
+  {
+    "title": "Fermii",
+    "cat": "software",
+    "img": "images/Fermii/Fermi_Logo.png",
+    "alt": "Fermii study app logo",
+    "desc": "An iOS app that lets users find when and where classmates are studying the same material, encouraging people to work together and learn through teaching, with rewards along the way.",
+    "link": null,
+    "linkKind": null
+  }
+]

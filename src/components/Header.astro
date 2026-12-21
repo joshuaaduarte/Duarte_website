@@ -1,0 +1,26 @@
+---
+interface Props { sheet?: string }
+const { sheet } = Astro.props;
+const links = [
+  { href: '/#about', label: 'About' },
+  { href: '/#hardware', label: 'Hardware' },
+  { href: '/#software', label: 'Software' },
+  { href: '/#workshop', label: 'Workshop' },
+  { href: '/#experience', label: 'Experience' },
+  { href: '/work/', label: 'All work' },
+  { href: '/blog/blog.html', label: 'Blog' },
+  { href: '/tools/', label: 'Tools' },
+  { href: '/media/documents/Duarte-Joshua.pdf', label: 'Résumé' },
+];
+---
+<div aria-hidden="true" class="mono ruler">
+  {[8, 7, 6, 5, 4, 3, 2, 1].map((n) => <span>{n}</span>)}
+</div>
+<header class="site-header">
+  <a href="/" class="cond wordmark">Joshua Duarte</a>
+  <nav aria-label="Main" class="mono">
+    {links.map((l) => <a href={l.href}>{l.label}</a>)}
+    <a href="#contact" class="accent">Contact</a>
+  </nav>
+  {sheet && <span class="mono sheet-note">{sheet}</span>}
+</header>

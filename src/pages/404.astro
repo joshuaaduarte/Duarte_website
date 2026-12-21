@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Part not found · Joshua Duarte" description="This page is not in the assembly." sheet="Sheet ?? · Not in drawing set">
+<div class="nf">
+  <div class="nf-text">
+    <span class="mono" style="font-size: 12px; color: #F0894A">Nonconformance report · Item 404</span>
+    <h1 class="cond">Part not<br>found</h1>
+    <p class="cond lead">The page you asked for is called out on the drawing, but it is not in the assembly.</p>
+    <p class="mono path" id="nf-path"></p>
+    <nav aria-label="Pages that exist">
+      <a href="/"><span>Back to the home sheet</span><span>Sheet 01 →</span></a>
+      <a href="/work/"><span>See all work</span><span>Sheet 03 →</span></a>
+      <a href="/blog/blog.html"><span>Read the 60-day blog</span><span>Blog →</span></a>
+      <a href="/tools/"><span>Open the maker toolbox</span><span>Tools →</span></a>
+      <a href="/archive/"><span>Visit the previous site</span><span>Archive →</span></a>
+    </nav>
+  </div>
+  <svg viewBox="0 0 640 500" role="img" aria-label="Exploded drawing of four stacked plates. The third plate is missing and drawn as a dashed outline, tagged 404.">
+    <line x1="300" y1="10" x2="300" y2="470" class="thin" stroke-dasharray="2 5"></line>
+    <g><path class="side ink" d="M100 410 L300 460 L500 410 L500 422 L300 472 L100 422 Z"></path><path class="face ink" d="M100 410 L300 360 L500 410 L300 460 Z"></path></g>
+    <g class="float"><path class="ghostp" d="M100 295 L300 345 L500 295 L500 307 L300 357 L100 307 Z"></path><path class="ghostp" d="M100 295 L300 245 L500 295 L300 345 Z"></path><text x="300" y="310" text-anchor="middle" class="cond" style="font-weight: 700; font-size: 44px; fill: #F0894A; letter-spacing: 0.06em">404</text></g>
+    <g><path class="side ink" d="M100 180 L300 230 L500 180 L500 192 L300 242 L100 192 Z"></path><path class="face ink" d="M100 180 L300 130 L500 180 L300 230 Z"></path></g>
+    <g><path class="side ink" d="M100 70 L300 120 L500 70 L500 82 L300 132 L100 82 Z"></path><path class="face ink" d="M100 70 L300 20 L500 70 L300 120 Z"></path></g>
+  </svg>
+</div>
+</Base>
+<script>
+  const el = document.getElementById('nf-path');
+  if (el) el.textContent = 'Requested: ' + location.pathname;
+</script>
+<style>
+.nf{padding:56px 40px 64px;display:flex;flex-wrap:wrap;gap:40px 56px;align-items:center}
+.nf-text{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:22px}
+.nf h1{margin:0;font-weight:700;font-size:clamp(96px,12vw,168px);line-height:.86;text-transform:uppercase;color:#F2EFE8}
+.nf .lead{margin:0;max-width:520px;font-weight:500;font-size:30px;line-height:1.15;color:#F2EFE8}
+.nf .path{margin:0;font-size:12px;color:#F0894A;overflow-wrap:anywhere}
+.nf nav{max-width:520px;border-top:1.5px solid #5A564F}
+.nf nav a{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:0 4px;border-bottom:1px solid #2C2A27;color:#F2EFE8;text-decoration:none;font-size:19px}
+.nf nav a:hover{color:#F0894A;background:#2B1C12}
+.nf nav a span:last-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.nf svg{flex:1.2 1 380px;min-width:0;display:block;height:auto}
+.ghostp{fill:none;stroke:#E8763A;stroke-width:1.5;stroke-dasharray:7 6;stroke-linejoin:round}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:no-preference){.float{animation:bob 4s ease-in-out infinite}}
+@media (max-width:760px){.nf{padding:32px 20px}}
+</style>

@@ -1,0 +1,50 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import projects from '../../data/projects.json';
+import { thumbs } from '../../data/thumbs';
+
+const thumb = (path: string) => {
+  const image = thumbs[path];
+  if (!image) throw new Error(`Add ${path} to src/data/thumbs.ts`);
+  return image;
+};
+
+const groups = [
+  { id: 'hardware', tag: 'A', title: 'Hardware' },
+  { id: 'software', tag: 'B', title: 'Software' },
+  { id: 'workshop', tag: 'C', title: 'Workshop' },
+].map((g) => ({ ...g, items: projects.filter((p) => p.cat === g.id) }));
+const label = (kind: string | null) =>
+  kind === 'PDF' ? 'Read the report (PDF) →' : kind === 'GitHub' ? 'Code on GitHub →' : kind === 'Case study' ? 'Read the case study →' : kind === 'Behance' ? 'See it on Behance →' : 'Visit the site →';
+---
+<Base title="All work · Joshua Duarte" description="Every project by Joshua Duarte: hardware, software and workshop builds, with reports, code and case studies.">
+<div class="work-head">
+  <div class="mono" style="font-size: 12px; color: #A49F96">Sheet 03 · Parts list · {projects.length} items</div>
+  <h1 class="cond">All work</h1>
+  <p style="margin: 0; max-width: 640px">Everything I have built and written up, from school projects to what is on the bench now. Reports, code and case studies are linked where they exist. The <a href="/blog/blog.html">60-day build blog</a> has the day-by-day notes behind several of these.</p>
+</div>
+{groups.map((g) => (
+<section id={g.id} class="work-sec">
+  <div class="sec-title">
+    <span class="mono tag">{g.tag}</span>
+    <h2 class="cond">{g.title}</h2>
+    <span class="rule"></span>
+    <span class="mono count">{g.items.length} items</span>
+  </div>
+  {g.items.map((p, i) => (
+  <article class="item">
+    <span class="mono no">{g.tag}{i + 1}</span>
+    <Image src={thumb(p.img)} alt={p.alt} width={336} height={252} fit="cover" />
+    <div>
+      <h3 class="cond">{p.title}</h3>
+      <p>{p.desc}</p>
+    </div>
+    <div class="mono meta">
+      {p.link ? <a href={p.link} rel={p.link.startsWith('http') ? 'noopener' : undefined}>{label(p.linkKind)}</a> : <span>No write-up yet</span>}
+    </div>
+  </article>
+  ))}
+</section>
+))}
+</Base>
