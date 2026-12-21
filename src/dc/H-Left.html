@@ -1,0 +1,43 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section id="left" aria-label="The Right Left" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">T</span>
+<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">The Right Left</h1>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Sheet T · 24-hour hackathon</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px; align-items: end">
+<p style="margin: 0; font-size: 22px; line-height: 1.45; color: #F2EFE8; max-width: 660px">“A sensor-based system built during a 24-hour hackathon that tackles the dreaded unprotected left-hand turn by tracking oncoming traffic speed and using pre-measured data to inform the driver.”</p>
+<p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 560px">The game below shows the problem it went after. Its numbers are made up for the game, are not from the project, and are not driving advice.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div class="zh"><span>T1</span><h2>Would you go?</h2><i></i></div>
+<p style="margin: 0; max-width: 760px">You are the orange car, waiting to turn left across the road. Watch the other car come, then decide at the moment it reaches the dashed line. Eight rounds.</p>
+<div class="tbox">
+<div class="tview" ref="{{ viewRef }}" role="img" aria-label="{{ aria }}"></div>
+<div class="tctl">
+<sc-if value="{{ asking }}"><button type="button" class="tbtn pri" onClick="{{ go }}">Go</button><button type="button" class="tbtn" onClick="{{ wait }}">Wait</button></sc-if>
+<sc-if value="{{ told }}"><button type="button" class="tbtn pri" onClick="{{ next }}">{{ nextLabel }}</button></sc-if>
+<span style="flex: 1 1 300px; color: #F2EFE8" aria-live="polite">{{ msg }}</span>
+<span class="mono" style="font-size: 12px; color: #A49F96">{{ prog }}</span>
+</div>
+<sc-if value="{{ hasLog }}"><div class="tr hd"><span>#</span><span>Distance</span><span>Speed</span><span>Time gap</span><span>You</span><span>Result</span></div></sc-if>
+<sc-for list="{{ log }}" as="r"><div class="tr"><span>{{ r.i }}</span><span>{{ r.d }}</span><span>{{ r.v }}</span><span>{{ r.t }}</span><span>{{ r.a }}</span><span class="{{ r.cls }}">{{ r.r }}</span></div></sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px">
+<div style="border: 1px solid #5A564F; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<span class="mono" style="font-size: 11px; color: #A49F96">T2 · why measure speed</span>
+<p style="margin: 0; font-size: 17px">Three pairs of rounds share a distance and have opposite answers. Distance alone cannot tell you. Time is distance divided by speed, and a sensor can do that sum while you look for pedestrians.</p>
+<p style="margin: 0; font-size: 15px; color: #A49F96">Game rule: 46 ft to clear the road from a standstill at 6.6 ft/s², so 3.7 s, plus a 1.5 s margin. Go needs a gap of at least 5.2 s.</p>
+</div>
+</div>
+
+</section>
+</div>
+</div>

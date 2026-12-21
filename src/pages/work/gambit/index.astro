@@ -30,6 +30,7 @@ const log = [
   </div>
   <div class="gp-btns">
     <a href="/play/" class="gp-btn">Play a game →</a>
+    <a href="#playing" class="gp-btn line">Watch it play →</a>
     <a href="#case" class="gp-btn line">Solve the case file →</a>
   </div>
 </section>
@@ -134,7 +135,29 @@ const log = [
 </div>
 
 <section class="gp-sec" style="padding-top: 56px; border-top: 1.5px solid #5A564F">
-  <h2>E · Next</h2>
+  <h2 id="playing">E · First full game, 2023</h2>
+  <div style="gap: 24px">
+    <p class="cond gp-big">I set one test for done: play a complete game, castling included, until somebody wins.</p>
+    <p>I built the third iteration at Berkeley, in the makerspace. The dates are from my <a href="https://github.com/joshuaaduarte/Gambit" rel="noopener">write-up on GitHub</a>.</p>
+    <div class="gp-log">
+      <div class="gp-wp"><span class="d">Mar 14<br /><span style="color: #8F8A81">2023</span></span><span><b>Hardware and cabling done</b>Bringing the gantry, sensors and engine together was under way.</span></div>
+      <div class="gp-wp"><span class="d">Mar 21<br /><span style="color: #8F8A81">2023</span></span><span><b>Plays a full game</b>One week later the board could play a full game of chess. Next on the list: smoother moves and friendlier code.</span></div>
+    </div>
+    <div class="gp-vids">
+      <figure><video controls muted loop playsinline preload="none" poster="/img/gambit/playing.webp" width="274" height="154" aria-label="I move a white piece by hand and the board answers by sliding a black piece. No sound."><source src="/img/gambit/playing.mp4" type="video/mp4" /></video><figcaption>Fig. 5 · Playing against Gambit, March 2023</figcaption></figure>
+      <figure><video controls muted loop playsinline preload="none" poster="/img/gambit/gantry.webp" width="568" height="320" aria-label="The gantry moving inside the open case. No sound."><source src="/img/gambit/gantry.mp4" type="video/mp4" /></video><figcaption>Fig. 6 · The gantry, top off</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="gp-pad gp-figs">
+  <figure><img src="/img/gambit/iteration-1.webp" width="1200" height="800" loading="lazy" alt="Iteration one: a deep dark case whose top is half wood and half clear acrylic" /><figcaption>Fig. 7 · Iteration one</figcaption></figure>
+  <figure><img src="/img/gambit/iteration-3.webp" width="1200" height="965" loading="lazy" alt="Iteration three: a slim wooden board with an inlaid checkered top" /><figcaption>Fig. 8 · Iteration three</figcaption></figure>
+  <figure><img src="/img/gambit/march-14.webp" width="1200" height="800" loading="lazy" alt="Iteration three set up with black and white pieces" /><figcaption>Fig. 9 · March 14, 2023</figcaption></figure>
+</section>
+
+<section class="gp-sec">
+  <h2>F · Next</h2>
   <div>
     <p>An engine with adjustable skill, a small interface on the board itself, and a companion phone app.</p>
     <div class="mono gp-tags"><span>CAD</span><span>Tolerance analysis</span><span>FMEA</span><span>PCB design</span><span>C++</span><span>Woodworking</span></div>
@@ -217,6 +240,10 @@ const log = [
 .gp-figs img{display:block;width:100%;height:300px;object-fit:cover;border:1px solid #5A564F}
 .gp-figs figcaption{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#A49F96}
 .gp-log{border-top:1.5px solid #5A564F;max-width:900px}
+.gp-vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:24px}
+.gp-vids figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+.gp-vids video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0C0B0A;border:1px solid #5A564F}
+.gp-vids figcaption{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#A49F96}
 .gp-wp{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;padding:14px 0;border-bottom:1px solid #2C2A27;color:#D8D3CA;text-decoration:none}
 .gp-wp:hover{background:#1B1612;color:#D8D3CA}
 .gp-wp .d{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#F0894A;line-height:1.5}

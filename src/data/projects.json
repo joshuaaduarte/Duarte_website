@@ -5,8 +5,8 @@
     "img": "images/projects/aucosto.png",
     "alt": "Aucosto personal workspace dashboard",
     "desc": "A personal operating system that unifies time tracking, calendar, finance, tasks, habits, and projects into one context-aware workspace. Built with Next.js, React, Prisma, and Supabase.",
-    "link": "https://aucosto.com",
-    "linkKind": "Live site"
+    "link": "/work/aucosto/",
+    "linkKind": "Case study"
   },
   {
     "title": "Gambit",
@@ -86,8 +86,8 @@
     "img": "images/projects/gimbal.JPG",
     "alt": "Multi-axis camera gimbal",
     "desc": "Built a multi-axis slider and gimbal for my webcam to easily manipulate camera angles during virtual meetings and events for better presentation.",
-    "link": "https://github.com/joshuaaduarte/Gimbal",
-    "linkKind": "GitHub"
+    "link": "/work/gimbal/",
+    "linkKind": "Case study"
   },
   {
     "title": "Walnut lounge chair",
@@ -194,8 +194,8 @@
     "img": "images/projects/stoplight.jpg",
     "alt": "The Right Left traffic-sensor system",
     "desc": "A sensor-based system built during a 24-hour hackathon that tackles the dreaded unprotected left-hand turn by tracking oncoming traffic speed and using pre-measured data to inform the driver.",
-    "link": null,
-    "linkKind": null
+    "link": "/work/right-left/",
+    "linkKind": "Case study"
   },
   {
     "title": "Fermii",
