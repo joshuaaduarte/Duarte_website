@@ -13,7 +13,7 @@
 <p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 680px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">&ldquo;From seeing strangers turn to family, to seeing members land their dream jobs, I have loved my time within SHPE.&rdquo;</p>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 14px">
 <p class="mono" style="margin: 0; font-size: 11px; color: #A49F96">Me, June 2022 · day 6 of the log</p>
-<p style="margin: 0">I care about community as much as I care about hardware. The Society of Hispanic Professional Engineers gave me mine at Texas A&amp;M, and I spent two years on its board trying to do the same for other people. I still do that work at Lucid.</p>
+<p style="margin: 0; max-width: 603px">I care about community as much as I care about hardware. The Society of Hispanic Professional Engineers gave me mine at Texas A&amp;M, and I spent two years on its board trying to do the same for other people. I still do that work at Lucid.</p>
 </div>
 </div>
 
@@ -27,17 +27,17 @@
 <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
 <div style="border-left: 2px solid #F0894A; padding: 4px 0 4px 20px">
 <div class="mono" style="font-size: 11px; color: #F0894A; padding-bottom: 8px">{{ d.kicker }}</div>
-<p class="{{ d.textCls }}" style="margin: 0; font-weight: 500; font-size: 27px; line-height: 1.18">{{ d.text }}</p>
+<p class="{{ d.textCls }}" style="margin: 0; font-weight: 500; font-size: 27px; line-height: 1.18; max-width: 904px">{{ d.text }}</p>
 </div>
 <sc-if value="{{ d.hasBars }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div class="mono" style="font-size: 11px; color: #A49F96">{{ d.barTitle }}</div>
 <div style="display: grid; grid-template-columns: 96px minmax(0, 1fr) 110px; gap: 10px; align-items: center"><span class="mono" style="font-size: 11px; color: #A49F96">Year before</span><div><div class="zbar2" style="{{ d.w0 }}"></div></div><span class="cond" style="font-weight: 700; font-size: 24px; color: #F2EFE8">{{ d.v0 }}</span></div>
 <div style="display: grid; grid-template-columns: 96px minmax(0, 1fr) 110px; gap: 10px; align-items: center"><span class="mono" style="font-size: 11px; color: #A49F96">My year</span><div><div class="zbar2 now" style="width: 100%"></div></div><span class="cond" style="font-weight: 700; font-size: 24px; color: #F0894A">{{ d.v1 }}</span></div>
-<p style="margin: 4px 0 0; font-size: 15px; color: #A49F96">{{ d.barNote }}</p>
+<p style="margin: 4px 0 0; font-size: 16px; color: #A49F96; max-width: 536px">{{ d.barNote }}</p>
 </div>
 </sc-if>
-<sc-if value="{{ d.hasLink }}" hint-placeholder-val="{{ false }}"><p style="margin: 0"><a href="{{ d.href }}">{{ d.link }}</a></p></sc-if>
+<sc-if value="{{ d.hasLink }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; max-width: 603px"><a href="{{ d.href }}">{{ d.link }}</a></p></sc-if>
 </div>
 </sc-for>
 </div>
@@ -61,11 +61,11 @@
 </div>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
 <div class="zh"><span>C4</span><h2>Now</h2><i></i></div>
-<p style="margin: 0">I have led HOLA, Lucid&rsquo;s employee resource group, since May 2025. I oversee its operations, see its initiatives through, and keep it lined up with the people and goals it serves.</p>
+<p style="margin: 0; max-width: 603px">I have led HOLA, Lucid&rsquo;s employee resource group, since May 2025. I oversee its operations, see its initiatives through, and keep it lined up with the people and goals it serves.</p>
 </div>
 </div>
 
-<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">The &ldquo;year before&rdquo; bars are worked back from the growth figures: 74.7 percent on 400 members, and 571 percent on a committee of 47. Both quotes are from my 2022 log: <a href="/log/day-6/">day 6</a> and <a href="/log/day-7/">day 7</a>.</p>
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 536px; font-size: 16px; color: #A49F96">The &ldquo;year before&rdquo; bars are worked back from the growth figures: 74.7 percent on 400 members, and 571 percent on a committee of 47. Both quotes are from my 2022 log: <a href="/log/day-6/">day 6</a> and <a href="/log/day-7/">day 7</a>.</p>
 
 </section>
 </div>

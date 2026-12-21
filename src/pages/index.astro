@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Piece from '../components/Piece.astro';
+import SheetIndex from '../components/SheetIndex.astro';
 import portrait from '../../public/media/images/Portraits/josh-cover.jpg';
 import gambit from '../../public/media/images/projects/gambitAssembly.jpg';
 import treadmill from '../../public/media/images/projects/treadmill.jpg';
@@ -51,23 +52,33 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 ---
 <Base title="Joshua Duarte · Mechanical engineer and maker" description="Senior Mechanical Engineer on the Drive Unit team at Lucid Motors. I figure out why parts and processes fail, and I build things end to end: a chessboard that moves its own pieces, furniture, and software.">
 
-<section id="about" style="padding: 56px 40px 0">
+<script is:inline>
+// First visit only: the opening gets drawn. Skipped when motion is turned off, or when the visit starts partway down the page.
+try {
+  const again = new URLSearchParams(location.search).has('draw');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!still && !location.hash && (again || !localStorage.getItem('jd-drawn'))) document.documentElement.classList.add('drawing');
+  localStorage.setItem('jd-drawn', '1');
+} catch { /* storage is blocked: show the finished sheet */ }
+</script>
+<section id="about" class="opening" style="padding: 56px 40px 0">
 <div style="display: flex; flex-wrap: wrap; gap: 40px 56px; align-items: flex-start">
 <div style="flex: 1.35 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
 <div class="mono rise" style="display: flex; align-items: center; gap: 14px; font-size: 12px; color: #A49F96"><span>Sheet 01 · About</span><span style="flex: 1; max-width: 120px; border-top: 1px solid #5A564F"></span></div>
 <h1 class="cond rise" style="margin: 0; font-weight: 700; font-size: clamp(72px, 10.5vw, 160px); line-height: 0.84; letter-spacing: -0.01em; text-transform: uppercase; color: #F2EFE8; animation-delay: 80ms">Joshua<br>Duarte</h1>
 <p class="cond rise" style="margin: 0; max-width: 640px; font-weight: 500; font-size: clamp(28px, 2.7vw, 38px); line-height: 1.12; color: #F2EFE8; animation-delay: 160ms">I figure out why parts and processes fail, then make sure they don’t fail the same way twice.</p>
 <div class="rise" style="display: flex; flex-direction: column; gap: 16px; max-width: 640px; animation-delay: 240ms">
-<p style="margin: 0">I’m a Senior Mechanical Engineer on the Drive Unit team at Lucid Motors, where I lead sustaining engineering across the Air, Gravity and Sapphire programs. When something goes wrong in production or in the field, I reproduce it on the bench, trace it to the root cause, and drive the fix through validation and into production.</p>
-<p style="margin: 0">The cause is not always the part. Often it is the process around it: what a supplier can hold, how much an assembly varies, how a feature gets inspected, or how a technician services it. I fix whichever one is actually failing.</p>
-<p style="margin: 0">I studied mechanical engineering at Texas A&amp;M and UC Berkeley, and interned at Northrop Grumman, ExxonMobil and Boeing, where I built debris shields for the 777X flight-test fleet.</p>
-<p style="margin: 0">Outside work I build things end to end: a chessboard that moves its own pieces, a walnut chair cut by hand, and the software I run my days on. I also care about community. I grew Texas A&amp;M’s SHPE chapter past 400 members, and today I lead Lucid’s HOLA employee resource group.</p>
+<p style="margin: 0; max-width: 603px">I’m a Senior Mechanical Engineer on the Drive Unit team at Lucid Motors, where I lead sustaining engineering across the Air, Gravity and Sapphire programs. When something goes wrong in production or in the field, I reproduce it on the bench, trace it to the root cause, and drive the fix through validation and into production.</p>
+<p style="margin: 0; max-width: 603px">The cause is not always the part. Often it is the process around it: what a supplier can hold, how much an assembly varies, how a feature gets inspected, or how a technician services it. I fix whichever one is actually failing.</p>
+<p style="margin: 0; max-width: 603px">I studied mechanical engineering at Texas A&amp;M and UC Berkeley, and interned at Northrop Grumman, ExxonMobil and Boeing, where I built debris shields for the 777X flight-test fleet.</p>
+<p style="margin: 0; max-width: 603px">Outside work I build things end to end: a chessboard that moves its own pieces, a walnut chair cut by hand, and the software I run my days on. I also care about community. I grew Texas A&amp;M’s SHPE chapter past 400 members, and today I lead Lucid’s HOLA employee resource group.</p>
 </div>
 <div class="rise" style="display: flex; flex-wrap: wrap; gap: 14px; animation-delay: 320ms">
 <a href="/media/documents/Duarte-Joshua.pdf" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; background: #F2EFE8; color: #121110; font-size: 13px; text-decoration: none">Résumé (PDF)</a>
 <a href="#contact" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 1px solid #5A564F; color: #F2EFE8; font-size: 13px; text-decoration: none">Email</a>
 <a href="https://www.linkedin.com/in/joshua-duarte/" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 1px solid #5A564F; color: #F2EFE8; font-size: 13px; text-decoration: none">LinkedIn</a>
 </div>
+<p class="rise routes" style="animation-delay: 400ms; max-width: 603px"><span class="mono">New here? Pick a route</span><a href="/start/#hire">I am hiring</a><a href="/start/#eng">I am an engineer</a><a href="/start/#friend">I just know Josh</a></p>
 </div>
 
 <figure class="rise" style="flex: 1 1 380px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; animation-delay: 200ms">
@@ -207,7 +218,7 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <h3 class="cond" style="margin: 0; font-weight: 600; font-size: 36px; line-height: 1.02; color: #F2EFE8">Omni-directional treadmill for VR rehabilitation</h3>
-<p style="margin: 0">A treadmill that lets a patient walk in any direction while staying in one spot. I ran the ten-person project and sat on both the product design and controls teams.</p>
+<p style="margin: 0; max-width: 603px">A treadmill that lets a patient walk in any direction while staying in one spot. I ran the ten-person project and sat on both the product design and controls teams.</p>
 <a href="/work/treadmill/" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px">Open the project page →</a>
 </div>
 </div>
@@ -267,7 +278,7 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 <div style="display: flex; flex-wrap: wrap-reverse; gap: 32px 48px; align-items: flex-end">
 <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 <h3 class="cond" style="margin: 0; font-weight: 600; font-size: 36px; line-height: 1.02; color: #F2EFE8">Aucosto, one workspace for the whole day</h3>
-<p style="margin: 0">Time, tasks, calendar, habits and money in one place that shares context. I designed and built it end to end, and I use it every day.</p>
+<p style="margin: 0; max-width: 603px">Time, tasks, calendar, habits and money in one place that shares context. I designed and built it end to end, and I use it every day.</p>
 <span style="display: flex; flex-wrap: wrap; gap: 0 24px"><a href="/work/aucosto/" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px">Open the project page →</a><a href="https://aucosto.com" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px">Visit Aucosto →</a></span>
 <div style="margin-top: 12px; border-top: 1px solid #5A564F">
 <a href="https://github.com/joshuaaduarte/gestureRecognition" class="row" style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 14px 4px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="cond" style="font-weight: 600; font-size: 22px; color: #F2EFE8">Sign language tracker</span><span class="mono" style="font-size: 11px; color: #A49F96">OpenCV · MediaPipe</span></a>
@@ -314,7 +325,7 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 
 <section id="toolbox" aria-label="Maker toolbox" style="border-top: 1.5px solid #5A564F; margin-top: 104px">
 <Piece name="H-Tools" minHeight="520px" fallback="The live bolt circle needs JavaScript. The full toolbox is at /tools/." />
-<div class="ht tb"><p style="margin: 0; font-size: 16px; color: #A49F96">{tools.length} tools in seven groups: {toolCats.map((c) => `${c} ${tools.filter((t) => t.cat === c).length}`).join(", ")}. Every one is tested against published values or a hand calculation. <a href="/tools/">Open the toolbox →</a> <a href="/tools/#checks" style="margin-left: 12px">See the checks →</a></p></div>
+<div class="ht tb"><p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">{tools.length} tools in seven groups: {toolCats.map((c) => `${c} ${tools.filter((t) => t.cat === c).length}`).join(", ")}. Every one is tested against published values or a hand calculation. <a href="/tools/">Open the toolbox →</a> <a href="/tools/#checks" style="margin-left: 12px">See the checks →</a></p></div>
 </section>
 
 <section id="experience" style="margin-top: 0; padding: 72px 40px 80px; background: #1B1A18; border-top: 1px solid #5A564F; border-bottom: 1px solid #5A564F; color: #EDEBE4">
@@ -353,11 +364,11 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 </div>
 </div>
 </section>
-
-
-
-
-
+<SheetIndex sections={[
+  { id: 'about', name: 'About' }, { id: 'asm', name: 'How I work' }, { id: 'hardware', name: 'Hardware' },
+  { id: 'tryit', name: 'Try it' }, { id: 'software', name: 'Software' }, { id: 'workshop', name: 'Workshop' },
+  { id: 'toolbox', name: 'Toolbox' }, { id: 'experience', name: 'Experience' }, { id: 'contact', name: 'Contact' },
+]} />
 </Base>
 
 <script>

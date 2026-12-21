@@ -1,4 +1,4 @@
-.sq{position:relative;display:block;min-width:0;min-height:40px;aspect-ratio:1/1;padding:0;border:0;cursor:pointer;background:#CFC9BE}
+.sq{position:relative;display:block;min-width:0;min-height:0;aspect-ratio:1/1;padding:0;border:0;cursor:pointer;background:#CFC9BE}
 .sq.dk{background:#3A3732}
 .xr .sq{background:rgba(207,201,190,.62)}
 .xr .sq.dk{background:rgba(58,55,50,.62)}
@@ -65,3 +65,4 @@
 @media (max-width:760px){section{padding-left:20px!important;padding-right:20px!important}}
 .emb{padding:0 !important;background:transparent !important}
 .emb>div{border:0 !important;max-width:none !important}
+@media (max-width:760px){.gfig{margin:0 -8px!important}.gfig figcaption{padding:0 8px;box-sizing:border-box}section:has(>.gfig){overflow-x:clip}}

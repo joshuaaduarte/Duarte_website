@@ -67,7 +67,7 @@ h2.cond{font-size:40px!important}
 
 
 .cta{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
-.kbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid #5A564F;border-bottom-width:2px;background:transparent;color:#F2EFE8;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.kbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #5A564F;border-bottom-width:2px;background:transparent;color:#F2EFE8;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .kbtn:hover,.kbtn:focus-visible{border-color:#F0894A;color:#F0894A}
 .newtag{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid #F0894A;color:#F0894A;font-size:9px;letter-spacing:.08em;vertical-align:2px}
 .palov{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-start;justify-content:center;padding:40px 20px;background:rgba(12,11,10,.72);overflow-y:auto}
@@ -136,7 +136,7 @@ img{max-width:100%}
 .item .no{font-size:13px;color:#A49F96;padding-top:6px}
 .item img{display:block;width:168px;height:126px;object-fit:cover;border:1px solid #5A564F;background:#1B1A18}
 .item h3{margin:0 0 6px;font-weight:600;font-size:30px;line-height:1.05;color:#F2EFE8}
-.item p{margin:0;max-width:640px}
+.item p{margin:0;max-width:600px}
 .item .meta{display:flex;flex-direction:column;gap:8px;font-size:12px;color:#A49F96}
 .item .meta a{display:inline-flex;align-items:center;min-height:44px}
 @media (max-width:900px){
@@ -168,10 +168,34 @@ img{max-width:100%}
 .try-card.hot{box-shadow:inset 0 3px 0 #E8763A}
 .pg-head{display:flex;flex-direction:column;gap:14px;padding:48px 40px 36px}
 .pg-head h1{margin:0;font-weight:700;font-size:clamp(56px,9vw,128px);line-height:.9;text-transform:uppercase;color:#F2EFE8}
-.pg-head p{margin:0;max-width:720px;font-size:19px}
+.pg-head p{margin:0;max-width:636px;font-size:19px}
 .pg-next{border-top:1.5px solid #5A564F;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
 .pg-next a{padding:30px 40px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:#D8D3CA;border-right:1px solid #5A564F}
 .pg-next a:hover{background:#2B1C12}
 .pg-next .mono{font-size:12px;color:#A49F96}
 .pg-next .cond{font-weight:600;font-size:30px;line-height:1.05;color:#F2EFE8}
 @media (max-width:860px){.try{padding:64px 20px 0}.try-card{min-height:0}.pg-head{padding:32px 20px 24px}.pg-next a{padding:24px 20px}}
+
+/* Home: three routes under the opening */
+.routes{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}
+.routes .mono{font-size:12px;color:#A49F96}
+.routes a{display:inline-flex;align-items:center;min-height:44px}
+
+/* Home: the opening draws itself once. html.drawing is set by a small script in index.astro. */
+@media (prefers-reduced-motion:no-preference){
+@keyframes dr-wipe{from{clip-path:inset(-10% 100% -10% -2%)}to{clip-path:inset(-10% -5% -10% -2%)}}
+@keyframes dr-ink{from{color:transparent}to{color:#F2EFE8}}
+@keyframes dr-corner{from{width:0;height:0}}
+@keyframes dr-edge{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.drawing .sheet{animation:dr-edge 1.1s cubic-bezier(.4,0,.2,1) both}
+.drawing .ruler span{animation:show .3s linear both}
+.drawing .ruler span:nth-child(2){animation-delay:.06s}.drawing .ruler span:nth-child(3){animation-delay:.12s}.drawing .ruler span:nth-child(4){animation-delay:.18s}.drawing .ruler span:nth-child(5){animation-delay:.24s}.drawing .ruler span:nth-child(6){animation-delay:.3s}.drawing .ruler span:nth-child(7){animation-delay:.36s}.drawing .ruler span:nth-child(8){animation-delay:.42s}
+.drawing .opening h1{-webkit-text-stroke:1.5px #F2EFE8;animation:dr-wipe 1.1s cubic-bezier(.4,0,.2,1) .3s both,dr-ink .5s ease-out 1.35s both!important}
+.drawing .opening figure{animation:none}
+.drawing .opening figure>div>span[aria-hidden]{animation:dr-corner .5s cubic-bezier(.4,0,.2,1) .5s both}
+.drawing .opening figure img{animation:show .7s ease-out .8s both}
+}
+@media (max-width:760px){body:has(.si-dock){padding-bottom:54px}}
+
+/* No line of reading text runs past about 80 characters. Pieces that need less set it inline. */
+main p:not(.cond):not(.mono){max-width:33em}

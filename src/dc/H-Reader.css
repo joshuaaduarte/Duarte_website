@@ -1,0 +1,21 @@
+.hq .qseg{display:flex;flex-wrap:wrap;border:1.5px solid #5A564F;width:max-content;max-width:100%}
+.hq .qbtn{min-height:52px;padding:0 22px;border:0;border-right:1px solid #5A564F;background:transparent;color:#D8D3CA;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.hq .qbtn:last-child{border-right:0}
+.hq .qbtn:hover{color:#F0894A}
+.hq .qbtn.on{background:#F2EFE8;color:#121110}
+.hq .qop{display:grid;grid-template-columns:64px minmax(0,1fr) 110px;gap:14px;padding:16px 18px;border-bottom:1px solid #2C2A27;align-items:baseline;text-decoration:none;color:#D8D3CA}
+.hq a.qop:hover{background:#1B1A18;color:#D8D3CA}
+.hq .qop .op{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;color:#A49F96}
+.hq .qop b{display:block;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:26px;line-height:1.1;color:#F2EFE8}
+.hq a.qop:hover b{color:#F0894A}
+.hq .qop .tm{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96;text-align:right}
+.hq .qsec{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;padding:9px 14px;border-bottom:1px solid #2C2A27;font-size:16px;align-items:baseline}
+.hq .qsec.off{color:#5A564F}
+.hq .qsec .n{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;color:#A49F96}
+.hq .qsec .st{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.hq .qsec.top .st{color:#F0894A}
+@keyframes qin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.hq .qfade{animation:qin .3s ease-out both}}
+@media (max-width:860px){.hq section{padding-left:20px!important;padding-right:20px!important}.hq section>div:first-child>span.mono:last-child{display:none}.hq section>div:first-child>h1{font-size:38px!important}.hq section>div:first-child>span.mono:first-child{flex:none}.hq .qseg{width:100%;flex-direction:column}.hq .qbtn{border-right:0;border-bottom:1px solid #5A564F;text-align:left}.hq .qbtn:last-child{border-bottom:0}.hq .qop{grid-template-columns:48px minmax(0,1fr);gap:10px;padding:14px 12px}.hq .qop .tm{grid-column:2;text-align:left}.hq .qhero{font-size:40px!important}}
+.hq.emb{padding:0 !important;background:transparent !important}
+.hq.emb>div{border:0 !important;max-width:none !important}

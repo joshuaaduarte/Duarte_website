@@ -25,7 +25,7 @@
 <button type="button" class="{{ r.cls }}" aria-expanded="{{ r.on }}" onClick="{{ r.go }}"><span class="no">{{ r.no }}</span><b>{{ r.title }}</b><span class="cs">{{ r.course }}</span><span class="dt">{{ r.date }}</span><span class="pm">{{ r.pm }}</span></button>
 <sc-if value="{{ r.on }}" hint-placeholder-val="{{ false }}">
 <div class="dopen">
-<div style="flex: 1.6 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px"><p style="margin: 0; color: #F2EFE8">{{ r.sum }}</p><p style="margin: 0"><a href="{{ r.href }}">{{ r.link }}</a></p></div>
+<div style="flex: 1.6 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px"><p style="margin: 0; color: #F2EFE8; max-width: 603px">{{ r.sum }}</p><p style="margin: 0; max-width: 603px"><a href="{{ r.href }}">{{ r.link }}</a></p></div>
 <div style="flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-content: flex-start"><div class="dkv"><span>{{ r.k1 }}</span><span>{{ r.v1 }}</span></div><div class="dkv"><span>{{ r.k2 }}</span><span>{{ r.v2 }}</span></div><div class="dkv"><span>Written with</span><span>{{ r.who }}</span></div></div>
 </div>
 </sc-if>
@@ -33,7 +33,7 @@
 </sc-for>
 </div>
 
-<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">Every figure here was read from the document itself.</p>
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 536px; font-size: 16px; color: #A49F96">Every figure here was read from the document itself.</p>
 
 </section>
 </div>

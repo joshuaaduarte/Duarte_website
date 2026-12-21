@@ -29,7 +29,7 @@
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px">
 <sc-for list="{{ btns }}" as="b" hint-placeholder-count="3"><button type="button" class="{{ b.cls }}" disabled="{{ b.disabled }}" onClick="{{ b.go }}">{{ b.label }}</button></sc-for>
 </div>
-<p role="status" style="margin: -12px 0 0; min-height: 28px; color: #F2EFE8">{{ status }}</p>
+<p role="status" style="margin: -12px 0 0; min-height: 28px; color: #F2EFE8; max-width: 603px">{{ status }}</p>
 
 <div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr))">
 <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="5"><div class="{{ t.cls }}"><span>{{ t.k }}</span><span>{{ t.v }}</span></div></sc-for>
@@ -45,7 +45,7 @@
 </div>
 </sc-if>
 
-<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">The line and its numbers are made up: 150 part slots, sigma 0.010 mm, and at a random point something works loose: the average drifts 0.001 mm per part and the spread grows 2.5 percent per part. Finding a cause takes ten slots. The chart rules are real ones: a point outside the 3 sigma limits, or eight in a row on one side of the center line (a Western Electric run rule). Nudging the offset recenters on the last five parts. It leaves the drift running and can do nothing about the spread, which is why it never stays fixed.</p>
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 536px; font-size: 16px; color: #A49F96">The line and its numbers are made up: 150 part slots, sigma 0.010 mm, and at a random point something works loose: the average drifts 0.001 mm per part and the spread grows 2.5 percent per part. Finding a cause takes ten slots. The chart rules are real ones: a point outside the 3 sigma limits, or eight in a row on one side of the center line (a Western Electric run rule). Nudging the offset recenters on the last five parts. It leaves the drift running and can do nothing about the spread, which is why it never stays fixed.</p>
 
 </section>
 </div>

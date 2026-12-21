@@ -12,8 +12,8 @@
 <div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
 <p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 660px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">Apple had announced the headset but not shipped it. I gave myself seven days to design the box it would come in.</p>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 14px">
-<p style="margin: 0">I had just finished my Master of Engineering at Berkeley, specializing in product design, and wanted to test it on something with no answer key. Nobody outside Apple had seen the real package, so every dimension started as an assumption I had to write down and defend.</p>
-<p style="margin: 0"><a href="/blog/visionPro.html">Read the original day-by-day write-up →</a></p>
+<p style="margin: 0; max-width: 603px">I had just finished my Master of Engineering at Berkeley, specializing in product design, and wanted to test it on something with no answer key. Nobody outside Apple had seen the real package, so every dimension started as an assumption I had to write down and defend.</p>
+<p style="margin: 0; max-width: 603px"><a href="/blog/visionPro.html">Read the original day-by-day write-up →</a></p>
 </div>
 </div>
 
@@ -34,7 +34,7 @@
 </div>
 <div style="border-left: 2px solid #F0894A; padding: 4px 0 4px 20px; min-height: 150px">
 <div class="mono" style="font-size: 11px; color: #F0894A; padding-bottom: 8px">{{ layHead }}</div>
-<p class="cond" style="margin: 0; font-weight: 500; font-size: 27px; line-height: 1.18; color: #F2EFE8">{{ layText }}</p>
+<p class="cond" style="margin: 0; max-width: 720px; font-weight: 500; font-size: 27px; line-height: 1.18; color: #F2EFE8">{{ layText }}</p>
 </div>
 </div>
 </div>
@@ -46,7 +46,7 @@
 <sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><button type="button" class="{{ d.cls }}" aria-pressed="{{ d.on }}" onClick="{{ d.go }}"><span>{{ d.k }}</span><span>{{ d.name }}</span></button></sc-for>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-start">
-<p style="flex: 1.4 1 460px; margin: 0; max-width: 760px">{{ dayText }}</p>
+<p style="flex: 1.4 1 460px; margin: 0; max-width: 603px">{{ dayText }}</p>
 <img src="{{ dayPhoto }}" alt="{{ dayAlt }}" loading="lazy" style="display:block;max-width:100%;max-height:420px;width:auto;height:auto;border:1px solid #5A564F">
 </div>
 </div>
@@ -55,10 +55,10 @@
 <div class="zh"><span>B3</span><h2>Will it survive the stack</h2><i></i></div>
 <div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
 <div style="flex: 1 1 420px; min-width: 0; max-width: 600px; display: flex; flex-direction: column; gap: 14px">
-<p style="margin: 0">Cargo on a freight aircraft stacks to about 180 cm, so I assumed ten packages in a column: nine sitting on the one at the bottom. I treated the load as spread evenly over the lid and asked for a factor of safety of 1.5.</p>
+<p style="margin: 0; max-width: 603px">Cargo on a freight aircraft stacks to about 180 cm, so I assumed ten packages in a column: nine sitting on the one at the bottom. I treated the load as spread evenly over the lid and asked for a factor of safety of 1.5.</p>
 <label class="mono" for="hz-n" style="font-size: 11px; color: #A49F96">Packages in the column</label>
 <input id="hz-n" class="zsl" type="range" min="1" max="12" step="1" value="{{ nRaw }}" onInput="{{ setN }}" onChange="{{ setN }}">
-<p style="margin: 0; font-size: 16px; color: #A49F96">{{ stackNote }}</p>
+<p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">{{ stackNote }}</p>
 </div>
 <div style="flex: 1 1 380px; min-width: 0; border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <div class="ztile"><span>Column height</span><span>{{ colH }}</span><span>cm, at 168 mm each</span></div>
@@ -85,16 +85,16 @@
 <div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
 <div style="flex: 1 1 420px; min-width: 0; max-width: 640px; display: flex; flex-direction: column; gap: 12px">
 <div class="zh"><span>B5</span><h2>What I assumed</h2><i></i></div>
-<p style="margin: 0">The headset weighs about 454 g, a number that was speculation at the time. Its size, roughly 90 × 160 × 250 mm, came from the AR file on Apple&rsquo;s site, which I scaled up 32 times until the front measured about 158 mm. The box holds a 30 W adapter and a 1 m USB-C cable. The pulp has the properties of bleached hardwood kraft pulp, 0.52 g/cm³, because I could not find Apple&rsquo;s.</p>
+<p style="margin: 0; max-width: 603px">The headset weighs about 454 g, a number that was speculation at the time. Its size, roughly 90 × 160 × 250 mm, came from the AR file on Apple&rsquo;s site, which I scaled up 32 times until the front measured about 158 mm. The box holds a 30 W adapter and a 1 m USB-C cable. The pulp has the properties of bleached hardwood kraft pulp, 0.52 g/cm³, because I could not find Apple&rsquo;s.</p>
 </div>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
 <div class="zh"><span>B6</span><h2>What I would redo</h2><i></i></div>
-<p style="margin: 0">Drawings for every part. A statistical look at where the tolerance stack would fail. The structural check again with FEA. The embossed wrap on the outer shells.</p>
+<p style="margin: 0; max-width: 603px">Drawings for every part. A statistical look at where the tolerance stack would fail. The structural check again with FEA. The embossed wrap on the outer shells.</p>
 
 </div>
 </div>
 
-<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">Everything here comes from my July 2023 write-up, shortened. The numbers in B3 are arithmetic on those figures (2.346 kg, nine above, factor 1.5). The layer drawing is a diagram, not the CAD.</p>
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 536px; font-size: 16px; color: #A49F96">Everything here comes from my July 2023 write-up, shortened. The numbers in B3 are arithmetic on those figures (2.346 kg, nine above, factor 1.5). The layer drawing is a diagram, not the CAD.</p>
 
 </section>
 </div>

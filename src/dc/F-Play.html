@@ -35,7 +35,7 @@
 </div>
 </div>
 
-<figure style="flex: 1.5 1 560px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 10px">
+<figure class="gfig" style="flex: 1.5 1 560px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 8fr) minmax(0, 1.9fr); gap: 0; width: 100%; max-width: 740px; margin: 0 auto; padding: 17% 0 11%; box-sizing: border-box">
 <div class="tray mono" aria-hidden="true" style="margin-right: 16%; align-items: flex-start; padding-top: 6px; font-size: 9px; color: #8F8A81">White off</div>
 <div style="position: relative">
@@ -85,7 +85,7 @@
 <div class="{{ end.cls }}">
 <span class="mono" style="font-size: 11px; color: #A49F96">{{ end.kicker }}</span>
 <p class="over-big">{{ end.big }}</p>
-<p style="margin: 0; font-size: 15px; color: #CFC9BE">{{ end.line }}</p>
+<p style="margin: 0; font-size: 15px; color: #CFC9BE; max-width: 502px">{{ end.line }}</p>
 <div class="over-row">
 <button type="button" class="btn on" onClick="{{ reset }}">Play again</button>
 <button type="button" class="btn" onClick="{{ undo }}" disabled="{{ noUndo }}">Take back</button>

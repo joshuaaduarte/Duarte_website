@@ -12,8 +12,8 @@
 <div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
 <p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 660px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">A treadmill that lets a patient walk in any direction while staying in one spot.</p>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 14px">
-<p style="margin: 0">Walking rehabilitation is a common treatment for people recovering from stroke or living with Parkinson&rsquo;s or Alzheimer&rsquo;s. The equipment is monotonous and gives the therapist little they can measure. Virtual reality fixes the boredom, but walking in VR while standing still makes people motion sick. Our treadmill lets them actually walk, in any direction, to take that discomfort away.</p>
-<p style="margin: 0">I ran the ten-person project and sat on both the product design and controls teams.</p>
+<p style="margin: 0; max-width: 603px">Walking rehabilitation is a common treatment for people recovering from stroke or living with Parkinson&rsquo;s or Alzheimer&rsquo;s. The equipment is monotonous and gives the therapist little they can measure. Virtual reality fixes the boredom, but walking in VR while standing still makes people motion sick. Our treadmill lets them actually walk, in any direction, to take that discomfort away.</p>
+<p style="margin: 0; max-width: 603px">I ran the ten-person project and sat on both the product design and controls teams.</p>
 </div>
 </div>
 
@@ -34,7 +34,7 @@
 </div>
 </div>
 <div style="flex: 1.1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
-<p style="margin: 0">Press anywhere on the deck to take a step. Four load cells under the corners feel the weight shift, the controller works out where the center of mass went, and the surface moves to bring it back.</p>
+<p style="margin: 0; max-width: 603px">Press anywhere on the deck to take a step. Four load cells under the corners feel the weight shift, the controller works out where the center of mass went, and the surface moves to bring it back.</p>
 <label class="mono" for="hz-k" style="font-size: 11px; color: #A49F96">How hard the controller pulls · gain {{ kTxt }}</label>
 <input id="hz-k" class="zsl" type="range" min="5" max="120" step="1" value="{{ kRaw }}" onInput="{{ setK }}" onChange="{{ setK }}">
 <div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
@@ -42,7 +42,7 @@
 <div class="ztile"><span>Surface speed</span><span>{{ spd }}</span><span>m/s</span></div>
 </div>
 <div ref="{{ traceRef }}" role="img" aria-label="Distance from center over the last eight seconds"></div>
-<p style="margin: 0; font-size: 16px; color: #A49F96">{{ note }}</p>
+<p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">{{ note }}</p>
 </div>
 </div>
 </div>
@@ -58,14 +58,14 @@
 </div>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
 <div class="zh"><span>A3</span><h2>My part</h2><i></i></div>
-<p style="margin: 0">I led mechanical and software development for the 10-person team and managed suppliers, the bill of materials, budgets and prototype build schedules. Parts were reworked for injection molding, machining and stamping, which cut the system footprint by 57%.</p>
+<p style="margin: 0; max-width: 603px">I led mechanical and software development for the 10-person team and managed suppliers, the bill of materials, budgets and prototype build schedules. Parts were reworked for injection molding, machining and stamping, which cut the system footprint by 57%.</p>
 
-<p style="margin: 0"><a href="/media/documents/projectDocs/projectBrief.pdf">Read the project brief (PDF) →</a></p>
+<p style="margin: 0; max-width: 603px"><a href="/media/documents/projectDocs/projectBrief.pdf">Read the project brief (PDF) →</a></p>
 <img src="/img/treadmill.webp" width="710" height="717" alt="Illustration of a patient walking on the omni-directional treadmill wearing a VR headset" loading="lazy" style="display:block;width:100%;height:auto;background:#fff;border:1px solid #5A564F">
 </div>
 </div>
 
-<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">The need, the idea, the load cells, the control loop and the five objectives are from the team&rsquo;s project brief. A1 is a toy, not our controller: a proportional loop with a 0.3 second lag in the drive, on a deck drawn 1.2 m square, both invented for the demo. The corner readings follow from a simple balance of moments for a weight on four supports.</p>
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 536px; font-size: 16px; color: #A49F96">The need, the idea, the load cells, the control loop and the five objectives are from the team&rsquo;s project brief. A1 is a toy, not our controller: a proportional loop with a 0.3 second lag in the drive, on a deck drawn 1.2 m square, both invented for the demo. The corner readings follow from a simple balance of moments for a weight on four supports.</p>
 
 </section>
 </div>

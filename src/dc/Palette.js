@@ -5,6 +5,7 @@ const EMAIL = 'joshua.duarte151@gmail.com';
 const RESUME = '/media/documents/Duarte-Joshua.pdf';
 
 const COMMANDS = [
+  { g: 'Go to', code: '→', label: 'Where to start: three routes', hint: 'New here?', href: '/start/', key: 'start route hiring engineer friend' },
   { g: 'Go to', code: '01', label: 'About', hint: 'Sheet 01', href: '/#about', key: 'about' },
   { g: 'Go to', code: '02', label: 'How I work: take the board apart', hint: 'Sheet 02', href: '/#asm', key: 'board' },
   { g: 'Go to', code: 'A', label: 'Hardware', hint: 'Detail A', href: '/#hardware', key: 'hardware' },
@@ -35,6 +36,8 @@ const COMMANDS = [
   { g: 'Do', code: '@', label: 'Copy email address', hint: 'Clipboard', copy: EMAIL },
   { g: 'Do', code: '✉', label: 'Write me an email', hint: 'Mail', href: 'mailto:' + EMAIL },
   { g: 'Do', code: 'in', label: 'Open LinkedIn', hint: 'New page', href: 'https://www.linkedin.com/in/joshua-duarte/' },
+  { g: 'Do', code: '⌀', label: 'Inspect this page', hint: 'It measures itself', inspect: true, key: 'inspect measure contrast' },
+  { g: 'Do', code: '✎', label: 'Watch the home page draw itself', hint: '2 seconds', href: '/?draw', key: 'draw intro opening' },
   { g: 'Do', code: '</>', label: 'Open GitHub', hint: 'New page', href: 'https://github.com/joshuaaduarte' },
   { g: 'Hidden', code: '>_', label: 'Terminal mode', hint: 'For the curious', term: true },
 ];
@@ -58,6 +61,7 @@ class Component extends DCLogic {
         this.close();
       }
     });
+    if (new URLSearchParams(location.search).has('inspect')) import('../inspect.js').then((m) => m.start());
     document.querySelectorAll('[data-open-palette]').forEach((b) => b.addEventListener('click', () => this.show()));
   }
   banner() {
@@ -91,6 +95,9 @@ class Component extends DCLogic {
     if (c.term) {
       this.setState({ mode: 'term', q: '', active: 0, toast: '', cmd: '', lines: this.banner() });
       this.focus('tq');
+    } else if (c.inspect) {
+      this.close();
+      import('../inspect.js').then((m) => m.start());
     } else if (c.copy) {
       const done = () => this.setState({ toast: 'Copied ' + c.copy });
       if (navigator.clipboard) navigator.clipboard.writeText(c.copy).then(done, () => this.setState({ toast: c.copy }));
@@ -106,13 +113,13 @@ class Component extends DCLogic {
     if (!lc) return [];
     if (lc === 'help') return [out('whoami        who drew this'), out('ls            what is on this site'), out('cat resume    the short version'), out('open <name>   jump to a section, e.g. open hardware'), out('play          a game against Gambit'), out('hola          ¿hablas español?'), out('clear         wipe the screen'), out('exit          back to the drawing')];
     if (lc === 'whoami') return [out('Joshua Duarte. Senior Mechanical Engineer, Drive Unit team at Lucid Motors.'), out('Fixes processes, not just parts.')];
-    if (lc === 'ls') return [out(COMMANDS.filter((c) => c.key).map((c) => c.key + (c.key === 'resume' ? '.pdf' : '/')).join('  '))];
+    if (lc === 'ls') return [out(COMMANDS.filter((c) => c.key).map((c) => c.key.split(' ')[0] + (c.key === 'resume' ? '.pdf' : '/')).join('  '))];
     if (lc === 'cat resume' || lc === 'cat resume.pdf') return [out('Rev H  Apr 2026  Senior Mechanical Engineer, Drive Unit · Lucid Motors'), out('Rev E  May 2023  M.Eng., Mechanical Engineering · UC Berkeley'), out('Rev D  May 2022  B.S., Mechanical Engineering · Texas A&M'), out('Full drawing: open resume')];
     if (lc === 'play' || lc.indexOf('open ') === 0) {
       const name = lc === 'play' ? 'gambit' : lc.slice(5).replace(/[/.].*$/, '').trim();
-      const hit = COMMANDS.find((c) => c.key === name);
+      const hit = COMMANDS.find((c) => c.key && c.key.split(' ').includes(name));
       if (!hit) return [out('Nothing called ' + name + '. Type ls to see what is here.')];
-      setTimeout(() => this.go(hit.href), 500);
+      setTimeout(() => this.run(hit), 500);
       return [hi('Opening ' + name + '…')];
     }
     if (lc === 'hola') return [hi('¡Hola! Se habla español.')];
