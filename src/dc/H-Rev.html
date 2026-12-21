@@ -1,0 +1,54 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section id="revisions" aria-label="Revision history" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">R</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Revision history</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Every change to this site since 2020</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-start">
+<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 640px; font-weight: 500; font-size: 34px; line-height: 1.12; color: #F2EFE8">This site has been revised 246 times since October 18, 2020. A drawing keeps its revision table, so this one does too.</p>
+<p style="flex: 1 1 380px; margin: 0; max-width: 520px">Each bar is a month. Each line in the list is a change I made, in the words I wrote when I made it, typos included. Pick a revision or a month to read what happened.</p>
+</div>
+
+<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr))">
+<div class="vtile"><span>Changes recorded</span><span>246</span><span>on 90 different days</span></div>
+<div class="vtile"><span>First entry</span><span>Oct 18, 2020</span><span>&ldquo;Initial commit&rdquo;</span></div>
+<div class="vtile"><span>Busiest month</span><span>June 2022</span><span>40 changes, one blog post a day</span></div>
+<div class="vtile"><span>Longest run</span><span>8 days</span><span>in a row, from May 26, 2022</span></div>
+</div>
+
+<div>
+<div class="vbars" role="group" aria-label="Changes per month, October 2020 to December 2026">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="75"><button type="button" class="{{ b.cls }}" title="{{ b.tip }}" aria-label="{{ b.tip }}" onClick="{{ b.go }}"><i style="{{ b.st }}"></i></button></sc-for>
+</div>
+<div class="vyears" aria-hidden="true"><sc-for list="{{ years }}" as="y" hint-placeholder-count="75"><span>{{ y }}</span></sc-for></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px 40px; align-items: flex-start">
+
+<div style="flex: 1.15 1 520px; min-width: 0">
+<div class="mono" style="font-size: 11px; color: #A49F96; padding-bottom: 10px">Revision table</div>
+<div style="border: 1px solid #5A564F; border-bottom: 0">
+<sc-for list="{{ eras }}" as="e" hint-placeholder-count="7"><button type="button" class="{{ e.cls }}" aria-pressed="{{ e.on }}" onClick="{{ e.go }}"><span class="rv">{{ e.rev }}</span><span class="dt">{{ e.when }}</span><span><b>{{ e.name }}</b><q>{{ e.quote }}</q></span><span class="ct">{{ e.n }}</span></button></sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 420px; min-width: 0">
+<div class="mono" style="font-size: 11px; color: #A49F96; padding-bottom: 10px">{{ listTitle }}</div>
+<div class="vlist" tabindex="0">
+<sc-for list="{{ list }}" as="c" hint-placeholder-count="8"><div class="vitem"><span>{{ c.d }}</span><span>{{ c.m }}</span></div></sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div class="vitem" style="grid-template-columns: 1fr"><span style="font-family: inherit; font-size: 15px; letter-spacing: 0">{{ noneText }}</span></div></sc-if>
+</div>
+</div>
+
+</div>
+
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">All of this is read from the site&rsquo;s <a href="https://github.com/joshuaaduarte/Duarte_website">public change record</a>: 246 entries through July 27, 2026, dates and messages unedited. 20 automatic merge notes are left out of the list but kept in the counts. The revision letters and their names are my own grouping.</p>
+
+</section>
+</div>
+</div>

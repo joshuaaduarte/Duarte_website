@@ -1,0 +1,72 @@
+<div class="{{ rootCls }}" style="box-sizing: border-box; background: #121110; color: #D8D3CA; font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif; font-size: 18px; line-height: 1.55; padding: 24px">
+<div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
+<section id="people" aria-label="People" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
+
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">C</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">People</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono" style="font-size: 12px; color: #A49F96">Community · 2020 to now</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
+<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 680px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">&ldquo;From seeing strangers turn to family, to seeing members land their dream jobs, I have loved my time within SHPE.&rdquo;</p>
+<div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 14px">
+<p class="mono" style="margin: 0; font-size: 11px; color: #A49F96">Me, June 2022 · day 6 of the log</p>
+<p style="margin: 0">I care about community as much as I care about hardware. The Society of Hispanic Professional Engineers gave me mine at Texas A&amp;M, and I spent two years on its board trying to do the same for other people. I still do that work at Lucid.</p>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>C1</span><h3>Roles</h3><i></i></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
+<div style="flex: 1.1 1 460px; min-width: 0; border: 1px solid #5A564F; border-bottom: 0">
+<sc-for list="{{ roles }}" as="r" hint-placeholder-count="5"><button type="button" class="{{ r.cls }}" aria-pressed="{{ r.on }}" onClick="{{ r.go }}"><span>{{ r.when }}</span><span><b>{{ r.title }}</b><i>{{ r.org }}</i></span><span class="mono" style="color: #A49F96">{{ r.pm }}</span></button></sc-for>
+</div>
+<sc-for list="{{ detail }}" as="d" hint-placeholder-count="1">
+<div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="border-left: 2px solid #F0894A; padding: 4px 0 4px 20px">
+<div class="mono" style="font-size: 11px; color: #F0894A; padding-bottom: 8px">{{ d.kicker }}</div>
+<p class="{{ d.textCls }}" style="margin: 0; font-weight: 500; font-size: 27px; line-height: 1.18">{{ d.text }}</p>
+</div>
+<sc-if value="{{ d.hasBars }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div class="mono" style="font-size: 11px; color: #A49F96">{{ d.barTitle }}</div>
+<div style="display: grid; grid-template-columns: 96px minmax(0, 1fr) 110px; gap: 10px; align-items: center"><span class="mono" style="font-size: 11px; color: #A49F96">Year before</span><div><div class="zbar2" style="{{ d.w0 }}"></div></div><span class="cond" style="font-weight: 700; font-size: 24px; color: #F2EFE8">{{ d.v0 }}</span></div>
+<div style="display: grid; grid-template-columns: 96px minmax(0, 1fr) 110px; gap: 10px; align-items: center"><span class="mono" style="font-size: 11px; color: #A49F96">My year</span><div><div class="zbar2 now" style="width: 100%"></div></div><span class="cond" style="font-weight: 700; font-size: 24px; color: #F0894A">{{ d.v1 }}</span></div>
+<p style="margin: 4px 0 0; font-size: 15px; color: #A49F96">{{ d.barNote }}</p>
+</div>
+</sc-if>
+<sc-if value="{{ d.hasLink }}" hint-placeholder-val="{{ false }}"><p style="margin: 0"><a href="{{ d.href }}">{{ d.link }}</a></p></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="zh"><span>C2</span><h3>Recognition</h3><i></i></div>
+<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
+<div class="ztile"><span>Future Leaders Academy</span><span>1 of 40</span><span>students selected, hosted by ExxonMobil</span></div>
+<div class="ztile"><span>Spectrum Scholar</span><span>1 of 20</span><span>for the 2020 to 2021 academic year</span></div>
+<div class="ztile"><span>Toyota Scholar</span><span>1 of 2</span><span>for involvement in SHPE</span></div>
+<div class="ztile"><span>HSF Scholar</span><span>6%</span><span>of applicants were awarded</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
+<div style="flex: 1 1 420px; min-width: 0; max-width: 640px; display: flex; flex-direction: column; gap: 12px">
+<div class="zh"><span>C3</span><h3>Handing it over</h3><i></i></div>
+<p class="cond" style="margin: 0; font-weight: 500; font-size: 27px; line-height: 1.18; color: #F2EFE8">&ldquo;I am extremely proud of every person on the board this year. I know they will do amazing things and make the organization theirs.&rdquo;</p>
+<p class="mono" style="margin: 0; font-size: 11px; color: #A49F96">June 1, 2022 · the day the next board took office</p>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
+<div class="zh"><span>C4</span><h3>Now</h3><i></i></div>
+<p style="margin: 0">I have led HOLA, Lucid&rsquo;s employee resource group, since May 2025. I oversee its operations, see its initiatives through, and keep it lined up with the people and goals it serves.</p>
+</div>
+</div>
+
+<p style="margin: 0; padding-top: 20px; border-top: 1px solid #2C2A27; max-width: 980px; font-size: 16px; color: #A49F96">The &ldquo;year before&rdquo; bars are worked back from the growth figures: 74.7 percent on 400 members, and 571 percent on a committee of 47. Both quotes are from my 2022 log: <a href="/log/day-6/">day 6</a> and <a href="/log/day-7/">day 7</a>.</p>
+
+</section>
+</div>
+</div>

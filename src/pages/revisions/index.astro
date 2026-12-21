@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import Piece from '../../components/Piece.astro';
+---
+<Base title="Site revisions · Joshua Duarte" description="Every recorded change to this website since October 2020: 246 of them, by month, in the words they were written in." sheet="Revision table">
+<Piece name="H-Rev" minHeight="1700px" fallback="This page needs JavaScript. The full record is public at github.com/joshuaaduarte/Duarte_website." />
+<nav aria-label="More" class="pg-next">
+  <a href="/archive/"><span class="mono">See →</span><span class="cond">Previous site</span></a>
+  <a href="/log/"><span class="mono">Read →</span><span class="cond">Logbook: 60 days</span></a>
+  <a href="/work/"><span class="mono">See →</span><span class="cond">All work</span></a>
+</nav>
+</Base>
+<script>
+  import '../../dc/H-Rev.js';
+</script>
