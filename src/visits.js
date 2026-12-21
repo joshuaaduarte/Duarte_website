@@ -17,15 +17,17 @@ try {
 const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
 
 if (!off && !local) {
-  inject({ mode: 'production', basePath: __BASE_PATH__ }, __CLIENT_CONFIG__);
-
   // Each calculator in the toolbox is its own view, held in the part after #.
-  if (location.pathname.startsWith('/tools/')) {
-    const tool = () => {
-      const id = location.hash.replace(/^#\/?/, '');
+  // Those views are sent by hand so the first one is not counted twice.
+  const toolbox = location.pathname.startsWith('/tools/');
+  inject({ mode: 'production', basePath: __BASE_PATH__, disableAutoTrack: toolbox }, __CLIENT_CONFIG__);
+  if (toolbox) {
+    const view = () => {
+      const id = location.hash.slice(1);
       if (/^[a-z0-9-]+$/.test(id)) pageview({ route: '/tools/[tool]', path: `/tools/${id}` });
+      else pageview({ route: '/tools/', path: '/tools/' });
     };
-    addEventListener('hashchange', tool);
-    tool();
+    addEventListener('hashchange', view);
+    view();
   }
 }
