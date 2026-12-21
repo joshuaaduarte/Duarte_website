@@ -16,6 +16,11 @@
       if (img && seen(img)) return img;
     }
   };
+  // A turn is cut short when the next page has not opted in, like the toolbox. That is fine.
+  const settle = (vt, fn) => {
+    vt.ready.catch(() => {});
+    vt.finished.then(fn, fn);
+  };
   const name = (img) => { if (img) img.style.viewTransitionName = 'part'; return !!img; };
 
   addEventListener('pageswap', (e) => {
@@ -28,7 +33,7 @@
     const img = home ? first() : linked(to);
     const part = name(img);
     try { sessionStorage.setItem(KEY, JSON.stringify({ from: location.pathname, to, part, home, back: e.activation.navigationType === 'traverse' && e.activation.entry.index < navigation.currentEntry.index })); } catch { /* storage is blocked */ }
-    e.viewTransition.finished.finally(() => { if (img) img.style.viewTransitionName = ''; });
+    settle(e.viewTransition, () => { if (img) img.style.viewTransitionName = ''; });
   });
 
   addEventListener('pagereveal', (e) => {
@@ -38,7 +43,7 @@
     if (past?.to !== location.pathname) past = null;
     const img = past?.part ? (past.home ? linked(past.from) : first()) : null;
     root.dataset.turn = name(img) ? 'part' : past?.back ? 'back' : 'on';
-    e.viewTransition.finished.finally(() => {
+    settle(e.viewTransition, () => {
       delete root.dataset.turn;
       if (img) img.style.viewTransitionName = '';
     });

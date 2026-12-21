@@ -11,6 +11,7 @@ export const sheets: Sheet[] = [
 ];
 export const loose = [
   { name: 'Where to start', href: '/start/' },
+  { name: 'On the bench', href: '/bench/' },
   { name: 'Lab', href: '/lab/' },
   { name: 'Workshop', href: '/work/workshop/' },
   { name: 'People', href: '/people/' },
