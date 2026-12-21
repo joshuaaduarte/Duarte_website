@@ -1,0 +1,10 @@
+[
+  {"id": "split-flap", "name": "Split flap display", "line": "Rows of small flaps that turn over to spell things out, like an old departures board.", "tool": "flap"},
+  {"id": "smart-mirror", "name": "Smart mirror", "line": "A mirror with a screen behind the glass.", "tool": "mirror"},
+  {"id": "coffee-table", "name": "Coffee table", "line": "The next piece of furniture.", "tool": "table"},
+  {"id": "coat-rack", "name": "Coat rack with a bowl stand", "line": "A place to hang coats that doubles as a spot for the pet bowls.", "tool": "rail"},
+  {"id": "bookshelf", "name": "Bookshelf", "line": "Shelves for the books.", "tool": "bookcase"},
+  {"id": "plant-monitor", "name": "Plant monitor", "line": "A small connected device that keeps an eye on my plants. I want to make more things like it.", "tool": "battery"},
+  {"id": "kindles", "name": "Kindle revival", "line": "Something to bring my old Kindles back to use."},
+  {"id": "small-journal", "name": "Small journal cover", "line": "A new design, for a smaller journal than the last one.", "tool": "journal"}
+]

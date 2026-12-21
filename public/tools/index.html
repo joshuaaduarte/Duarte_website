@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <title>Maker toolbox · Joshua Duarte</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<meta name="description" content="A set of forty-four calculators for mechanical engineering and making, grouped as design, quality, shop, wood, laser, motion and craft, with a Checks page that tests each one against published values: ISO 286 fits, press fits, bolt torque, tolerance stacks, beams, springs, process capability, control charts, true position, test sample size, drill sizes, bolt circles, speeds and feeds, stock weight, units, steppers and CoreXY, belts, gears, move time, wood movement, board feet, shelf sag, miter angles, cut lists, laser kerf, a finger joint box generator, sheet metal bends, yield, before and after tests, gage R&amp;R, O-ring grooves, hardness conversion, sheet layout, living hinges, 3D print cost, wiring and leather stitching. Pick a tool from the index, type your numbers and the results update as you type. Dark drawing-sheet look with one orange accent and monospaced readouts.">
+<meta name="description" content="A set of fifty-three calculators for mechanical engineering and making, grouped as design, quality, shop, wood, laser, motion, craft and projects, with a Checks page that tests each one against published values: ISO 286 fits, press fits, bolt torque, tolerance stacks, beams, springs, process capability, control charts, true position, test sample size, drill sizes, bolt circles, speeds and feeds, stock weight, units, steppers and CoreXY, belts, gears, move time, wood movement, board feet, shelf sag, miter angles, cut lists, dovetails and box joints, laser kerf, a finger joint box generator, sheet metal bends and a bend test, yield, before and after tests, gage R&amp;R, O-ring grooves, hardness conversion, sheet layout, living hinges, 3D print cost, wiring, leather stitching, and project planners for a split-flap display, bookshelf, coffee table, journal cover, sensor battery life, smart mirror and coat rail. A My shop page saves your own measured kerf, bend and machine values as starting points. Pick a tool from the index, type your numbers and the results update as you type. Dark drawing-sheet look with one orange accent and monospaced readouts.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<meta name="theme-color" content="#121110">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="tools.css">
 </head>
 <body>
@@ -18,23 +21,28 @@
   <dl class="sheet">
     <div><dt>Sheet</dt><dd id="sheet-code">T-01</dd></div>
     <div><dt>Tools</dt><dd id="sheet-count">10</dd></div>
-    <div><dt>Rev</dt><dd>B</dd></div>
+    <div><dt>Rev</dt><dd>C</dd></div>
   </dl>
+  <a class="shop-link" id="shop-link" href="#shop">My shop <span id="shop-count"></span></a>
   <a class="checks-link" id="checks-link" href="#checks"><span id="checks-count"></span> Checks</a>
 </header>
 <div class="frame">
   <nav class="index" aria-label="Tools">
     <div class="find"><input id="find" type="search" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off"><kbd>/</kbd></div>
+    <button type="button" id="browse" aria-expanded="false" aria-controls="nav">All tools</button>
     <p class="find-none" id="find-none" hidden>No tool matches. Try a word like torque, hole or Cpk.</p>
+    <ol id="pins"></ol>
     <ol id="nav"></ol>
   </nav>
   <main id="main"></main>
 </div>
 <footer class="foot">
   <p>Reference values are starting points. Check them against the standard, the drawing or the supplier's data before you cut metal or release a part.</p>
+  <p id="offline"></p>
   <p><a href="/">← joshuaduarte.com</a></p>
 </footer>
 <script src="calc.js"></script>
+<script src="shop.js"></script>
 <script src="checks.js"></script>
 <script src="tools.js"></script>
 </body>

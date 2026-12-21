@@ -1,6 +1,6 @@
 import { DCLogic, mount } from './runtime.js';
 
-class Component extends DCLogic {
+export class Gambit extends DCLogic {
 constructor(props) {
 super(props);
 this.state = Object.assign(this.fresh(), { xray: true });
@@ -17,7 +17,7 @@ const put = (i, p) => { b[i] = p; ids[i] = pz.length; pz.push({ t: p[1], c: p[0]
 for (let c = 0; c < 8; c++) { put(c, 'b' + back[c]); put(8 + c, 'bP'); put(48 + c, 'wP'); put(56 + c, 'w' + back[c]); }
 const h = this.home();
 const start = { b, cr: 'KQkq', ep: -1, half: 0 };
-return { board: b, cr: 'KQkq', ep: -1, half: 0, reps: [this.key(start, 'w')], promo: null, hideOver: false, ids, pz, trays: { w: 0, b: 0 }, car: { x: h[0], y: h[1] }, mag: false, trail: '', sel: -1, log: [], last: null, hist: [], over: '', busy: false, mover: '', carriage: 'Homed, magnet off' };
+return { board: b, cr: 'KQkq', ep: -1, half: 0, reps: [this.key(start, 'w')], promo: null, hideOver: false, ids, pz, trays: { w: 0, b: 0 }, car: { x: h[0], y: h[1] }, mag: false, trail: '', sel: -1, log: [], last: null, hist: [], plies: [], undos: 0, over: '', busy: false, mover: '', carriage: 'Homed, magnet off' };
 }
 name(i) { return 'abcdefgh'[i & 7] + (8 - (i >> 3)); }
 // Position = { b: 64 squares, cr: castling rights 'KQkq', ep: en passant target or -1, half: moves since a capture or pawn move }.
@@ -313,7 +313,7 @@ this.setState({ board: np.b, cr: np.cr, ep: np.ep, half: np.half, reps, ids, pz,
 after(np, reps);
 });
 }
-snapshot(st) { return { board: st.board, cr: st.cr, ep: st.ep, half: st.half, reps: st.reps, ids: st.ids, pz: st.pz.map((q) => Object.assign({}, q)), trays: st.trays, log: st.log, last: st.last }; }
+snapshot(st) { return { board: st.board, cr: st.cr, ep: st.ep, half: st.half, reps: st.reps, ids: st.ids, pz: st.pz.map((q) => Object.assign({}, q)), trays: st.trays, log: st.log, last: st.last, plies: st.plies }; }
 click(i) {
 const st = this.state;
 if (st.over || st.busy) return;
@@ -330,10 +330,10 @@ humanMove(f, t, promo) {
 const st = this.state, p = this.pos(st);
 const m = this.move(p, f, t, promo);
 const hist = st.hist.concat([this.snapshot(st)]);
-this.setState({ hist, log: st.log.concat([{ n: st.log.length + 1, w: this.note(p, m), b: '…' }]), last: { f, t } });
+this.setState({ hist, log: st.log.concat([{ n: st.log.length + 1, w: this.note(p, m), b: '…' }]), last: { f, t }, plies: st.plies.concat([this.name(f) + this.name(t) + m.promo]) });
 this.play(m, 'w', (np, reps) => {
 const over = this.ending(np, 'b', reps);
-if (over) { const log = this.state.log.slice(); log[log.length - 1] = Object.assign({}, log[log.length - 1], { b: '' }); this.setState({ over, log, busy: false, mover: '' }); return; }
+if (over) { const log = this.state.log.slice(); log[log.length - 1] = Object.assign({}, log[log.length - 1], { b: '' }); this.setState({ over, log, busy: false, mover: '' }); if (/You win/.test(over)) window.dispatchEvent(new CustomEvent('gambit:won', { detail: { plies: this.state.plies, undos: this.state.undos } })); return; }
 this.setState({ mover: 'think' });
 this.timer = setTimeout(() => this.blackMove(), 450);
 });
@@ -343,7 +343,7 @@ const st = this.state, p = this.pos(st);
 const m = this.reply(p, st.reps);
 if (!m) { this.setState({ busy: false, mover: '' }); return; }
 const log = st.log.slice(); log[log.length - 1] = Object.assign({}, log[log.length - 1], { b: this.note(p, m) });
-this.setState({ log, last: { f: m.f, t: m.t } });
+this.setState({ log, last: { f: m.f, t: m.t }, plies: st.plies.concat([this.name(m.f) + this.name(m.t) + m.promo]) });
 this.play(m, 'b', (np, reps) => this.setState({ busy: false, mover: '', over: this.ending(np, 'w', reps) }));
 }
 renderVals() {
@@ -412,7 +412,7 @@ noUndo: st.hist.length === 0 || st.busy,
 undo: () => {
 const hh = this.state.hist; if (!hh.length || this.state.busy) return;
 const prev = hh[hh.length - 1];
-this.setState({ board: prev.board, cr: prev.cr, ep: prev.ep, half: prev.half, reps: prev.reps, promo: null, hideOver: false, ids: prev.ids, pz: prev.pz.map((q) => Object.assign({}, q, { z: 2, lift: false })), trays: prev.trays, log: prev.log, last: prev.last, hist: hh.slice(0, -1), sel: -1, over: '', trail: '', mag: false });
+this.setState({ board: prev.board, cr: prev.cr, ep: prev.ep, half: prev.half, reps: prev.reps, promo: null, hideOver: false, ids: prev.ids, pz: prev.pz.map((q) => Object.assign({}, q, { z: 2, lift: false })), trays: prev.trays, log: prev.log, last: prev.last, plies: prev.plies, undos: this.state.undos + 1, hist: hh.slice(0, -1), sel: -1, over: '', trail: '', mag: false });
 },
 reset: () => { this.stop(); this.setState(this.fresh()); },
 promoOpen: !!st.promo && !st.busy,
@@ -421,11 +421,11 @@ const o = st.over, mv = st.log.length;
 const kind = /You win/.test(o) ? 'win' : /Gambit wins/.test(o) ? 'loss' : 'draw';
 const big = kind === 'win' ? 'You win' : kind === 'loss' ? 'Gambit wins' : 'Draw';
 const line = kind === 'win' ? 'You checkmated Gambit in ' + mv + ' moves.' : kind === 'loss' ? 'Gambit checkmated you in ' + mv + ' moves. Take back a move or start over.' : o;
-return { show: !!o && !st.hideOver, cls: 'over-card ' + kind, kicker: kind === 'draw' ? 'Game over' : 'Checkmate', big, line, hide: () => this.setState({ hideOver: true }) };
+return { show: !!o && !st.hideOver, cls: 'over-card ' + kind, won: kind === 'win', again: kind === 'win' ? 'btn' : 'btn on', kicker: kind === 'draw' ? 'Game over' : 'Checkmate', big, line, hide: () => this.setState({ hideOver: true }) };
 })(),
 promoOpts: ['Q', 'R', 'B', 'N'].map((t) => ({ d: S[t].d, det: S[t].det, label: 'Promote to ' + names[t], pick: () => { const pr = this.state.promo; if (pr) this.humanMove(pr.f, pr.t, t); } }))
 };
 }
 }
 
-mount('F-Play', Component, { embed: true });
+mount('F-Play', Gambit, { embed: true });

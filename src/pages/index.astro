@@ -1,5 +1,6 @@
 ---
 import { Image } from 'astro:assets';
+import { now, next } from '../lib/bench';
 import Base from '../layouts/Base.astro';
 import Piece from '../components/Piece.astro';
 import SheetIndex from '../components/SheetIndex.astro';
@@ -57,7 +58,7 @@ const person = {
 import fs from 'node:fs';
 // Tool list read from the toolbox source at build time, so this section never drifts from /tools.
 const toolSrc = fs.readFileSync('public/tools/tools.js', 'utf8');
-const toolCats = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft'];
+const toolCats = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft', 'Projects'];
 const tools = [...toolSrc.matchAll(/id: '([a-z0-9-]+)', cat: '(\w+)', name: '((?:[^'\\]|\\.)*)',\s*blurb: '((?:[^'\\]|\\.)*)'/g)]
   .map((m) => ({ id: m[1], cat: m[2], name: m[3].replace(/\\'/g, "'"), blurb: m[4].replace(/\\'/g, "'") }))
   .sort((a, b) => toolCats.indexOf(a.cat) - toolCats.indexOf(b.cat));
@@ -333,12 +334,17 @@ try {
 <figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="cond" style="font-weight: 600; font-size: 30px; line-height: 1.05; color: #F2EFE8">Leather journal cover</span><span class="mono" style="font-size: 11px; color: #A49F96">Matl leather · Hand cut, saddle stitched</span></figcaption>
 </figure>
 </div>
+<div class="up-next">
+<h3 class="cond">{now.length ? 'On the bench' : 'Up next'}</h3>
+<ul>{(now.length ? now : next).map((p) => <li>{p.name}</li>)}</ul>
+<a href="/bench/" class="mono">See the bench →</a>
+</div>
 </section>
 
 
 <section id="toolbox" aria-label="Maker toolbox" style="border-top: 1.5px solid #5A564F; margin-top: 104px">
 <Piece name="H-Tools" minHeight="520px" fallback="The live bolt circle needs JavaScript. The full toolbox is at /tools/." />
-<div class="ht tb"><p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">{tools.length} tools in seven groups: {toolCats.map((c) => `${c} ${tools.filter((t) => t.cat === c).length}`).join(", ")}. Every one is tested against published values or a hand calculation. <a href="/tools/">Open the toolbox →</a> <a href="/tools/#checks" style="margin-left: 12px">See the checks →</a></p></div>
+<div class="ht tb"><p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">{tools.length} tools in eight groups: {toolCats.map((c) => `${c} ${tools.filter((t) => t.cat === c).length}`).join(", ")}. Every one is tested against published values or a hand calculation. <a href="/tools/">Open the toolbox →</a> <a href="/tools/#checks" style="margin-left: 12px">See the checks →</a></p></div>
 </section>
 
 <section id="experience" style="margin-top: 0; padding: 72px 40px 80px; background: #1B1A18; border-top: 1px solid #5A564F; border-bottom: 1px solid #5A564F; color: #EDEBE4">

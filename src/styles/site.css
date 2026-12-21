@@ -206,3 +206,50 @@ main p:not(.cond):not(.mono){max-width:33em}
 .paper-pick button{min-height:44px;margin-right:-1px;padding:0 14px;border:1px solid #5A564F;background:transparent;color:#D8D3CA;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
 .paper-pick button:hover{position:relative;border-color:#F0894A;color:#F0894A}
 .paper-pick button[aria-pressed=true]{background:#F2EFE8;color:#121110}
+
+/* On the bench, the GitHub strip and the winners' wall */
+.crumb{font-size:13px;color:#A49F96}.crumb a{color:#A49F96}
+.bn{padding:48px 40px 56px;border-top:1.5px solid #5A564F}
+.bn h2{margin:0;font-weight:600;font-size:52px;line-height:1;text-transform:uppercase;letter-spacing:.02em;color:#F2EFE8}
+.bn-note{margin:10px 0 0;font-size:12px;color:#A49F96}
+.bn-list{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));border-top:1.5px solid #5A564F;border-left:1px solid #5A564F}
+.bn-list li{display:flex;flex-direction:column;gap:10px;padding:22px 24px 16px;border-right:1px solid #5A564F;border-bottom:1px solid #5A564F}
+.bn-list .n{font-size:11px;color:#A49F96}
+.bn-list h3{margin:0;font-weight:600;font-size:32px;line-height:1.02;color:#F2EFE8}
+.bn-list p{margin:0;font-size:17px;line-height:1.45}
+.bn-list a,.gh-link{display:inline-flex;align-items:center;min-height:44px;font-size:12px}
+.bn-list a{margin-top:auto}
+.bn-posts{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:32px 24px;align-items:start}
+.bn-posts figure{margin:0;display:flex;flex-direction:column;gap:12px}
+.bn-posts img{display:block;width:100%;height:auto;border:1px solid #5A564F}
+.bn-posts figcaption{display:flex;flex-direction:column;gap:4px}
+.bn-posts .mono{font-size:11px;color:#A49F96}
+.gh-strip{margin-top:28px;overflow-x:auto}
+.gh-strip svg{display:block;width:100%;min-width:620px;height:auto}
+.gh-strip .bar{fill:#E8763A}
+.gh-strip .hit{fill:transparent}
+.gh-strip g:hover .bar{fill:#F2EFE8}
+.gh-strip .base,.gh-strip .tick{stroke:#5A564F;stroke-width:1.5;fill:none}
+.gh-strip text{fill:#A49F96;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px}
+.gh-sum{margin:20px 0 8px;display:flex;flex-wrap:wrap;gap:16px 48px}
+.gh-sum dt{font-size:12px;color:#A49F96}
+.gh-sum dd{margin:4px 0 0;font-weight:600;font-size:36px;line-height:1;color:#F2EFE8}
+.up-next{margin-top:40px;padding:20px 24px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 28px;border:1px solid #5A564F}
+.up-next h3{margin:0;font-weight:600;font-size:30px;line-height:1.05;color:#F2EFE8}
+.up-next ul{list-style:none;margin:0;padding:0;flex:1 1 420px;display:flex;flex-wrap:wrap;gap:4px 22px}
+.up-next a{display:inline-flex;align-items:center;min-height:44px;font-size:13px}
+.wall-list{list-style:none;margin:28px 0 0;padding:0;border-top:1px solid #5A564F}
+.wall-list li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;padding:14px 0;border-bottom:1px solid #2C2A27}
+.wall-list .cond{font-weight:600;font-size:26px;color:#F2EFE8;overflow-wrap:anywhere}
+.wall-list .mono{font-size:12px;color:#A49F96}
+.wall form,.bp{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
+.wall form{margin-top:28px;padding:24px;border:1.5px solid #E8763A}
+.wall form[hidden],.bn[hidden],.bp [hidden]{display:none}
+.wall form p,.bp p{margin:0;max-width:33em}
+.bp{padding:0 40px 64px}
+.wall label,.bp label{display:flex;flex-direction:column;gap:8px;width:100%;max-width:520px}
+.wall label .mono,.bp label .mono{font-size:12px;color:#A49F96}
+.wall input,.bp input,.bp textarea,.bp select{box-sizing:border-box;width:100%;min-height:48px;padding:11px 14px;border:1px solid #6F6B66;border-radius:0;background:#1B1A18;color:#F2EFE8;font:inherit;font-size:17px}
+.wall button,.bp button{border:0;cursor:pointer}
+.bp img{display:block;max-width:min(520px,100%);height:auto;border:1px solid #5A564F}
+@media (max-width:860px){.bn{padding:36px 20px 44px}.bn h2{font-size:44px}.bp{padding:0 20px 48px}}

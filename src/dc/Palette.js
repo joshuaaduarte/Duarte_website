@@ -29,6 +29,7 @@ const COMMANDS = [
   { g: 'Go to', code: '60', label: 'Logbook: 60 days', hint: 'Summer 2022', href: '/log/', key: 'blog log' },
   { g: 'Go to', code: 'BL', label: 'Original blog index', hint: 'As written', href: '/blog/blog.html', key: 'blog old' },
   { g: 'Go to', code: 'M', label: 'Made by hand', hint: '7 pieces', href: '/work/workshop/', key: 'workshop wood leather sewing chair' },
+  { g: 'Go to', code: 'UP', label: 'On the bench', hint: 'Up next', href: '/bench/', key: 'bench next planned building github' },
   { g: 'Go to', code: 'P', label: 'People', hint: 'Community', href: '/people/', key: 'people community shpe hola' },
   { g: 'Go to', code: 'R', label: 'Site revisions', hint: 'Since 2020', href: '/revisions/', key: 'revisions history' },
   { g: 'Go to', code: 'JD', label: 'Maker toolbox', hint: 'Calculators', href: '/tools/', key: 'tools' },

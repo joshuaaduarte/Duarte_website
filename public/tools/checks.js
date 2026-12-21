@@ -11,6 +11,7 @@
   'use strict';
   var C = typeof module !== 'undefined' && module.exports ? require('./calc.js') : root.Calc;
   var SEARCHED = 'confirmed by web search on 21 Dec 2026';
+  var Shop = typeof module !== 'undefined' && module.exports ? require('./shop.js') : root.Shop;
   var TOOLS = [];
   function fieldsOf(t) { return [].concat.apply([], (t.groups || [{ fields: t.fields }]).map(function (g) { return g.fields; })).filter(function (f) { return f.id; }); }
   function runTool(id, input) {
@@ -254,6 +255,108 @@
     return bad;
   }, 0);
 
+  /* ---- bend test ---- */
+  check('ktest', 'ref', 'K-factor from a published test bend: 0.060 in sheet and radius, 6.000 in strip, legs 3.054 and 3.056', 'SolidWorks forum worked example: 0.38, ' + SEARCHED, function () { return tool('ktest', { t: 1.524, r: 1.524, ang: 90, flat: 152.4, l1: 77.5716, l2: 77.6224 }, 'K-factor'); }, 0.38, 0.005);
+  check('ktest', 'prop', 'Bends made with a known K-factor give the same K-factor back (largest error)', 'Sheet metal bend run forwards, Bend test run backwards, 60 combinations', function () {
+    var worst = 0;
+    [0.5, 1, 2, 3, 6].forEach(function (t) { [0.5, 2, 8].forEach(function (r) { [30, 60, 90, 120].forEach(function (a) {
+      var flat = 100 - C.bend(t, r, a, 0.37).deduction; worst = Math.max(worst, Math.abs(C.kFromTest(t, r, a, flat, 60, 40).k - 0.37));
+    }); }); });
+    return worst;
+  }, 0, 1e-9);
+
+  /* ---- wood joints ---- */
+  check('joint', 'ref', 'Slope of 1:8 in degrees', 'Popular Woodworking dovetail layout article: 7.1, ' + SEARCHED, function () { return tool('joint', { ratio: 8 }, 'Slope'); }, 7.1);
+  check('joint', 'ref', 'Slope of 1:6 in degrees', 'Popular Woodworking dovetail layout article: 9.5, ' + SEARCHED, function () { return tool('joint', { ratio: 6 }, 'Slope'); }, 9.5);
+  check('joint', 'hand', 'Tail width at the end: 120 mm board, 3 tails, 6 mm half pins, 8 mm pins (mm)', '(120 − 2 × 6 − 2 × 8) / 3', function () { return tool('joint', {}, 'Tail at'); }, 30.7, 1e-9);
+  check('joint', 'prop', 'Tails and pins fill the board exactly, with no overlap, at the end and at the baseline (failures)', '360 layouts', function () {
+    var bad = 0;
+    [60, 120, 300].forEach(function (w) { [1, 2, 3, 5].forEach(function (n) { [3, 6].forEach(function (h) { [4, 8, 12].forEach(function (g) { [6, 7, 8].forEach(function (q) { [6, 12].forEach(function (t) {
+      var d = C.dovetail(w, n, h, g, t, q);
+      if (!(d.base > 0)) return;
+      var atEnd = 2 * h + (n - 1) * g + n * d.end, atBase = 2 * d.halfBase + (n - 1) * d.pinBase + n * d.base, m = d.marks, last = m[n - 1];
+      if (Math.abs(atEnd - w) > 1e-9 || Math.abs(atBase - w) > 1e-9 || Math.abs(w - last[1] - h) > 1e-9 || Math.abs(w - last[3] - d.halfBase) > 1e-9) bad++;
+      for (var i = 1; i < n; i++) if (m[i][0] <= m[i - 1][1] || m[i][2] <= m[i - 1][3]) bad++;
+    }); }); }); }); }); });
+    return bad;
+  }, 0);
+
+  /* ---- projects ---- */
+  check('flap', 'ref', '28BYJ-48 half steps per turn, from its gear teeth', 'Published count of the opened gearbox: 4075.7728, ' + SEARCHED, function () { return tool('flap', { micro: 2, n: 2 }, 'Steps per flap') * 2; }, 4075.7728, 0.002);
+  check('flap', 'hand', 'Steps per flap, 40 flaps, 2048 steps', '2048 / 40', function () { return tool('flap', { motor: 'byj64' }, 'Steps per flap'); }, 51.2);
+  check('flap', 'prop', 'Rounded targets counted from zero never drift, over 1000 turns (largest error in steps)', 'The method given in the notes, simulated', function () {
+    var rev = C.MOTOR_STEPS.byj, n = 40, worst = 0;
+    for (var i = 0; i < n * 1000; i++) worst = Math.max(worst, Math.abs(Math.round(i * rev / n) - i * rev / n));
+    return worst <= 0.5 ? 0 : worst;
+  }, 0);
+  check('flap', 'prop', 'Turns until one flap wrong agrees with a step by step simulation (difference in turns)', 'Rounded step count added again and again', function () {
+    var rev = C.MOTOR_STEPS.byj, n = 40, per = rev / n, sent = 0, i = 0;
+    while (Math.abs(sent - i * per) < per) { sent += Math.round(per); i++; }
+    return Math.abs(i / n - C.flapDrive(n, rev).turns);
+  }, 0, 0.03);
+  check('bookcase', 'prop', 'Boards and openings add up to the outside size (failures)', '240 bookshelves', function () {
+    var bad = 0;
+    [24, 32, 48].forEach(function (w) { [30, 60, 84].forEach(function (h) { [0.72, 0.75].forEach(function (t) { [0, 1, 3, 5].forEach(function (n) { [0, 0.25].forEach(function (g) { [0, 3].forEach(function (k) {
+      var b = C.bookcase(w, h, 12, t, n, g, k, 0.25);
+      if (Math.abs(k + (n + 2) * t + (n + 1) * b.opening - h) > 1e-9 || Math.abs(b.shelf - 2 * g + 2 * t - w) > 1e-9) bad++;
+    }); }); }); }); }); });
+    return bad;
+  }, 0);
+  check('bookcase', 'hand', 'Clear height: 60 in tall, 3 in kick, 4 shelves, 0.72 in boards (in)', '(60 − 3 − 6 × 0.72) / 5', function () { return tool('bookcase', {}, 'Clear height'); }, 10.54, 0.005);
+  check('table', 'hand', 'Long apron: 44 in top, 1 in overhang, 1.75 in legs, 1 in tenons (in)', '44 − 2 − 3.5 + 2', function () { return C.apronTable(44, 22, 0.875, 17, 1.75, 1, 1).long; }, 40.5);
+  check('table', 'prop', 'Top movement matches the Wood movement tool (difference, in)', 'Same board in both tools', function () { return tool('table', {}, 'Top moves') - tool('wood', { w: 22, sp: 'walnut', cut: 't', lo: 30, hi: 65, temp: 21 }, 'Seasonal'); }, 0, 1e-9);
+  check('journal', 'hand', 'Outside height for a 140 mm notebook (mm)', '140 + 2 × (3.5 + 2)', function () { return C.journal(90, 140, 14, 1.6, 3.5, 2, 55).h; }, 151);
+  check('journal', 'prop', 'Width equals the length of the leather traced round the notebook (difference, mm)', 'Path at mid-thickness added up in 20,000 pieces', function () {
+    var r = 0.8, side = 90 + 5.5, len = 2 * side + 14, n = 10000, x = r, y = 0;
+    for (var i = 1; i <= n; i++) { var a = Math.PI / 2 * i / n, X = r * Math.cos(a), Y = r * Math.sin(a); len += 2 * Math.hypot(X - x, Y - y); x = X; y = Y; }
+    return Math.abs(len - C.journal(90, 140, 14, 1.6, 3.5, 2, 55).w);
+  }, 0, 1e-4);
+  check('battery', 'ref', 'Days from 1600 mAh at an average of 0.615 mA', 'Published ESP32 worked example: about 108, ' + SEARCHED, function () { return C.batteryLife(1600, 615, 0, 0, 600, 0).days; }, 108, 0.5);
+  check('battery', 'hand', 'Average current: 120 mA for 5 s every hour, 10 µA asleep (µA)', '120000 × 5 / 3600 + 10 × 3595 / 3600', function () { return tool('battery', {}, 'Average'); }, 177, 0.5);
+  check('battery', 'prop', 'Self-discharge formula matches an hour by hour simulation (difference in days)', '2000 mAh, 0.18 mA, 3 % a month', function () {
+    var q = 2000, k = -Math.log(0.97) / (30.44 * 24), h = 0;
+    while (q > 0) { q -= 0.18 + k * q; h++; }
+    return Math.abs(h / 24 - C.batteryLife(2000, 180, 0, 0, 3600, 3).days);
+  }, 0, 0.3);
+  check('mirror', 'hand', 'Width of a 24 in 16:9 picture (mm)', '24 × 25.4 × 16 / √337', function () { return C.screen(24, 16, 9).w; }, 531.3, 0.05);
+  check('mirror', 'ref', 'Weight of 1 m² of 4 mm glass (kg)', 'Published 2.5 kg/m² per mm, ' + SEARCHED, function () { return tool('mirror', { gw: 1000, gh: 1000, gt: 4, kg: 0 }, 'Weight'); }, 10);
+  check('rail', 'ref', 'Allowable pull of a 0.190 in screw in wood of density 0.45, per inch (lb)', 'Engineering ToolBox worked example: 109, ' + SEARCHED, function () { return C.screwHold(0.45, 0.19 * 25.4, 25.4) / 0.453592; }, 109, 1);
+  check('rail', 'hand', 'Hook spacing: 900 mm, 6 hooks, 75 mm ends (mm)', '(900 − 150) / 5', function () { return tool('rail', {}, 'Hook spacing'); }, 150);
+  check('rail', 'hand', 'Wood between two 150 mm bowls in 900 mm (mm)', '(900 − 300) / 3', function () { return tool('rail', {}, 'Wood between'); }, 200);
+
+  /* ---- my shop ---- */
+  var SAMPLE = { sheets: [{ id: 'a', name: 'Birch', t: 3.05, kerf: 0.12, p: 100, v: 3 }, { id: 'b', name: 'MDF', t: 2.9 }], bends: [{ id: 'c', name: '5052', t: 2, r: 1.6, k: 0.42 }], bench: { sawMm: 2.4, sq: 57 }, active: { sheet: 'a', bend: 'c' } };
+  check('shop', 'prop', 'Every tool field My shop fills in really exists (missing)', 'Compared with the live list of tools', function () {
+    var miss = 0, all = [];
+    Object.keys(Shop.FILLS).forEach(function (g) { Object.keys(Shop.FILLS[g]).forEach(function (k) { all = all.concat(Shop.FILLS[g][k]); }); });
+    all.concat(Shop.GUESSES).forEach(function (p) { p = p.split('.'); var t = TOOLS.filter(function (x) { return x.id === p[0]; })[0]; if (!t || !fieldsOf(t).some(function (f) { return f.id === p[1] && !f.options; })) miss++; });
+    return miss;
+  }, 0);
+  check('shop', 'hand', 'The sheet in use sets the kerf in the box tool (mm)', 'Saved as 0.12', function () { return Shop.fills(Shop.clean(SAMPLE))['box.kerf']; }, 0.12);
+  check('shop', 'prop', 'A sheet with no measured kerf leaves the box tool alone (values filled)', 'MDF saved without a kerf', function () { var s = Shop.clean(SAMPLE); s.active.sheet = 'b'; return Shop.fills(s)['box.kerf'] === undefined ? 0 : 1; }, 0);
+  check('shop', 'prop', 'A backup restores exactly what was copied (differences)', 'Round trip', function () { var s = Shop.clean(SAMPLE); return JSON.stringify(Shop.fromBackup(Shop.toBackup(s))) === JSON.stringify(s) ? 0 : 1; }, 0);
+  check('shop', 'prop', 'Damaged backups and impossible values are refused (let through)', '14 bad inputs', function () {
+    var bad = 0;
+    ['', 'hello', '{}', '[]', 'null', '{"toolbox":1}', '{"toolbox":2,"shop":{}}'].forEach(function (x) { if (Shop.fromBackup(x) !== null) bad++; });
+    [{ sheets: 'x' }, { sheets: [null, 5, {}] }, { sheets: [{ id: 'a', name: 'n', t: -1 }] }, { sheets: [{ id: 'a', name: '', t: 3 }] }, { bends: [{ id: 'a', name: 'n', k: 0.9 }] }].forEach(function (d) { var s = Shop.clean(d); if (s.sheets.length || s.bends.length) bad++; });
+    if (Object.keys(Shop.clean({ bench: { sq: 'NaN', sawMm: 1e9, nope: 3 } }).bench).length) bad++;
+    if (Shop.clean({ active: { sheet: 'gone' } }).active.sheet) bad++;
+    return bad;
+  }, 0);
+
+  check('all', 'prop', 'No input box shares a page id with a results panel, and no label hides a µ behind capitals (clashes)', 'Labels are shown in capitals, where µA would read as MA', function () {
+    var ids = {}, bad = 0;
+    TOOLS.forEach(function (t) {
+      [t.id + '-out'].concat(fieldsOf(t).map(function (f) { return t.id + '-' + f.id; })).forEach(function (i) { if (ids[i]) bad++; ids[i] = 1; });
+      fieldsOf(t).forEach(function (f) { if (/µ/.test(f.label)) bad++; });
+      (t.presets || []).forEach(function (p) { if (/µ/.test(p[0])) bad++; });
+      var r = runTool(t.id);
+      r.tiles.forEach(function (x) { if (/µ/.test(x.k)) bad++; });
+      if (/µ/.test(String(r.status)) || /<th>[^<]*µ/.test(r.table || '')) bad++;
+    });
+    return bad;
+  }, 0);
+
   /* Where each tool's numbers come from, and what still needs checking.
      status: 'ok' = confirmed against a published source, 'memory' = typed from memory and not yet confirmed,
              'bench' = depends on your machine or material, so it has to be measured. */
@@ -274,6 +377,15 @@
     engrave: [['ok', 'xTool D1 Pro 10 W: top speed 400 mm/s and spot size 0.08 × 0.06 mm confirmed in several reviews.'], ['memory', 'Published cut settings for 3 mm basswood plywood disagree between sources (3 to 5 mm/s, one to three passes).'], ['bench', 'Machines slow down at the end of each pass, so real jobs take 10 to 30 % longer.']],
     spring: [['ok', 'Shear modulus for all three wires matches published spring tables.']],
     weight: [['memory', 'Densities are typical. Wood varies by 10 % or more.']],
+    flap: [['ok', 'The 28BYJ-48 gear teeth and the 0.76 mm, 54 × 42.8 mm flaps are published figures.'], ['bench', 'Steps per turn of your motor, its current, and whether the hanging flaps clear the frame.']],
+    bookcase: [['ok', 'Shelf spacing, depth and span guidance comes from a published shelf design guide.'], ['memory', 'The 22 lb per foot of books used for the sag check was not looked up.'], ['bench', 'Measure your sheet. Plywood sold as 3/4 in is usually thinner.']],
+    table: [['ok', 'Wood movement uses the confirmed Wood Handbook coefficients.'], ['bench', 'The real humidity swing in your room.']],
+    journal: [['ok', 'Pocket (90 × 140 mm), 3 1/2 × 5 1/2 in and A6 sizes are published. A5 is the ISO size.'], ['bench', 'Your notebook, with its cover on, and how much ease your leather needs.']],
+    battery: [['ok', 'ESP32 sleep at 10 µA, a dev board at 3.8 mA and self-discharge of 1 to 3 % a month are published measurements.'], ['bench', 'Sleep current, awake current and awake time of your own board.']],
+    mirror: [['ok', 'Glass weight per square metre is published.'], ['memory', 'Acrylic density of 1.19 was not confirmed.'], ['bench', 'The panel outside its metal edge, and how bright it looks through your mirror.']],
+    rail: [['ok', 'The screw formula reproduces its published example.'], ['memory', 'Stud density of 0.42 is a typical value for spruce, pine and fir, not looked up.'], ['bench', 'Bowl size under the rim, and that every screw is in a stud.']],
+    ktest: [['ok', 'The formula reproduces a published test bend. Two published calculators use the same formula.'], ['bench', 'The result is only as good as your measurements. The tool shows how much a 0.1 mm error matters.']],
+    joint: [['ok', 'The 1:6 and 1:8 slopes and their angles are published conventions.'], ['bench', 'The real width of your cutter, and whether the joint is tight. Test on scrap.']],
     bend: [['bench', 'K-factor depends on your material and tooling. Bend a test strip.']],
     stitch: [['bench', 'Thread use varies with how hard you pull and the thread size. Check against one real seam.']],
     gambit: [['bench', 'Square size, speed and acceleration are placeholders until the real Gambit numbers go in.']],
