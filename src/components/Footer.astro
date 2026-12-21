@@ -26,6 +26,9 @@ const built = new Date().toLocaleDateString('en-US', { month: 'short', year: 'nu
       <a href="/tools/">Maker toolbox</a>
       <a href="/archive/">Previous site</a><a href="/revisions/">Site revisions</a><a href="/colophon/">Notes on this drawing</a>
     </nav>
+    <div class="mono paper-pick" role="group" aria-label="Paper" data-paper-pick>
+      <span>Paper</span><button type="button" data-paper="" aria-pressed="true">Black line</button><button type="button" data-paper="vellum" aria-pressed="false">Vellum</button><button type="button" data-paper="blueprint" aria-pressed="false">Blueprint</button>
+    </div>
   </div>
   <div class="mono titleblock">
     <div><span>Drawn</span><b>J. Duarte</b></div>
@@ -35,3 +38,12 @@ const built = new Date().toLocaleDateString('en-US', { month: 'short', year: 'nu
     <div class="wide"><span>Title</span><b class="cond">joshuaduarte.com</b></div>
   </div>
 </footer>
+<script>
+  // The colors themselves come from scripts/paper.mjs at build time.
+  import { setPaper, paper } from '../paper.js';
+  const pick = [...document.querySelectorAll<HTMLButtonElement>('[data-paper-pick] button')];
+  const show = () => pick.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.paper === paper())));
+  pick.forEach((b) => b.addEventListener('click', () => setPaper(b.dataset.paper!)));
+  addEventListener('paperchange', show);
+  show();
+</script>

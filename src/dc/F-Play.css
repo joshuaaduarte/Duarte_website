@@ -22,7 +22,7 @@
 .prm .b{fill:#F7F5F0;stroke:#121110;stroke-width:1.5;stroke-linejoin:round}.prm .dt{fill:none;stroke:#121110;stroke-width:1.5;stroke-linecap:round}
 .sq:focus-visible{outline:3px solid #F2EFE8;outline-offset:-3px;z-index:1}
 .sq:disabled{cursor:default}
-.co{position:absolute;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;line-height:1;color:#3A3732;pointer-events:none}
+.co{position:absolute;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;line-height:1;color:#121110;pointer-events:none}
 .sq.dk .co{color:#CFC9BE}
 .co.rk{left:4px;top:4px}.co.fl{right:4px;bottom:4px}
 .dot{position:absolute;left:37%;top:37%;width:26%;height:26%;border-radius:50%;background:#E8763A;pointer-events:none}

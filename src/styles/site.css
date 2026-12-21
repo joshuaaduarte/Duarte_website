@@ -199,3 +199,10 @@ img{max-width:100%}
 
 /* No line of reading text runs past about 80 characters. Pieces that need less set it inline. */
 main p:not(.cond):not(.mono){max-width:33em}
+
+/* Footer: pick a paper */
+.paper-pick{display:flex;flex-wrap:wrap;align-items:center;font-size:12px;color:#A49F96}
+.paper-pick span{margin-right:16px}
+.paper-pick button{min-height:44px;margin-right:-1px;padding:0 14px;border:1px solid #5A564F;background:transparent;color:#D8D3CA;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.paper-pick button:hover{position:relative;border-color:#F0894A;color:#F0894A}
+.paper-pick button[aria-pressed=true]{background:#F2EFE8;color:#121110}

@@ -1,4 +1,5 @@
 import { DCLogic, mount } from './runtime.js';
+import { setPaper } from '../paper.js';
 
 // The command menu: Cmd/Ctrl+K or "/" from anywhere, or the button in the header.
 const EMAIL = 'joshua.duarte151@gmail.com';
@@ -37,6 +38,9 @@ const COMMANDS = [
   { g: 'Do', code: '✉', label: 'Write me an email', hint: 'Mail', href: 'mailto:' + EMAIL },
   { g: 'Do', code: 'in', label: 'Open LinkedIn', hint: 'New page', href: 'https://www.linkedin.com/in/joshua-duarte/' },
   { g: 'Do', code: '⌀', label: 'Inspect this page', hint: 'It measures itself', inspect: true, key: 'inspect measure contrast' },
+  { g: 'Do', code: '□', label: 'Paper: vellum', hint: 'Light', paper: 'vellum', key: 'vellum light theme' },
+  { g: 'Do', code: '▦', label: 'Paper: blueprint', hint: 'Blue', paper: 'blueprint', key: 'blueprint blue theme' },
+  { g: 'Do', code: '■', label: 'Paper: black line', hint: 'As drawn', paper: '', key: 'dark black theme' },
   { g: 'Do', code: '✎', label: 'Watch the home page draw itself', hint: '2 seconds', href: '/?draw', key: 'draw intro opening' },
   { g: 'Do', code: '</>', label: 'Open GitHub', hint: 'New page', href: 'https://github.com/joshuaaduarte' },
   { g: 'Hidden', code: '>_', label: 'Terminal mode', hint: 'For the curious', term: true },
@@ -92,7 +96,10 @@ class Component extends DCLogic {
     else window.location.href = href;
   }
   run(c) {
-    if (c.term) {
+    if (c.paper !== undefined) {
+      setPaper(c.paper);
+      this.close();
+    } else if (c.term) {
       this.setState({ mode: 'term', q: '', active: 0, toast: '', cmd: '', lines: this.banner() });
       this.focus('tq');
     } else if (c.inspect) {
@@ -131,7 +138,7 @@ class Component extends DCLogic {
   renderVals() {
     const st = this.state;
     const q = st.q.trim().toLowerCase();
-    const hits = COMMANDS.filter((c) => !q || c.label.toLowerCase().indexOf(q) >= 0 || (c.key || '').indexOf(q) === 0 || (q.length > 2 && 'terminal'.indexOf(q) === 0 && c.g === 'Hidden'));
+    const hits = COMMANDS.filter((c) => !q || c.label.toLowerCase().indexOf(q) >= 0 || (c.key || '').split(' ').some((k) => k.indexOf(q) === 0) || (q.length > 2 && 'terminal'.indexOf(q) === 0 && c.g === 'Hidden'));
     const visible = q ? hits : hits.filter((c) => c.g !== 'Hidden');
     const active = Math.min(st.active, Math.max(visible.length - 1, 0));
     const rows = [];
