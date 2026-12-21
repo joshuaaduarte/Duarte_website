@@ -81,6 +81,8 @@ function build(node, scope, out) {
     }
     if (whole) {
       const v = lookup(whole[1], scope);
+      // aria-pressed and friends need the word "true" or "false", not a bare attribute.
+      if (typeof v === 'boolean' && name.startsWith('aria-')) { el.setAttribute(name, String(v)); continue; }
       if (v === false || v == null) continue;
       el.setAttribute(name, v === true ? '' : String(v));
     } else {

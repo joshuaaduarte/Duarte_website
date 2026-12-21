@@ -28,7 +28,7 @@ renderVals() {
 const cur = R.find(x => x.key === this.state.r);
 return {
 rootCls: this.props.embed ? 'hq emb' : 'hq',
-tabs: R.map(x => ({ label: x.label, on: x.key === cur.key, cls: 'qbtn' + (x.key === cur.key ? ' on' : ''), go: () => { this.setState({ r: x.key }); history.replaceState(null, '', '#' + x.key); } })),
+tabs: R.map(x => ({ label: x.label, on: String(x.key === cur.key), cls: 'qbtn' + (x.key === cur.key ? ' on' : ''), go: () => { this.setState({ r: x.key }); history.replaceState(null, '', '#' + x.key); } })),
 view: [{ key: cur.key, kicker: cur.kicker, head: cur.head, body: cur.body, total: cur.total,
 ops: cur.ops.map(o => ({ op: o[0], name: o[1], why: o[2], href: o[3], time: o[4] })) }]
 };
