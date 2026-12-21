@@ -28,3 +28,7 @@
 .ht a.card:hover .code span:last-child{color:#F0894A}
 .ht .card[hidden]{display:none}
 @media (max-width:860px){.tb{padding:0 20px 48px}}
+.ht .grid.short .card:nth-child(n+11){display:none}
+.tb-more{min-height:48px;padding:0 20px;border:1px solid #D8D3CA;background:transparent;color:#F2EFE8;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.tb-more:hover{background:#2B1C12}
+@media (max-width:860px){.ht .grid.short .card:nth-child(n+7){display:none}}

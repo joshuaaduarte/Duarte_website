@@ -1,0 +1,15 @@
+// Sitemap: the new pages, the 60 log entries, and the original blog pages.
+import type { APIRoute } from 'astro';
+
+const SITE = 'https://www.joshuaduarte.com';
+const paths = [
+  '/', '/work/', '/work/gambit/', '/log/', '/tools/', '/archive/', '/blog/blog.html', '/blog/visionPro.html',
+  ...Array.from({ length: 60 }, (_, i) => `/log/day-${i + 1}/`),
+  ...Array.from({ length: 60 }, (_, i) => `/blog/pages/day${i + 1}.html`),
+];
+
+export const GET: APIRoute = () =>
+  new Response(
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join('\n')}\n</urlset>\n`,
+    { headers: { 'Content-Type': 'application/xml' } },
+  );
