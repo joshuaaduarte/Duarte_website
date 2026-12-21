@@ -1,0 +1,108 @@
+---
+import fs from 'node:fs';
+import Base from '../../layouts/Base.astro';
+import { readAll, webPath } from '../../lib/log.mjs';
+
+export function getStaticPaths() {
+  const all = readAll();
+  return all.map((e, i) => ({ params: { day: `day-${e.n}` }, props: { e, prev: all[i - 1] ?? null, next: all[i + 1] ?? null } }));
+}
+const { e, prev, next } = Astro.props;
+const sizes = JSON.parse(fs.readFileSync('public/log-media/manifest.json', 'utf8'));
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// Group the entry into sections, and runs of photos into one figure row.
+type Item = { type: 'p'; html: string } | { type: 'imgs'; imgs: { src: string; caption: string }[] };
+const secs: { title: string; items: Item[] }[] = [];
+for (const b of e.blocks) {
+  if (b.type === 'h2') { secs.push({ title: b.text, items: [] }); continue; }
+  if (!secs.length) secs.push({ title: '', items: [] });
+  const items = secs[secs.length - 1].items;
+  if (b.type === 'p') items.push({ type: 'p', html: b.html });
+  else { const last = items[items.length - 1]; if (last && last.type === 'imgs') last.imgs.push(b); else items.push({ type: 'imgs', imgs: [b] }); }
+}
+const letter = (i: number) => String.fromCharCode(65 + i);
+const firstText = (e.blocks.find((b: any) => b.type === 'p') as any)?.html.replace(/<[^>]+>/g, '') ?? '';
+const desc = `Day ${e.n} of 60, ${e.posted}. ${firstText.slice(0, 150)}${firstText.length > 150 ? '…' : ''}`;
+let fig = 0;
+---
+<Base title={`${e.title} · Day ${e.n} of 60 · Joshua Duarte`} description={desc} sheet={`Logbook · Day ${pad(e.n)} of 60`}>
+<article class="le">
+  <header class="le-top">
+    <div class="mono le-crumb"><a href="/log/">Logbook</a> / Day {pad(e.n)} of 60 / {e.posted}</div>
+    <h1 class="cond">{e.title}</h1>
+    <div class="le-tags">{e.sections.map((s: string) => <span class={/gambit/i.test(s) ? 'g' : ''}>{s}</span>)}</div>
+  </header>
+
+  {e.hero && sizes[e.hero] && (
+    <figure class="le-hero"><img src={webPath(e.hero)} width={sizes[e.hero].w} height={sizes[e.hero].h} alt="" loading="eager" /></figure>
+  )}
+
+  {secs.map((s, i) => (
+    <section class="le-sec">
+      <h2>{s.title ? `${letter(i)} · ${s.title}` : ''}</h2>
+      <div>
+        {s.items.map((it) => it.type === 'p'
+          ? <p set:html={it.html} />
+          : <div class={`le-figs n${Math.min(it.imgs.length, 3)}`}>
+              {it.imgs.map((im) => { fig++; const z = sizes[im.src]; return (
+                <figure><a href={im.src}><img src={webPath(im.src)} width={z?.w} height={z?.h} alt={im.caption || `Photo from day ${e.n}`} loading="lazy" decoding="async" /></a><figcaption>Fig. {fig}{im.caption ? ` · ${im.caption}` : ''}</figcaption></figure>
+              ); })}
+            </div>
+        )}
+      </div>
+    </section>
+  ))}
+
+  <p class="le-note">Written {e.posted}, shown here as I wrote it. <a href={`/blog/pages/day${e.n}.html`}>See the original page →</a></p>
+
+  <nav aria-label="Other entries" class="le-nav">
+    {prev ? <a href={`/log/day-${prev.n}/`}><span class="mono">← Day {pad(prev.n)}</span><span class="cond">{prev.title}</span></a> : <a href="/log/"><span class="mono">← Back to</span><span class="cond">The logbook</span></a>}
+    {next ? <a href={`/log/day-${next.n}/`}><span class="mono">Day {pad(next.n)} →</span><span class="cond">{next.title}</span></a> : <a href="/log/"><span class="mono">End of the log →</span><span class="cond">Back to the logbook</span></a>}
+  </nav>
+</article>
+</Base>
+
+<style is:global>
+.le{font-size:19px;line-height:1.65}
+.le-top{padding:56px 40px 36px;display:flex;flex-direction:column;gap:18px}
+.le-crumb{font-size:13px;color:#A49F96}
+.le-crumb a{color:#A49F96}
+.le-top h1{margin:0;max-width:1100px;font-weight:700;font-size:clamp(52px,8vw,120px);line-height:.92;text-transform:uppercase;letter-spacing:.01em;color:#F2EFE8;overflow-wrap:anywhere}
+.le-tags{display:flex;flex-wrap:wrap;gap:6px}
+.le-tags span{padding:4px 10px;border:1px solid #5A564F;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#D8D3CA}
+.le-tags span.g{border-color:#E8763A;color:#F0894A}
+.le-hero{margin:0;padding:0 40px}
+.le-hero img{display:block;width:100%;height:min(560px,56vw);object-fit:cover;border:1px solid #5A564F;background:#1B1917}
+.le-sec{padding:64px 40px 0;display:flex;flex-wrap:wrap;gap:20px 48px}
+.le-sec>h2{flex:1 1 220px;margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:500;font-size:13px;line-height:1.5;letter-spacing:.06em;text-transform:uppercase;color:#F0894A}
+.le-sec>div{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.le-sec p{margin:0;max-width:720px;color:#E4E0D7}
+.le-figs{display:grid;gap:16px;max-width:960px;margin:10px 0}
+.le-figs.n1{max-width:720px}
+.le-figs.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.le-figs.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.le-figs figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.le-figs img{display:block;width:100%;height:auto;border:1px solid #5A564F;background:#1B1917}
+.le-figs.n2 img,.le-figs.n3 img{aspect-ratio:4/3;object-fit:cover}
+.le-figs figcaption{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#A49F96}
+.le-note{margin:64px 40px 0;padding-top:20px;border-top:1px solid #2C2A27;font-size:16px;color:#A49F96}
+.le-nav{margin-top:56px;border-top:1.5px solid #5A564F;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.le-nav a{padding:32px 40px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:#D8D3CA;min-width:0}
+.le-nav a:last-child{border-left:1px solid #5A564F;text-align:right}
+.le-nav a:hover{background:#2B1C12}
+.le-nav .mono{font-size:12px;color:#A49F96}
+.le-nav .cond{font-weight:600;font-size:30px;line-height:1.05;color:#F2EFE8;overflow-wrap:anywhere}
+@media (max-width:860px){
+.le{font-size:18px}
+.le-top,.le-sec{padding-left:20px;padding-right:20px}
+.le-top{padding-top:36px}
+.le-hero{padding:0 20px}
+.le-sec{padding-top:44px}
+.le-figs.n2,.le-figs.n3{grid-template-columns:1fr}
+.le-figs.n2 img,.le-figs.n3 img{aspect-ratio:auto}
+.le-note{margin:44px 20px 0}
+.le-nav a{padding:24px 20px}
+.le-nav .cond{font-size:22px}
+}
+</style>

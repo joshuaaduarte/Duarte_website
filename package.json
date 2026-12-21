@@ -4,8 +4,8 @@
   "type": "module",
   "version": "1.0.0",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build && node scripts/check-legacy-urls.mjs",
+    "dev": "node scripts/log-images.mjs && astro dev",
+    "build": "node scripts/log-images.mjs && astro build && node scripts/check-legacy-urls.mjs",
     "preview": "astro preview",
     "check:legacy": "node scripts/check-legacy-urls.mjs"
   },

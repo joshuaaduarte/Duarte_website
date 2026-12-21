@@ -20,7 +20,7 @@ days: R.map((r, i) => ({ n: String(r[0]).padStart(2, '0'), title: r[1], cls: 'da
 curTag: 'Day ' + String(cur[0]).padStart(2, '0') + ' of 60 · ' + cur[2] + ', 2022', curMeta: cur[3].toLocaleString('en-US') + ' words',
 curTitle: cur[1], hasQuote: !!Q[cur[0]], curQuote: Q[cur[0]] || '',
 curSecs: (cur[4].length ? cur[4] : ['A day off the bench']).map(s => ({ name: s, cls: /gambit/i.test(s) ? 'sec g' : 'sec' })),
-curHref: '/blog/pages/day' + cur[0] + '.html',
+curHref: '/log/day-' + cur[0] + '/',
 nav: [{ label: '← Day before', off: st.i === 0, go: () => set(Math.max(0, st.i - 1)) }, { label: 'Day after →', off: st.i === R.length - 1, go: () => set(Math.min(R.length - 1, st.i + 1)) }],
 ways: [1, 24, 29, 43, 58, 60].map(n => ({ n: 'Day ' + String(n).padStart(2, '0'), title: R[n - 1][1], go: () => set(n - 1) }))
 };
