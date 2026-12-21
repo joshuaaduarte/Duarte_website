@@ -23,7 +23,9 @@ for (const b of e.blocks) {
 }
 const letter = (i: number) => String.fromCharCode(65 + i);
 const firstText = (e.blocks.find((b: any) => b.type === 'p') as any)?.html.replace(/<[^>]+>/g, '') ?? '';
-const desc = `Day ${e.n} of 60, ${e.posted}. ${firstText.slice(0, 150)}${firstText.length > 150 ? '…' : ''}`;
+const lead = `Day ${e.n} of 60, ${e.posted}. `;
+const room = 158 - lead.length;
+const desc = lead + (firstText.length > room ? firstText.slice(0, room).replace(/\s+\S*$/, '') + '…' : firstText);
 let fig = 0;
 ---
 <Base title={`${e.title} · Day ${e.n} of 60 · Joshua Duarte`} description={desc} sheet={`Logbook · Day ${pad(e.n)} of 60`}>

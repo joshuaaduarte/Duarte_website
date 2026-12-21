@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "node scripts/log-images.mjs && astro dev",
-    "build": "node scripts/log-images.mjs && astro build && node scripts/prerender.mjs && node scripts/paper.mjs && node scripts/visits.mjs && node scripts/check-legacy-urls.mjs",
+    "build": "node scripts/log-images.mjs && astro build && node scripts/prerender.mjs && node scripts/paper.mjs && node scripts/finish.mjs && node scripts/visits.mjs && node scripts/check-legacy-urls.mjs",
     "preview": "astro preview",
     "check:legacy": "node scripts/check-legacy-urls.mjs"
   },

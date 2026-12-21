@@ -41,6 +41,19 @@ const recognitions = [
   { name: 'Spectrum Scholar', note: 'One of 20 students awarded a scholarship for the 2020-2021 academic year.' },
   { name: 'Toyota Scholar', note: 'One of two students awarded a scholarship for involvement in SHPE.' },
 ];
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Joshua Duarte',
+  url: 'https://www.joshuaduarte.com/',
+  jobTitle: 'Senior Mechanical Engineer, Drive Unit',
+  worksFor: { '@type': 'Organization', name: 'Lucid Motors' },
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'University of California, Berkeley' },
+    { '@type': 'CollegeOrUniversity', name: 'Texas A&M University' },
+  ],
+  sameAs: ['https://www.linkedin.com/in/joshua-duarte/', 'https://github.com/joshuaaduarte'],
+};
 import fs from 'node:fs';
 // Tool list read from the toolbox source at build time, so this section never drifts from /tools.
 const toolSrc = fs.readFileSync('public/tools/tools.js', 'utf8');
@@ -50,7 +63,7 @@ const tools = [...toolSrc.matchAll(/id: '([a-z0-9-]+)', cat: '(\w+)', name: '((?
   .sort((a, b) => toolCats.indexOf(a.cat) - toolCats.indexOf(b.cat));
 if (tools.length < 30) throw new Error('Could not read the tool list from public/tools/tools.js');
 ---
-<Base title="Joshua Duarte · Mechanical engineer and maker" description="Senior Mechanical Engineer on the Drive Unit team at Lucid Motors. I figure out why parts and processes fail, and I build things end to end: a chessboard that moves its own pieces, furniture, and software.">
+<Base title="Joshua Duarte · Mechanical engineer and maker" description="Senior Mechanical Engineer on the Drive Unit team at Lucid Motors. I fix processes, not just parts, and build chess robots, furniture and software." facts={person}>
 
 <script is:inline>
 // First visit only: the opening gets drawn. Skipped when motion is turned off, or when the visit starts partway down the page.
@@ -373,6 +386,11 @@ try {
 
 <script>
   import '../dc/H-Tools.js';
+
+  // Links to sections of the previous home page land on the matching section here.
+  const moved: Record<string, string> = { aboutMeSection: 'about', projectSection: 'hardware', experienceSection: 'experience', recognitionSection: 'experience' };
+  const now = moved[location.hash.slice(1)];
+  if (now) location.replace('#' + now);
 
   const asm = document.getElementById('asm');
   let pinned = 0;

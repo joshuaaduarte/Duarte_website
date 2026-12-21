@@ -7,7 +7,11 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
+import '../styles/fallback-fonts.css';
 import '../styles/site.css';
+import barlow from '@fontsource/barlow/files/barlow-latin-400-normal.woff2?url';
+import condensed from '@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2?url';
+import condensedBold from '@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Piece from '../components/Piece.astro';
@@ -16,8 +20,10 @@ interface Props {
   title: string;
   description: string;
   sheet?: string;
+  /** Extra facts for search engines, as schema.org JSON-LD. */
+  facts?: Record<string, unknown>;
 }
-const { title, description, sheet } = Astro.props;
+const { title, description, sheet, facts } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -28,6 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <title>{title}</title>
 <meta name="description" content={description}>
 <link rel="canonical" href={canonical}>
+{[barlow, condensed, condensedBold].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin>)}
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/media/favicon-180.png">
 <meta name="theme-color" content="#121110">
@@ -40,6 +47,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Joshua Duarte, mechanical engineer and maker. Three stacked plates, the middle one orange.">
 <meta name="twitter:card" content="summary_large_image">
+{facts && <script is:inline type="application/ld+json" set:html={JSON.stringify(facts)} />}
 </head>
 <body>
 <a href="#main" class="skip mono">Skip to content</a>
