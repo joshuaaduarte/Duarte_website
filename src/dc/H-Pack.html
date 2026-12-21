@@ -4,7 +4,7 @@
 
 <div style="display: flex; align-items: center; gap: 18px">
 <span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">B</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Vision Pro packaging</h2>
+<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Vision Pro packaging</h1>
 <span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
 <span class="mono" style="font-size: 12px; color: #A49F96">Detail B · June to July 2023 · personal project</span>
 </div>
@@ -25,7 +25,7 @@
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 20px">
-<div class="zh"><span>B1</span><h3>Unbox it</h3><i></i></div>
+<div class="zh"><span>B1</span><h2>Unbox it</h2><i></i></div>
 <div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
 <div style="flex: 1 1 360px; min-width: 0; max-width: 420px" ref="{{ stackRef }}" role="group" aria-label="The six layers of the package, exploded"></div>
 <div style="flex: 1.2 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
@@ -41,7 +41,7 @@
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 20px">
-<div class="zh"><span>B2</span><h3>Seven days</h3><i></i></div>
+<div class="zh"><span>B2</span><h2>Seven days</h2><i></i></div>
 <div class="zdays" style="display: flex; border: 1px solid #5A564F">
 <sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><button type="button" class="{{ d.cls }}" aria-pressed="{{ d.on }}" onClick="{{ d.go }}"><span>{{ d.k }}</span><span>{{ d.name }}</span></button></sc-for>
 </div>
@@ -52,7 +52,7 @@
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 20px">
-<div class="zh"><span>B3</span><h3>Will it survive the stack</h3><i></i></div>
+<div class="zh"><span>B3</span><h2>Will it survive the stack</h2><i></i></div>
 <div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
 <div style="flex: 1 1 420px; min-width: 0; max-width: 600px; display: flex; flex-direction: column; gap: 14px">
 <p style="margin: 0">Cargo on a freight aircraft stacks to about 180 cm, so I assumed ten packages in a column: nine sitting on the one at the bottom. I treated the load as spread evenly over the lid and asked for a factor of safety of 1.5.</p>
@@ -70,7 +70,7 @@
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 20px">
-<div class="zh"><span>B4</span><h3>Bill of materials</h3><i></i></div>
+<div class="zh"><span>B4</span><h2>Bill of materials</h2><i></i></div>
 <div style="border: 1px solid #5A564F; border-bottom: 0">
 <div class="zrow hd"><span>Part</span><span>Material</span><span>How it would be made</span></div>
 <div class="zrow"><span>Top and bottom outer shells</span><span>Turned-edge fiberboard with an embossed wrap</span><span>Wrap applied by hand. The wrap is the one part that is not recyclable.</span></div>
@@ -84,11 +84,11 @@
 
 <div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
 <div style="flex: 1 1 420px; min-width: 0; max-width: 640px; display: flex; flex-direction: column; gap: 12px">
-<div class="zh"><span>B5</span><h3>What I assumed</h3><i></i></div>
+<div class="zh"><span>B5</span><h2>What I assumed</h2><i></i></div>
 <p style="margin: 0">The headset weighs about 454 g, a number that was speculation at the time. Its size, roughly 90 × 160 × 250 mm, came from the AR file on Apple&rsquo;s site, which I scaled up 32 times until the front measured about 158 mm. The box holds a 30 W adapter and a 1 m USB-C cable. The pulp has the properties of bleached hardwood kraft pulp, 0.52 g/cm³, because I could not find Apple&rsquo;s.</p>
 </div>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
-<div class="zh"><span>B6</span><h3>What I would redo</h3><i></i></div>
+<div class="zh"><span>B6</span><h2>What I would redo</h2><i></i></div>
 <p style="margin: 0">Drawings for every part. A statistical look at where the tolerance stack would fail. The structural check again with FEA. The embossed wrap on the outer shells.</p>
 
 </div>

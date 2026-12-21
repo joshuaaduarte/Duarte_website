@@ -4,7 +4,7 @@
 
 <div style="display: flex; align-items: center; gap: 18px">
 <span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">B</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Logbook</h2>
+<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Logbook</h1>
 <span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
 <span class="mono" style="font-size: 12px; color: #A49F96">May 26 to Jul 24, 2022 · One entry a day</span>
 </div>
@@ -28,8 +28,8 @@
 <sc-for list="{{ chips }}" as="c" hint-placeholder-count="6"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.go }}">{{ c.label }}</button></sc-for>
 </div>
 </div>
-<div class="days" role="list" aria-label="Sixty entries">
-<sc-for list="{{ days }}" as="d" hint-placeholder-count="60"><button type="button" role="listitem" class="{{ d.cls }}" aria-label="{{ d.aria }}" onClick="{{ d.go }}"><span>{{ d.n }}<span class="t">{{ d.title }}</span></span><i style="{{ d.bar }}"></i></button></sc-for>
+<div class="days" role="group" aria-label="Sixty entries">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="60"><button type="button" class="{{ d.cls }}" aria-label="{{ d.aria }}" onClick="{{ d.go }}"><span>{{ d.n }}<span class="t">{{ d.title }}</span></span><i style="{{ d.bar }}"></i></button></sc-for>
 </div>
 <span class="mono" style="font-size: 11px; color: #A49F96">Bar height = words that day · Orange = days in the thread you picked</span>
 </div>
@@ -37,7 +37,7 @@
 <div style="display: flex; flex-wrap: wrap; gap: 0; border: 1px solid #5A564F" aria-live="polite">
 <div style="flex: 1.5 1 480px; min-width: 0; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px">
 <div class="mono" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 11px; color: #A49F96"><span style="color: #F0894A">{{ curTag }}</span><span>{{ curMeta }}</span></div>
-<h3 class="cond" style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; text-transform: uppercase; color: #F2EFE8">{{ curTitle }}</h3>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; text-transform: uppercase; color: #F2EFE8">{{ curTitle }}</h2>
 <sc-if value="{{ hasQuote }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; max-width: 640px; padding-left: 16px; border-left: 2px solid #E8763A; color: #F2EFE8">“{{ curQuote }}”</p></sc-if>
 <div><sc-for list="{{ curSecs }}" as="s" hint-placeholder-count="3"><span class="{{ s.cls }}">{{ s.name }}</span></sc-for></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: auto">

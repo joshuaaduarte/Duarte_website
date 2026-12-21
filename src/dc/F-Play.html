@@ -61,7 +61,7 @@
 <rect class="g-car" x="{{ g.carX }}" y="{{ g.carY }}" width="0.7" height="0.7"></rect>
 <circle class="{{ g.magCls }}" cx="{{ g.cx }}" cy="{{ g.cy }}" r="0.2"></circle>
 </svg>
-<div role="grid" aria-label="Chessboard" class="{{ gridCls }}" style="position: relative; z-index: 1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); outline: 1.5px solid #E4E0D7">
+<div role="group" aria-label="Chessboard" class="{{ gridCls }}" style="position: relative; z-index: 1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); outline: 1.5px solid #E4E0D7">
 <sc-for list="{{ squares }}" as="s" hint-placeholder-count="64">
 <button type="button" class="{{ s.cls }}" aria-label="{{ s.label }}" onClick="{{ s.click }}" disabled="{{ locked }}">
 <sc-if value="{{ s.rk }}" hint-placeholder-val="{{ false }}"><span class="co rk">{{ s.rk }}</span></sc-if>

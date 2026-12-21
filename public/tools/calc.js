@@ -403,11 +403,11 @@
     maple: ['Hard maple', 0.00165, 0.00353, 12.6, true],
     cherry: ['Cherry', 0.00126, 0.00248, 10.3, true],
     walnut: ['Walnut', 0.00190, 0.00274, 11.6, true],
-    ash: ['White ash', 0.00169, 0.00274, 12.0, false],
-    poplar: ['Yellow poplar', 0.00158, 0.00289, 10.9, false],
-    pine: ['Eastern white pine', 0.00071, 0.00212, 8.5, false],
-    fir: ['Douglas fir', 0.00165, 0.00267, 13.4, false],
-    birch: ['Yellow birch', 0.00256, 0.00338, 13.9, false]
+    ash: ['White ash', 0.00169, 0.00274, 12.0, true],
+    poplar: ['Yellow poplar', 0.00158, 0.00289, 10.9, true],
+    pine: ['Eastern white pine', 0.00071, 0.00212, 8.5, true],
+    fir: ['Douglas fir', 0.00165, 0.00267, 13.4, true],
+    birch: ['Yellow birch', 0.00256, 0.00338, 13.9, true]
   };
   /* Change in width for a change in moisture content (in % points). */
   C.woodMove = function (width, coefficient, mcFrom, mcTo) { return width * coefficient * (mcTo - mcFrom); };
@@ -510,6 +510,95 @@
     var panels = [wall('Front', w, nw, keep), wall('Back', w, nw, keep), wall('Left', d, nd, give), wall('Right', d, nd, give), flat('Bottom')];
     if (lid) panels.push(flat('Lid'));
     return { panels: panels, fingers: { w: w / nw, d: d / nd, h: h / nh } };
+  };
+
+  /* ---------- Gage R&R, average and range method (AIAG) ---------- */
+  var GRR_K1 = { 2: 0.8862, 3: 0.5908 }, GRR_K2 = { 2: 0.7071, 3: 0.5231 };
+  var GRR_K3 = { 2: 0.7071, 3: 0.5231, 4: 0.4467, 5: 0.4030, 6: 0.3742, 7: 0.3534, 8: 0.3375, 9: 0.3249, 10: 0.3146 };
+  /* rows[appraiser][trial][part] */
+  C.gageRR = function (rows) {
+    var m = rows.length, r = rows[0].length, n = rows[0][0].length, avg = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; };
+    var spread = function (a) { return Math.max.apply(null, a) - Math.min.apply(null, a); };
+    var ranges = [], means = [], parts = [], p;
+    for (p = 0; p < n; p++) {
+      var all = [];
+      rows.forEach(function (ap) { var cell = ap.map(function (t) { return t[p]; }); ranges.push(spread(cell)); all = all.concat(cell); });
+      parts.push(avg(all));
+    }
+    rows.forEach(function (ap) { means.push(avg([].concat.apply([], ap))); });
+    var ev = avg(ranges) * GRR_K1[r], av2 = Math.pow(spread(means) * GRR_K2[m], 2) - ev * ev / (n * r), av = Math.sqrt(Math.max(0, av2));
+    var grr = Math.sqrt(ev * ev + av * av), pv = spread(parts) * GRR_K3[n];
+    return { rbar: avg(ranges), ev: ev, av: av, grr: grr, pv: pv, tv: Math.sqrt(grr * grr + pv * pv), means: means, ndc: Math.floor(1.41 * pv / grr) };
+  };
+
+  /* ---------- O-ring glands ---------- */
+  /* All mm. cs = cross-section, id = ring inside diameter, seat = diameter the ring sits on, depth and width of the gland.
+     A stretched ring gets thinner; the section is found by holding the rubber's volume constant. */
+  C.oring = function (cs, id, seat, depth, width) {
+    var stretch = (seat - id) / id, cs2 = stretch > 0 ? cs / Math.sqrt(1 + stretch * id / (id + cs)) : cs;
+    return { stretch: stretch, cs: cs2, squeeze: (cs2 - depth) / cs2, fill: Math.PI * cs2 * cs2 / 4 / (depth * width) };
+  };
+
+  /* ---------- Hardness ---------- */
+  /* [HRC, HV, HBW] for non-austenitic steel, after ASTM E140 table 1. */
+  C.HARDNESS = [[20, 238, 226], [21, 243, 231], [22, 248, 237], [23, 254, 243], [24, 260, 247], [25, 266, 253], [26, 272, 258], [27, 279, 264], [28, 286, 271], [29, 294, 279],
+    [30, 302, 286], [31, 310, 294], [32, 318, 301], [33, 327, 311], [34, 336, 319], [35, 345, 327], [36, 354, 336], [37, 363, 344], [38, 372, 353], [39, 382, 362],
+    [40, 392, 371], [41, 402, 381], [42, 412, 390], [43, 423, 400], [44, 434, 409], [45, 446, 421], [46, 458, 432], [47, 471, 443], [48, 484, 455], [49, 498, 469],
+    [50, 513, 481], [51, 528, 496], [52, 544, 512], [53, 560, 525], [54, 577, 543], [55, 595, 560], [56, 613, 577], [57, 633, 595], [58, 653, 615], [59, 674, 634], [60, 697, 654]];
+  /* scale: 0 = HRC, 1 = HV, 2 = HBW. Straight line between table rows, null outside the table. */
+  C.hardness = function (value, scale) {
+    var t = C.HARDNESS;
+    if (!(value >= t[0][scale] && value <= t[t.length - 1][scale])) return null;
+    for (var i = 1; i < t.length; i++) if (value <= t[i][scale]) {
+      var f = (value - t[i - 1][scale]) / (t[i][scale] - t[i - 1][scale]);
+      return [0, 1, 2].map(function (k) { return t[i - 1][k] + f * (t[i][k] - t[i - 1][k]); });
+    }
+    return null;
+  };
+
+  /* ---------- Living hinge ---------- */
+  /* Fewest links so that neighbouring link corners clear each other with one laser cut between them.
+     A link of thickness t and width w turned by a needs w cos a + t sin a of room. */
+  C.hingeLinks = function (t, link, kerf, angleDeg) {
+    var th = angleDeg * Math.PI / 180;
+    for (var n = 1; n <= 2000; n++) { var a = th / n; if (a < Math.PI / 4 && link * Math.cos(a) + t * Math.sin(a) - link <= kerf) return n; }
+    return NaN;
+  };
+
+  /* ---------- Sheet layout ---------- */
+  /* Places rectangles on sheets using guillotine cuts (every cut runs edge to edge, as on a table saw).
+     parts: [{w, h, qty, name}]. Returns {sheets: [[{x, y, w, h, name}]]} or {error: part}. */
+  C.sheetLayout = function (W, H, kerf, parts, rotate) {
+    var all = [], best = null;
+    parts.forEach(function (p) { for (var i = 0; i < p.qty; i++) all.push({ w: p.w, h: p.h, name: p.name }); });
+    var orders = [function (a, b) { return b.w * b.h - a.w * a.h; }, function (a, b) { return Math.max(b.w, b.h) - Math.max(a.w, a.h); }, function (a, b) { return b.h - a.h || b.w - a.w; }, function (a, b) { return b.w - a.w || b.h - a.h; }];
+    for (var q = 0; q < all.length; q++) { var c = all[q], ok = (c.w <= W && c.h <= H) || (rotate && c.h <= W && c.w <= H); if (!ok) return { error: c }; }
+    orders.forEach(function (order) {
+      [0, 1].forEach(function (splitLong) {
+        var sheets = [];
+        all.slice().sort(order).forEach(function (p) {
+          var pick = null;
+          var look = function (s) {
+            s.free.forEach(function (f, fi) {
+              [[p.w, p.h]].concat(rotate ? [[p.h, p.w]] : []).forEach(function (d) {
+                if (d[0] > f.w + 1e-9 || d[1] > f.h + 1e-9) return;
+                var score = Math.min(f.w - d[0], f.h - d[1]);
+                if (!pick || score < pick.score) pick = { s: s, fi: fi, w: d[0], h: d[1], score: score };
+              });
+            });
+          };
+          for (var i = 0; i < sheets.length && !pick; i++) look(sheets[i]);
+          if (!pick) { var fresh = { free: [{ x: 0, y: 0, w: W, h: H }], placed: [] }; sheets.push(fresh); look(fresh); }
+          var f = pick.s.free.splice(pick.fi, 1)[0], rw = f.w - pick.w - kerf, rh = f.h - pick.h - kerf;
+          pick.s.placed.push({ x: f.x, y: f.y, w: pick.w, h: pick.h, name: p.name });
+          var tall = splitLong ? rw > rh : rw <= rh; /* which offcut keeps the full length */
+          if (rw > 0) pick.s.free.push({ x: f.x + pick.w + kerf, y: f.y, w: rw, h: tall ? f.h : pick.h });
+          if (rh > 0) pick.s.free.push({ x: f.x, y: f.y + pick.h + kerf, w: tall ? pick.w : f.w, h: rh });
+        });
+        if (!best || sheets.length < best.length) best = sheets;
+      });
+    });
+    return { sheets: best.map(function (s) { return s.placed; }), area: all.reduce(function (a, p) { return a + p.w * p.h; }, 0), count: all.length };
   };
 
   /* ---------- Units ---------- */

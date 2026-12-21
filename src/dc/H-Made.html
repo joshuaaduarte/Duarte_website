@@ -4,7 +4,7 @@
 
 <div style="display: flex; align-items: center; gap: 18px">
 <span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">M</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Made by hand</h2>
+<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Made by hand</h1>
 <span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
 <span class="mono" style="font-size: 12px; color: #A49F96">Sheet M · wood, canvas, leather · no CAD required</span>
 </div>
@@ -22,7 +22,7 @@
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 20px">
-<div class="zh"><span>M1</span><h3>The bench</h3><i></i></div>
+<div class="zh"><span>M1</span><h2>The bench</h2><i></i></div>
 <div role="group" aria-label="Filter by material" style="display: flex; flex-wrap: wrap; gap: 8px">
 <sc-for list="{{ chips }}" as="c"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for>
 </div>
@@ -32,13 +32,13 @@
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 20px">
-<div class="zh"><span>M2</span><h3>Traveler</h3><i></i></div>
+<div class="zh"><span>M2</span><h2>Traveler</h2><i></i></div>
 <div class="mdet">
 <img src="{{ sel.img }}" alt="{{ sel.alt }}">
 <div style="padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; border-left: 1px solid #5A564F">
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span class="mono" style="font-size: 11px; color: #F0894A">{{ sel.meta }}</span>
-<h4 class="cond" style="margin: 0; font-weight: 700; font-size: 44px; line-height: 1; text-transform: uppercase; color: #F2EFE8">{{ sel.n }}</h4>
+<h3 class="cond" style="margin: 0; font-weight: 700; font-size: 44px; line-height: 1; text-transform: uppercase; color: #F2EFE8">{{ sel.n }}</h3>
 </div>
 <p style="margin: 0; font-size: 20px; line-height: 1.45; color: #F2EFE8">{{ sel.t }}</p>
 <div style="border-top: 1px solid #5A564F">
@@ -47,7 +47,7 @@
 <sc-if value="{{ sel.hasTb }}"><div class="mtr"><span>From the toolbox</span><span><a href="/tools/">{{ sel.tb }} →</a> <span style="color: #A49F96">{{ sel.tbn }}</span></span></div></sc-if>
 </div>
 <div style="display: flex; gap: 8px; margin-top: auto">
-<button type="button" class="mchip" onClick="{{ prev }}" aria-label="Previous piece">← Prev</button>
+<button type="button" class="mchip" onClick="{{ prev }}" aria-label="Prev piece">← Prev</button>
 <button type="button" class="mchip" onClick="{{ next }}" aria-label="Next piece">Next →</button>
 <span class="mono" style="font-size: 11px; color: #A49F96; align-self: center; margin-left: 8px">{{ pos }}</span>
 </div>

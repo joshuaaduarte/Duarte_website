@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Piece from '../../components/Piece.astro';
 ---
 <Base title="Lab: run a line, stack up tolerances · Joshua Duarte" description="Two things to operate: a machining line that starts to drift, and a tolerance stack-up that decides how many builds get rejected." sheet="Lab · Two things to operate">
+<h1 class="sr-only">Lab: two things to operate</h1>
 <div id="process"><Piece name="H-Process" minHeight="1000px" fallback="The run chart needs JavaScript." /></div>
 <div id="stack" style="border-top: 1.5px solid #5A564F"><Piece name="H-Stack" minHeight="900px" fallback="The tolerance stack-up toy needs JavaScript." /></div>
 <nav aria-label="More" class="pg-next">

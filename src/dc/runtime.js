@@ -139,6 +139,8 @@ export function mount(name, Component, props) {
       const scope = logic.renderVals();
       for (const child of template.content.childNodes) build(child, scope, next);
       patch(root, next);
+      // scripts/prerender.mjs only wants the markup, not the live parts.
+      if (globalThis.__PRERENDER__) return;
       for (const el of root.querySelectorAll('*')) {
         if (el._ref && !el._refDone) {
           el._refDone = true;
@@ -165,6 +167,6 @@ export function mount(name, Component, props) {
     }
     root.textContent = '';
     render();
-    if (logic.componentDidMount) logic.componentDidMount();
+    if (logic.componentDidMount && !globalThis.__PRERENDER__) logic.componentDidMount();
   });
 }

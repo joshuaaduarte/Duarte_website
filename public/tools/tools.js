@@ -3,7 +3,7 @@
    themselves live in calc.js. */
 (function () {
   'use strict';
-  var C = window.Calc;
+  var C = typeof window === 'undefined' ? require('./calc.js') : window.Calc;
   var STORE = 'jd-toolbox-v1';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -990,6 +990,7 @@
     ],
     run: function (v) {
       if (!(v.m > 0 && v.z1 >= 5 && v.z2 >= 5)) return { error: 'Enter a module and at least 5 teeth on each gear.' };
+      if (num(v.pa) && !(v.pa >= 10 && v.pa <= 35)) return { error: 'Pressure angle should be between 10 and 35°. Standard gears use 20°, older ones 14.5°.' };
       var z1 = Math.round(v.z1), z2 = Math.round(v.z2), pa = (num(v.pa) ? v.pa : 20) * Math.PI / 180;
       var under = Math.ceil(2 / Math.pow(Math.sin(pa), 2));
       var row = function (name, z) { return '<tr><td>' + name + '</td><td>' + z + '</td><td>' + fx(v.m * z, 3) + '</td><td>' + fx(v.m * (z + 2), 3) + '</td><td>' + fx(v.m * (z - 2.5), 3) + '</td><td>' + fx(v.m * z * Math.cos(pa), 3) + '</td></tr>'; };
@@ -1079,7 +1080,7 @@
         table: '<table><thead><tr><th>Thread</th><th>Tap</th><th>in</th><th>Close</th><th>in</th><th>Free</th><th>in</th></tr></thead><tbody>' + rows + '</tbody></table>'
       };
     },
-    notes: ['Tap drills give about 75 % thread. Clearance drills are the usual close and free fits from the ASME B18.2.8 chart.']
+    notes: ['Tap drills give about 75 % thread. Clearance drills are the close and free fits on common US shop charts.', 'ASME B18.2.8 is a different, roomier set. For a 1/4 in screw it gives 17/64 close, 9/32 normal and 19/64 loose, against F (0.257) and H (0.266) here. If a drawing calls out B18.2.8, use the standard.']
   });
 
   /* ------------------------------------------------------------------ bend */
@@ -1127,7 +1128,7 @@
     ],
     run: function (v) {
       var steps = C.parseNumbers(v.steps), tiles = [];
-      if (steps.some(function (y) { return y < 0 || y > 100; })) return { error: 'Each step yield must be between 0 and 100 %.' };
+      if (steps.some(function (y) { return y <= 0 || y > 100; })) return { error: 'Each step yield must be above 0 and no more than 100 %.' };
       if (steps.length) {
         var rty = steps.reduce(function (a, y) { return a * y / 100; }, 1), worst = Math.min.apply(null, steps);
         tiles.push({ k: 'Rolled throughput yield', v: fx(rty * 100, 2), u: '%', key: true, wide: true, s: steps.length + ' steps. ' + fx((1 - rty) * 1000, 0) + ' of every 1000 units need rework or scrap somewhere. Weakest step is ' + sig(worst, 4) + ' %.' });
@@ -1335,7 +1336,7 @@
           { k: 'Seasonal movement', v: show(move), key: true, wide: true, s: (v.u === 'in' ? 'about ' + inFrac(move) + ', ' : '') + fx(move / v.w * 100, 2) + ' % of the width, from driest to dampest' },
           { k: 'Moisture when driest', v: fx(m0, 1), u: '%', s: 'at ' + sig(v.lo, 3) + ' % RH' },
           { k: 'Moisture when dampest', v: fx(m1, 1), u: '%', s: 'at ' + sig(v.hi, 3) + ' % RH' },
-          { k: 'Coefficient', v: fx(coef, 5), s: wd[0] + (wd[4] ? ', checked' : ', from memory, not yet checked') },
+          { k: 'Coefficient', v: fx(coef, 5), s: wd[0] + (wd[4] ? ', confirmed' : ', not yet confirmed') },
           { k: 'If quartersawn instead', v: show(C.woodMove(v.w, wd[1], m0, m1)), s: 'flatsawn: ' + show(C.woodMove(v.w, wd[2], m0, m1)) }
         ]
       };
@@ -1376,7 +1377,8 @@
     ]
   });
 
-  var SHEET = { ply: ['Plywood (typical)', 8.0], mdf: ['MDF', 3.6], pb: ['Particleboard', 2.8] };
+  /* [label, E in GPa, long-term creep factor]. Low end of published values; creep factors 1 + kdef from Eurocode 5. */
+  var SHEET = { ply: ['Plywood (typical)', 8.0, 1.8], mdf: ['MDF', 2.2, 3.25], pb: ['Particleboard', 2.0, 3.25] };
   var shelfOptions = woodOptions.concat(Object.keys(SHEET).map(function (k) { return [k, SHEET[k][0]]; }));
   TOOLS.push({
     id: 'shelf', cat: 'Wood', name: 'Shelf sag',
@@ -1396,23 +1398,25 @@
       if (!num(v.load)) return { error: 'Enter the load on the shelf.' };
       var k = v.u === 'in' ? 25.4 : 1, L = v.span * k, E = (C.WOODS[v.mat] ? C.WOODS[v.mat][3] : SHEET[v.mat][1]) * 1000;
       var sec = C.section('rect', v.depth * k, v.thick * k), W = C.convert(v.load, v.lu, 'N');
-      var sag = C.beam('ss-udl', W, L, E, sec.I).deflection * (v.ends === 'fixed' ? 0.2 : 1), creep = sag * 1.5;
-      var limit = L / 300, show = function (mm) { return v.u === 'in' ? fx(mm / 25.4, 3) + ' in' : fx(mm, 2) + ' mm'; };
-      var tone = creep <= limit ? 'good' : sag <= limit ? 'warn' : 'bad';
-      var need = v.thick * Math.pow(creep / limit, 1 / 3);
+      var sag = C.beam('ss-udl', W, L, E, sec.I).deflection * (v.ends === 'fixed' ? 0.2 : 1), cf = C.WOODS[v.mat] ? 1.5 : SHEET[v.mat][2], creep = sag * cf;
+      var limit = L / 384, first = L / 600, show = function (mm) { return v.u === 'in' ? fx(mm / 25.4, 3) + ' in' : fx(mm, 2) + ' mm'; };
+      var over = Math.max(creep / limit, sag / first), tone = over <= 1 ? 'good' : sag <= first ? 'warn' : 'bad';
+      var need = v.thick * Math.pow(over, 1 / 3);
       return {
         status: [tone === 'good' ? 'Stays flat to the eye' : tone === 'warn' ? 'Fine at first, visible sag over the years' : 'Visible sag from day one', tone],
         tiles: [
           { k: 'Sag when loaded', v: show(sag), key: true, s: 'span / ' + fx(L / sag, 0) },
-          { k: 'Sag after years', v: show(creep), key: true, s: 'with 50 % creep' },
-          { k: 'Visible above', v: show(limit), s: 'span / 300, about 1/32 in per foot' },
-          { k: 'Thickness to stay flat', v: v.u === 'in' ? fx(need, 2) + ' in' : fx(need, 1) + ' mm', s: creep <= limit ? 'you have margin' : 'or shorten the span to ' + (v.u === 'in' ? fx(v.span * Math.pow(limit / creep, 1 / 3), 1) + ' in' : fx(v.span * Math.pow(limit / creep, 1 / 3), 0) + ' mm') }
+          { k: 'Sag after years', v: show(creep), key: true, s: fx(cf, 2) + ' × the first sag, from creep' },
+          { k: 'Limits used', v: show(first) + ' / ' + show(limit), s: 'new / after years: 0.02 in and 1/32 in per foot' },
+          { k: 'Thickness to stay flat', v: v.u === 'in' ? fx(need, 2) + ' in' : fx(need, 1) + ' mm', s: over <= 1 ? 'you have margin' : 'or shorten the span to ' + (v.u === 'in' ? fx(v.span * Math.pow(1 / over, 1 / 3), 1) + ' in' : fx(v.span * Math.pow(1 / over, 1 / 3), 0) + ' mm') }
         ]
       };
     },
     notes: [
       'Evenly loaded beam on two supports: <code>sag = 5 W L³ / (384 E I)</code>. Stiffness values are the Wood Handbook averages for clear wood at 12 % moisture, bending with the grain along the span.',
-      'Wood under a steady load keeps sagging. The handbook suggests adding about half again for long-term loads, which is the 50 % used here.',
+      'Wood under a steady load keeps sagging. Solid wood uses half again, a common allowance. Sheet goods use the Eurocode 5 creep factors: 1.8 for plywood, 3.25 for MDF and particleboard, which sag far more over the years.',
+      'Sag limits are the usual furniture ones: 0.02 in per foot when new and 1/32 in per foot in the long run.',
+      'Published stiffness for MDF runs from 2.2 to 3.4 GPa and for particleboard from 2.0 to 3.8 GPa. The low end is used, so real shelves should do a little better.',
       'Fully fixed ends cut the sag to a fifth in theory. A real dado gives less than that, so treat the fixed result as the best case.',
       'A hardwood edging strip glued to the front adds a lot of stiffness and is not counted. Sheet goods vary by brand and grade.'
     ]
@@ -1673,7 +1677,7 @@
     notes: [
       'Each edge is split into an odd number of equal fingers close to the width you ask for. Front and back keep the corners, the sides fit between them, and the bottom sits inside all four walls.',
       'Kerf is compensated by growing every outline by half the kerf, so tabs come out at full size and slots at full size. Set kerf slightly high for a tighter press fit, or to 0 to see the nominal geometry.',
-      'The geometry is tested by checking that the panels add up to exactly the volume of the box shell, with no overlap and no gap. The fit on your machine still depends on your measured kerf and sheet thickness, so cut the Fit test comb first.',
+      'The geometry is tested by assembling the panels in software and checking that every point of the shell is filled by exactly one panel. The fit on your machine still depends on your measured kerf and sheet thickness, so cut the Fit test comb first.',
       'Paste the copied SVG into a file saved as box.svg, or into Inkscape or LightBurn, and confirm one panel measures right after import.'
     ]
   });
@@ -1722,6 +1726,234 @@
       'Published cut settings for 3 mm basswood plywood on this machine disagree: 100 % power at 3 to 5 mm/s, in one to three passes. Start from xTool\'s own figure of 3 mm/s, 100 %, 2 passes, and test on scrap.'
     ]
   });
+
+  /* ------------------------------------------------------------------ gage R&R */
+  TOOLS.push({
+    id: 'grr', cat: 'Quality', name: 'Gage R&R',
+    blurb: 'Is the gauge good enough? Splits the variation in a measurement study into repeatability, reproducibility and real part-to-part difference.',
+    groups: [
+      { cls: 'full', fields: [{ id: 'data', label: 'One line per trial, one number per part', kind: 'area', value: '0.29 -0.56 1.34 0.47 -0.80 0.02 0.59 -0.31 2.26 -1.36\n0.41 -0.68 1.17 0.50 -0.92 -0.11 0.75 -0.20 1.99 -1.25\n0.64 -0.58 1.27 0.64 -0.84 -0.21 0.66 -0.17 2.01 -1.31\n0.08 -0.47 1.19 0.01 -0.56 -0.20 0.47 -0.63 1.80 -1.68\n0.25 -1.22 0.94 1.03 -1.20 0.22 0.55 0.08 2.12 -1.62\n0.07 -0.68 1.34 0.20 -1.28 0.06 0.83 -0.34 2.19 -1.50\n0.04 -1.38 0.88 0.14 -1.46 -0.29 0.02 -0.46 1.77 -1.49\n-0.11 -1.13 1.09 0.20 -1.07 -0.67 0.01 -0.56 1.45 -1.77\n-0.15 -0.96 0.67 0.11 -1.45 -0.49 0.21 -0.49 1.87 -2.16', placeholder: 'All trials of appraiser A, then B, then C' }] },
+      { fields: [
+        { id: 'm', label: 'Appraisers', value: '3', options: [['2', '2'], ['3', '3']] },
+        { id: 'r', label: 'Trials each', value: '3', options: [['2', '2'], ['3', '3']] },
+        { id: 'tol', label: 'Tolerance width', value: '', placeholder: 'optional' }
+      ] }
+    ],
+    run: function (v) {
+      var m = +v.m, r = +v.r, lines = String(v.data).split(/\n/).filter(function (l) { return l.trim(); }).map(C.parseNumbers);
+      if (lines.length !== m * r) return { error: 'Expected ' + m * r + ' lines (' + m + ' appraisers × ' + r + ' trials) but found ' + lines.length + '.' };
+      var n = lines[0].length;
+      if (lines.some(function (l) { return l.length !== n; })) return { error: 'Every line needs the same number of parts.' };
+      if (n < 2 || n > 10) return { error: 'Use between 2 and 10 parts. Ten is the usual study.' };
+      var rows = [];
+      for (var a = 0; a < m; a++) rows.push(lines.slice(a * r, a * r + r));
+      var g = C.gageRR(rows);
+      if (!(g.grr > 0)) return { error: 'The gauge shows no variation at all. It probably cannot resolve differences this small.' };
+      var pct = g.grr / g.tv * 100, tone = pct < 10 ? 'good' : pct <= 30 ? 'warn' : 'bad', share = function (x) { return fx(x / g.tv * 100, 1) + ' % of total'; };
+      var tiles = [
+        { k: 'Gage R&R', v: fx(pct, 1), u: '%', key: true, s: 'of total variation' },
+        { k: 'Distinct categories', v: g.ndc, key: true, s: g.ndc >= 5 ? '5 or more is what you want' : 'below 5, the gauge cannot sort these parts' },
+        { k: 'Repeatability', v: sig(g.ev, 4), s: share(g.ev) + ', same person, same part' },
+        { k: 'Reproducibility', v: sig(g.av, 4), s: share(g.av) + ', between people' },
+        { k: 'Part to part', v: sig(g.pv, 4), s: share(g.pv) },
+        { k: 'Total variation', v: sig(g.tv, 4) }
+      ];
+      if (v.tol > 0) tiles.push({ k: 'Share of tolerance', v: fx(600 * g.grr / v.tol, 1), u: '%', s: '6 × gage R&R over the tolerance width' });
+      return {
+        status: [pct < 10 ? 'Acceptable, under 10 %' : pct <= 30 ? 'Marginal, 10 to 30 %' : 'Not acceptable, over 30 %', tone],
+        tiles: tiles,
+        table: '<table><thead><tr><th>Appraiser</th><th>Average</th></tr></thead><tbody>' + g.means.map(function (x, i) { return '<tr><td>' + 'ABC'.charAt(i) + '</td><td>' + sig(x, 4) + '</td></tr>'; }).join('') + '</tbody></table>'
+      };
+    },
+    notes: [
+      'Average and range method from the AIAG measurement systems manual. The percentages are of standard deviations, so they do not add up to 100.',
+      'The parts must span the real spread of the process. Ten nearly identical parts make any gauge look bad, and hand-picked extremes make any gauge look good.',
+      'This method cannot separate out an appraiser-by-part interaction. If one person reads some parts differently from the others, use an ANOVA study.',
+      'Measure the parts in random order, without the appraisers seeing earlier readings.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ o-ring */
+  var GLAND = { radial: ['Static, radial', 15, 30], face: ['Static, face', 20, 30], dyn: ['Reciprocating', 10, 20] };
+  TOOLS.push({
+    id: 'oring', cat: 'Design', name: 'O-ring gland',
+    blurb: 'Check a groove against the usual limits for squeeze, gland fill and stretch before you cut it.',
+    fields: [
+      { id: 'type', label: 'Seal type', value: 'radial', options: Object.keys(GLAND).map(function (k) { return [k, GLAND[k][0]]; }) },
+      { id: 'cs', label: 'O-ring cross-section', unit: 'mm', value: 3.53 },
+      { id: 'id', label: 'O-ring inside diameter', unit: 'mm', value: 47.22 },
+      { id: 'seat', label: 'Diameter it sits on', unit: 'mm', value: 48 },
+      { id: 'depth', label: 'Gland depth, with clearance', unit: 'mm', value: 2.8 },
+      { id: 'width', label: 'Groove width', unit: 'mm', value: 4.8 }
+    ],
+    run: function (v) {
+      if (!(v.cs > 0 && v.id > 0 && v.seat > 0 && v.depth > 0 && v.width > 0)) return { error: 'Enter all five sizes.' };
+      if (v.depth >= v.cs) return { error: 'The gland is deeper than the O-ring is thick, so it would not seal.' };
+      var g = GLAND[v.type], r = C.oring(v.cs, v.id, v.seat, v.depth, v.width), sq = r.squeeze * 100, fill = r.fill * 100, st = r.stretch * 100, bad = [];
+      if (sq < g[1]) bad.push('squeeze is low'); if (sq > g[2]) bad.push('squeeze is high');
+      if (fill > 85) bad.push('groove is too full'); if (fill < 60) bad.push('groove is roomy');
+      if (st > 5) bad.push('ring is overstretched'); if (st < 0) bad.push('ring is loose on its seat');
+      var text = bad.join(', ');
+      return {
+        status: bad.length ? [text.charAt(0).toUpperCase() + text.slice(1), fill > 85 || st > 5 || sq < g[1] ? 'bad' : 'warn'] : ['Within the usual limits', 'good'],
+        tiles: [
+          { k: 'Squeeze', v: fx(sq, 1), u: '%', key: true, s: 'aim for ' + g[1] + ' to ' + g[2] + ' %' },
+          { k: 'Gland fill', v: fx(fill, 1), u: '%', key: true, s: 'aim for 60 to 85 %, best near 75 %' },
+          { k: 'Stretch', v: fx(st, 1), u: '%', s: 'keep between 0 and 5 %' },
+          { k: 'Section once stretched', v: fx(r.cs, 3), u: 'mm' },
+          { k: 'Depth range', v: fx(r.cs * (1 - g[2] / 100), 2) + ' to ' + fx(r.cs * (1 - g[1] / 100), 2), u: 'mm', s: 'for the squeeze range above' },
+          { k: 'Narrowest groove', v: fx(Math.PI * r.cs * r.cs / 4 / (0.85 * v.depth), 2), u: 'mm', s: 'at 85 % fill' }
+        ]
+      };
+    },
+    notes: [
+      'Gland depth is the full gap the ring is squeezed into: groove depth plus the clearance between the parts.',
+      'The limits are general guidance: fill and stretch follow the Parker O-ring handbook, squeeze ranges come from several gland design guides. Use the seal maker\'s chart for the final groove.',
+      'Run it twice, once with every tolerance at its tightest and once at its loosest. The nominal case alone hides both leaks and over-filled grooves.',
+      'Not covered: rubber swelling in fluid, heat, and extrusion at high pressure.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ hardness */
+  TOOLS.push({
+    id: 'hardness', cat: 'Shop', name: 'Hardness conversion',
+    blurb: 'Rockwell C, Vickers and Brinell for steel, with a rough tensile strength.',
+    fields: [
+      { id: 'val', label: 'Reading', value: 40 },
+      { id: 'scale', label: 'Scale', value: '0', options: [['0', 'Rockwell C (HRC)'], ['1', 'Vickers (HV)'], ['2', 'Brinell (HBW)']] }
+    ],
+    run: function (v) {
+      var t = C.HARDNESS, s = +v.scale, r = C.hardness(v.val, s);
+      if (!r) return { error: 'The table covers ' + t[0][s] + ' to ' + t[t.length - 1][s] + ' on this scale.' };
+      var rows = t.filter(function (x) { return x[0] % 5 === 0; }).map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>'; }).join('');
+      var tiles = [
+        { k: 'Rockwell C', v: fx(r[0], 1), u: 'HRC', key: s !== 0 },
+        { k: 'Vickers', v: fx(r[1], 0), u: 'HV', key: s !== 1 },
+        { k: 'Brinell', v: fx(r[2], 0), u: 'HBW', key: s !== 2 }
+      ];
+      tiles.push(r[2] <= 400 ? { k: 'Tensile strength, roughly', v: sig(3.45 * r[2], 2), u: 'MPa', s: '3.45 × Brinell, within about 10 %' } : { k: 'Tensile strength', v: '–', s: 'the rule of thumb stops at 400 HBW' });
+      return { tiles: tiles, table: '<table><thead><tr><th>HRC</th><th>HV</th><th>HBW</th></tr></thead><tbody>' + rows + '</tbody></table>' };
+    },
+    notes: [
+      'For carbon, alloy and tool steels only (the non-austenitic table in ASTM E140). Do not use it for stainless 304, aluminium, brass or cast iron.',
+      'A conversion is an estimate. Quote the reading you actually took, with the converted figure in brackets.',
+      'Case-hardened and thin parts convert badly, because the scales press to different depths.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ sheet layout */
+  TOOLS.push({
+    id: 'sheet', cat: 'Wood', name: 'Sheet layout',
+    blurb: 'Lay rectangular parts out on plywood or laser sheet, counting the kerf, using cuts a table saw can make.',
+    groups: [
+      { cls: 'full', fields: [{ id: 'parts', label: 'Parts: width x height x quantity, one per line', kind: 'area', value: '600 x 400 x 4\n700 x 300 x 5\n380 x 280 x 6\n900 x 120 x 4', placeholder: '600 x 400 x 4' }] },
+      { fields: [
+        { id: 'w', label: 'Sheet width', value: 2440 }, { id: 'h', label: 'Sheet height', value: 1220 }, { id: 'kerf', label: 'Kerf', value: 3 },
+        { id: 'rot', label: 'Turning parts', value: 'yes', options: [['yes', 'Allowed'], ['no', 'Keep grain direction']] }
+      ] }
+    ],
+    presets: [['Plywood 2440 × 1220', { w: 2440, h: 1220, kerf: 3 }], ['Plywood 96 × 48 in', { w: 96, h: 48, kerf: 0.125, parts: '24 x 16 x 4\n28 x 12 x 5\n15 x 11 x 6' }], ['xTool D1 Pro bed', { w: 430, h: 390, kerf: 0.15, parts: '120 x 60 x 4\n80 x 60 x 4\n120 x 80 x 2' }]],
+    run: function (v) {
+      if (!(v.w > 0 && v.h > 0)) return { error: 'Enter the sheet size.' };
+      var parts = [], bad = '', total = 0;
+      String(v.parts).split(/\n/).forEach(function (line) {
+        if (!line.trim()) return;
+        var m = /^\s*([\d.]+)\s*[x×*,]\s*([\d.]+)\s*(?:[x×*,@]\s*(\d+))?\s*$/i.exec(line);
+        if (!m || !(parseFloat(m[1]) > 0 && parseFloat(m[2]) > 0)) { bad = bad || line.trim(); return; }
+        var qty = m[3] ? +m[3] : 1; total += qty;
+        parts.push({ w: parseFloat(m[1]), h: parseFloat(m[2]), qty: qty, name: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.charAt(parts.length % 26) });
+      });
+      if (bad) return { error: 'Could not read "' + bad + '". Write each line as width x height x quantity, for example 600 x 400 x 4.' };
+      if (!total) return { error: 'Add at least one part.' };
+      if (total > 400) return { error: 'That is more than 400 parts. Split the job up.' };
+      var r = C.sheetLayout(v.w, v.h, num(v.kerf) ? Math.max(0, v.kerf) : 0, parts, v.rot === 'yes');
+      if (r.error) return { error: 'A ' + sig(r.error.w, 6) + ' × ' + sig(r.error.h, 6) + ' part does not fit on the sheet' + (v.rot === 'yes' ? '.' : ' without turning it.') };
+      var N = r.sheets.length, floor = Math.ceil(r.area / (v.w * v.h) - 1e-9), show = Math.min(N, 6), s = 340 / v.w, sh = v.h * s, tot = show * (sh + 20);
+      var fig = '<svg viewBox="0 0 360 ' + tot.toFixed(1) + '" role="img" aria-label="Sheet layout">';
+      r.sheets.slice(0, show).forEach(function (sheet, i) {
+        var oy = i * (sh + 20) + 14;
+        fig += '<text x="10" y="' + (oy - 3).toFixed(1) + '">Sheet ' + (i + 1) + '</text><rect x="10" y="' + oy.toFixed(1) + '" width="340" height="' + sh.toFixed(1) + '" fill="none" class="dimline"/>';
+        sheet.forEach(function (p) {
+          fig += '<rect x="' + (10 + p.x * s).toFixed(1) + '" y="' + (oy + p.y * s).toFixed(1) + '" width="' + (p.w * s).toFixed(1) + '" height="' + (p.h * s).toFixed(1) + '" class="f-dim ink" opacity=".45"/>';
+          if (p.w * s > 12 && p.h * s > 12) fig += '<text x="' + (10 + (p.x + p.w / 2) * s).toFixed(1) + '" y="' + (oy + (p.y + p.h / 2) * s + 4).toFixed(1) + '" text-anchor="middle" class="t-ink">' + p.name + '</text>';
+        });
+      });
+      return {
+        status: N === floor ? ['Uses the fewest sheets possible', 'good'] : null,
+        tiles: [
+          { k: 'Sheets', v: N, key: true, s: r.count + ' parts' + (N > floor ? ', at least ' + floor + ' by area alone' : '') },
+          { k: 'Sheet used', v: fx(r.area / (N * v.w * v.h) * 100, 0), u: '%', s: 'the rest is kerf and offcuts' }
+        ],
+        figure: fig + '</svg>',
+        caption: parts.map(function (p) { return p.name + ' = ' + sig(p.w, 6) + ' × ' + sig(p.h, 6); }).join(', ') + (N > show ? '. First ' + show + ' sheets shown.' : '.')
+      };
+    },
+    notes: [
+      'Use one unit throughout. Every cut runs edge to edge, so the plan works on a table or track saw as well as a laser.',
+      'It tries eight packing orders and keeps the best. That is a good plan, not a proven best one, unless the status line says it uses the fewest sheets possible.',
+      'It does not allow for damaged factory edges. Take 10 mm off the sheet size if you trim them.'
+    ]
+  });
+
+  /* ------------------------------------------------------------------ living hinge */
+  TOOLS.push({
+    id: 'hinge', cat: 'Laser', name: 'Living hinge',
+    blurb: 'Draws a pattern of staggered slits that lets flat sheet bend round a corner, sized from the bend angle and your kerf.',
+    fields: [
+      { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3 },
+      { id: 'link', label: 'Strip between cuts', unit: 'mm', value: 3 },
+      { id: 'kerf', label: 'Kerf', unit: 'mm', value: 0.15 },
+      { id: 'ang', label: 'Bend angle', unit: '°', value: 90 },
+      { id: 'h', label: 'Hinge height, along the bend', unit: 'mm', value: 80 },
+      { id: 'slit', label: 'Slit length, about', unit: 'mm', value: 30 },
+      { id: 'gap', label: 'Bridge between slits', unit: 'mm', value: 3 }
+    ],
+    run: function (v) {
+      if (!(v.t > 0 && v.link > 0 && v.kerf > 0 && v.h > 0 && v.slit > 0 && v.gap > 0)) return { error: 'Enter every size, all above zero.' };
+      if (!(v.ang > 0 && v.ang <= 180)) return { error: 'Enter a bend angle up to 180°.' };
+      if (v.kerf >= v.link) return { error: 'The strip between cuts must be wider than the kerf.' };
+      if (v.h < v.gap * 4) return { error: 'The hinge must be at least four bridges high.' };
+      var n = C.hingeLinks(v.t, v.link, v.kerf, v.ang);
+      if (!num(n)) return { error: 'This would need more than 2000 strips. Use a wider kerf or a smaller angle.' };
+      if (n > 400) return { error: 'This needs ' + n + ' strips. Use a wider kerf, a thinner sheet or a smaller angle.' };
+      var pitch = v.link, W = n * pitch, R = W / (v.ang * Math.PI / 180), rows = Math.max(1, Math.round((v.h - v.gap) / (v.slit + v.gap))), L = (v.h - v.gap * (rows + 1)) / rows, body = '', cuts = 0, len = 0;
+      if (L <= v.gap) return { error: 'The slits come out shorter than the bridges. Use a longer slit or a smaller bridge.' };
+      var cut = function (x, a, b) {
+        a = Math.max(0, a); b = Math.min(v.h, b);
+        if (b - a < 0.01) return;
+        cuts++; len += b - a;
+        body += '<path d="M' + +x.toFixed(3) + ' ' + +a.toFixed(3) + 'L' + +x.toFixed(3) + ' ' + +b.toFixed(3) + '" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n';
+      };
+      for (var i = 0; i <= n; i++) {
+        var y, k;
+        if (i % 2 === 0) for (k = 0; k < rows; k++) { y = v.gap + k * (L + v.gap); cut(i * pitch, y, y + L); }
+        else for (k = 0; k <= rows; k++) { y = v.gap + (k - 0.5) * (L + v.gap); cut(i * pitch, y, y + L); } /* shifted by half a slit, running out through both edges */
+      }
+      var svg = svgDoc(W, v.h, body), inner = R - v.t / 2;
+      return {
+        status: inner <= 0 ? ['The inside radius comes out below zero, so it cannot fold this tight', 'bad'] : W > BED[0] || v.h > BED[1] ? ['Larger than the ' + BED[0] + ' × ' + BED[1] + ' mm bed', 'warn'] : null,
+        tiles: [
+          { k: 'Strips needed', v: n, key: true, s: 'so the corners clear with one cut each' },
+          { k: 'Hinge width', v: fx(W, 1), u: 'mm', key: true, s: 'flat, before bending' },
+          { k: 'Inside radius', v: fx(inner, 1), u: 'mm', s: 'tightest without the strips touching' },
+          { k: 'Slits', v: cuts, s: fx(L, 1) + ' mm long, ' + sig(v.gap, 3) + ' mm bridges' },
+          { k: 'Cutting distance', v: sig(len / 1000, 3), u: 'm', s: fx(len / 4 / 60, 0) + ' min per pass at 4 mm/s' }
+        ],
+        figure: preview(svg, W, v.h),
+        caption: 'The bend runs top to bottom. Slits are single lines, the laser\'s kerf makes the gap.',
+        copy: { label: 'Copy SVG', text: svg }
+      };
+    },
+    notes: [
+      'As the sheet bends, each strip turns a little and its corners need room. The strip count is the fewest that keeps that room inside one kerf: <code>w cos a + t sin a − w ≤ kerf</code>, with a the angle per strip.',
+      'This checks geometry only. Whether the wood survives the twist depends on the sheet, the grain and the slit length, and nothing here predicts that. Longer slits bend more easily and break less.',
+      'Kerf matters a lot here: half the kerf needs about twice the strips. Measure it first. The slits are drawn at true pitch and the kerf comes out of the strips.',
+      'Cut a 30 mm high sample on the same sheet and bend it before committing to the real part. Run the slits along the grain of the outer veneer and across it on two samples, and keep the one that survives.'
+    ]
+  });
+
+  /* In Node there is no page: hand the tools to the test suite and stop here. */
+  if (typeof document === 'undefined') { module.exports = TOOLS; return; }
 
   /* ================================================================== UI */
   var saved = {};
@@ -1823,7 +2055,7 @@
   var CATS = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft'];
   TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
   /* Run the verification suite once and index the results by tool. */
-  var RESULTS = window.Checks ? window.Checks.run() : [], DATA = window.Checks ? window.Checks.DATA : {};
+  var RESULTS = window.Checks ? window.Checks.run(TOOLS) : [], DATA = window.Checks ? window.Checks.DATA : {};
   var byTool = function (id) { return RESULTS.filter(function (r) { return r.tool === id; }); };
   var PILL = { ok: ['Confirmed', 'good'], memory: ['Not yet confirmed', 'warn'], bench: ['Measure at the bench', 'plain'] };
   function verifyLine(tool) {
@@ -1888,20 +2120,20 @@
     Object.keys(DATA).forEach(function (k) { DATA[k].forEach(function (d) { if (d[0] === 'memory') open++; if (d[0] === 'bench') bench++; }); });
     var KIND = { ref: 'Published value', hand: 'Hand calculation', prop: 'Must always hold' };
     var show = function (x) { return typeof x === 'number' ? sig(x, 7) : String(x); };
-    var blocks = TOOLS.map(function (t) {
+    var blocks = [{ id: 'all', code: 'ALL', name: 'Every tool' }].concat(TOOLS).map(function (t) {
       var res = byTool(t.id), data = DATA[t.id] || [];
       if (!res.length && !data.length) return '';
       var rows = res.map(function (r) {
         return '<tr><td class="wrap">' + esc(r.name) + '</td><td class="wrap">' + KIND[r.kind] + '. ' + esc(r.source) + '</td><td>' + show(r.want) + '</td><td>' + show(r.got) + '</td><td class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Pass' : 'FAIL') + '</td></tr>';
       }).join('');
-      return '<div class="checkblock" id="checks-' + t.id + '"><h2><a href="#' + t.id + '">' + t.code + ' ' + esc(t.name) + '</a></h2>' +
+      return '<div class="checkblock" id="checks-' + t.id + '"><h2>' + (t.id === 'all' ? esc(t.name) : '<a href="#' + t.id + '">' + t.code + ' ' + esc(t.name) + '</a>') + '</h2>' +
         (rows ? '<div class="tablewrap"><table class="checks"><thead><tr><th>Check</th><th>Expected value comes from</th><th>Expected</th><th>Tool gives</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
         (data.length ? '<ul class="datalist">' + data.map(function (d) { return '<li><span class="pill ' + PILL[d[0]][1] + '">' + PILL[d[0]][0] + '</span><span>' + esc(d[1]) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
     }).join('');
     var untested = TOOLS.filter(function (t) { return !byTool(t.id).length; }).map(function (t) { return t.name; });
     main.insertAdjacentHTML('beforeend',
       '<section class="tool" id="tool-checks" hidden><div class="tool-head"><div class="grow"><span class="code">VERIFICATION</span><h1>Checks</h1>' +
-      '<p>Every tool is tested against numbers worked out somewhere else. These tests run in your browser each time this page loads, so what you see is the live result.</p></div></div>' +
+      '<p>Every tool has at least one test, against a published value, a separate hand calculation or a rule that must always hold. These tests run in your browser each time this page loads, so what you see is the live result.</p></div></div>' +
       '<div class="tiles">' +
       tileHtml({ k: 'Checks passing', v: passed + ' of ' + RESULTS.length, key: true, s: 'run just now' }) +
       tileHtml({ k: 'Against published values', v: refs, s: 'standards, handbooks, textbook examples' }) +
@@ -1910,7 +2142,7 @@
       '<div class="notes"><h2>How to read this</h2><ul>' +
       '<li><strong>Published value</strong> means the expected number comes from a standard, a handbook or a worked textbook example. Where it says confirmed by web search, the value was found in an independent source on that date. Otherwise it is a standard table value that has not been looked up again.</li>' +
       '<li><strong>Hand calculation</strong> means the expected number was worked out separately from the formula. It proves the tool does the arithmetic it claims, not that the formula suits your case.</li>' +
-      '<li><strong>Must always hold</strong> is a property test, such as box panels adding up to exactly the volume of the box.</li>' +
+      '<li><strong>Must always hold</strong> is a property test, such as the finger joint box filling every corner exactly once when its panels are put together.</li>' +
       '<li>None of this is a physical test. Anything marked Measure at the bench depends on your machine or material, and the tool tells you what to measure.</li>' +
       (untested.length ? '<li>No separate checks yet for: ' + esc(untested.join(', ')) + '. These are single-formula tools whose method is stated on their page.</li>' : '') +
       '</ul></div>' + blocks + '</section>');

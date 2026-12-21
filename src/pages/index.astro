@@ -312,7 +312,7 @@ if (tools.length < 30) throw new Error('Could not read the tool list from public
 </section>
 
 
-<section id="toolbox" aria-label="Toolbox" style="border-top: 1.5px solid #5A564F; margin-top: 104px">
+<section id="toolbox" aria-label="Maker toolbox" style="border-top: 1.5px solid #5A564F; margin-top: 104px">
 <Piece name="H-Tools" minHeight="520px" fallback="The live bolt circle needs JavaScript. The full toolbox is at /tools/." />
 <div class="ht tb"><p style="margin: 0; font-size: 16px; color: #A49F96">{tools.length} tools in seven groups: {toolCats.map((c) => `${c} ${tools.filter((t) => t.cat === c).length}`).join(", ")}. Every one is tested against published values or a hand calculation. <a href="/tools/">Open the toolbox →</a> <a href="/tools/#checks" style="margin-left: 12px">See the checks →</a></p></div>
 </section>
