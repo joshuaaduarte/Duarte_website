@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Piece from '../components/Piece.astro';
 import portrait from '../../public/media/images/Portraits/josh-cover.jpg';
 import gambit from '../../public/media/images/projects/gambitAssembly.jpg';
 import treadmill from '../../public/media/images/projects/treadmill.jpg';
@@ -231,6 +232,16 @@ const recognitions = [
 </div>
 </section>
 
+<section id="play" aria-label="Gambit, playable" style="margin-top: 104px; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F">
+<div style="display: flex; align-items: center; gap: 18px; padding: 40px 40px 0">
+<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #F0894A; font-size: 18px; color: #F0894A">G</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Gambit</h2>
+<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
+<span class="mono secmeta" style="font-size: 12px; color: #A49F96">Play it, then look under the board</span>
+</div>
+<Piece name="F-Play" minHeight="900px" fallback="The playable Gambit board needs JavaScript." />
+</section>
+
 <section id="software" style="padding: 104px 40px 0">
 <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 40px">
 <span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">B</span>
@@ -329,6 +340,8 @@ const recognitions = [
 </Base>
 
 <script>
+  import '../dc/F-Play.js';
+
   const asm = document.getElementById('asm');
   let pinned = 0;
   const pins = document.querySelectorAll<HTMLButtonElement>('[data-pin]');
