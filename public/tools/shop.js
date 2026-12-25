@@ -10,20 +10,18 @@
   var BEND = { t: ['Thickness', 'mm', 0.1, 50], r: ['Inside radius', 'mm', 0, 500], k: ['K-factor', '', 0.01, 0.5] };
   var BENCH = [
     ['Saw', [['sawMm', 'Saw kerf', 'mm', 0.1, 20], ['sawIn', 'Same kerf in inches', 'in', 0.005, 1]]],
-    ['Laser', [['bedW', 'Bed width', 'mm', 50, 3000], ['bedH', 'Bed height', 'mm', 50, 3000], ['laserMax', 'Top speed', 'mm/s', 1, 5000]]],
+    ['Laser', [['bedW', 'Bed width', 'mm', 50, 3000], ['bedH', 'Bed height', 'mm', 50, 3000]]],
     ['Workshop air', [['rhLo', 'Driest humidity', '% RH', 1, 99], ['rhHi', 'Dampest humidity', '% RH', 1, 99], ['temp', 'Temperature', '°C', -20, 60]]],
-    ['3D printer', [['spool', 'Spool price', '', 0.01, 10000], ['spoolG', 'Spool weight', 'g', 1, 50000], ['watts', 'Average draw', 'W', 1, 5000], ['kwh', 'Electricity price', 'per kWh', 0.001, 100]]],
-    ['Machining', [['spindle', 'Spindle top speed', 'rpm', 1, 200000]]],
-    ['Gambit', [['sq', 'Square size', 'mm', 5, 200], ['gv', 'Top speed', 'mm/s', 1, 5000], ['ga', 'Acceleration', 'mm/s²', 1, 100000], ['spm', 'Steps per mm', '', 0.1, 10000]]]
+    ['Machining', [['spindle', 'Spindle top speed', 'rpm', 1, 200000]]]
   ];
   /* Which tool fields each stored value fills in. */
   var FILLS = {
-    sheet: { t: ['kerf.t', 'coupon.t', 'box.t', 'hinge.t'], kerf: ['box.kerf', 'hinge.kerf'], p: ['engrave.p1'], v: ['engrave.v1'] },
+    sheet: { t: ['kerf.t', 'coupon.t', 'box.t', 'hinge.t'], kerf: ['box.kerf', 'hinge.kerf'] },
     bend: { t: ['bend.t'], r: ['bend.r'], k: ['bend.k'] },
-    bench: { sawMm: ['sheet.kerf'], sawIn: ['cutlist.kerf'], rhLo: ['wood.lo', 'table.lo'], rhHi: ['wood.hi', 'table.hi'], temp: ['wood.temp'], spool: ['print.spool'], spoolG: ['print.kg'], watts: ['print.watts'], kwh: ['print.rate'], spindle: ['feeds.max'], sq: ['gambit.sq'], gv: ['gambit.v'], ga: ['gambit.a'], spm: ['gambit.spm'] }
+    bench: { sawMm: ['sheet.kerf'], sawIn: ['cutlist.kerf'], rhLo: ['wood.lo', 'table.lo'], rhHi: ['wood.hi', 'table.hi'], temp: ['wood.temp'], spindle: ['feeds.max'] }
   };
   /* Fields whose built-in example is a guess until it is measured. */
-  var GUESSES = ['box.kerf', 'hinge.kerf', 'bend.k', 'gambit.sq', 'gambit.v', 'gambit.a', 'gambit.spm', 'flap.ma', 'battery.sleep', 'battery.act', 'battery.sec'];
+  var GUESSES = ['box.kerf', 'hinge.kerf', 'bend.k', 'flap.ma', 'battery.sleep', 'battery.act', 'battery.sec'];
 
   var number = function (x, lo, hi) {
     if (typeof x === 'string') x = x.trim() === '' ? NaN : Number(x);
@@ -44,7 +42,7 @@
       if (String(input[k] == null ? '' : input[k]).trim() === '') continue;
       if (number(input[k], spec[k][2], spec[k][3]) === null) return spec[k][0] + ' should be between ' + spec[k][2] + ' and ' + spec[k][3] + (spec[k][1] ? ' ' + spec[k][1] : '') + '.';
     }
-    if (kind === 'bend' && number(input.k, 0.01, 0.5) === null) return 'Enter the K-factor. The Bend test tool works it out.';
+    if (kind === 'bend' && number(input.k, 0.01, 0.5) === null) return 'Enter the K-factor. The Find your K-factor tab in Sheet metal bend works it out.';
     if (kind === 'sheet' && number(input.t, 0.1, 50) === null) return 'Enter the measured thickness.';
     return '';
   }

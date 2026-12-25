@@ -125,8 +125,8 @@
 
   /* ------------------------------------------------------------------ T-03 holes */
   TOOLS.push({
-    id: 'holes', cat: 'Shop', name: 'Tap and clearance holes',
-    blurb: 'Drill sizes for tapping and for clearance, plus socket head cap screw head sizes.',
+    id: 'holes', cat: 'Shop', tab: 'Metric', name: 'Tap and clearance holes',
+    blurb: 'Drill sizes for tapping and for clearance, metric and inch, plus socket head cap screw head sizes.',
     fields: [
       { id: 'size', label: 'Thread', value: 'M5', options: sizeOptions },
       { id: 'pitch', label: 'Pitch', value: 'coarse', options: [['coarse', 'Coarse'], ['fine', 'Fine']] },
@@ -161,7 +161,7 @@
 
   /* ------------------------------------------------------------------ T-04 motion */
   TOOLS.push({
-    id: 'motion', cat: 'Motion', name: 'Steppers and CoreXY',
+    id: 'motion', cat: 'Motion', tab: 'Steps per mm', name: 'Steppers and CoreXY',
     blurb: 'Steps per millimetre for belt and leadscrew axes, and what each CoreXY motor does for a given move.',
     groups: [
       { fields: [
@@ -199,6 +199,10 @@
           { k: 'Motor A', v: signed(m.a, 1) + ' mm', s: fx(Math.round(m.a * spm), 0) + ' steps, ' + turn(m.a) },
           { k: 'Motor B', v: signed(m.b, 1) + ' mm', s: fx(Math.round(m.b * spm), 0) + ' steps, ' + turn(m.b) }
         ],
+        link: v.speed > 0 ? [
+          dx || dy ? { label: 'How long that move takes', tool: 'move', set: { d: +Math.sqrt(dx * dx + dy * dy).toFixed(2), v: v.speed } } : null,
+          { label: 'Push at that speed', tool: 'drive', set: Object.assign({ rpm: +rpm.toFixed(1), ratio: 1 }, v.drive === 'belt' ? { bp: v.bp, teeth: v.teeth } : { lead: v.lead }) }
+        ].filter(Boolean) : null,
         figure: coreFigure(dx, dy, m),
         caption: m.a === 0 || m.b === 0 ? 'A pure diagonal runs on one motor while the other holds.' : dx === 0 || dy === 0 ? 'A straight move along one axis needs both motors.' : 'Both motors turn, by different amounts.'
       };
@@ -233,7 +237,7 @@
   /* ------------------------------------------------------------------ T-05 capability */
   var SAMPLE = '25.012 25.009 25.011 25.014 25.010 25.008 25.013 25.011 25.012 25.015\n25.010 25.009 25.012 25.011 25.013 25.007 25.010 25.012 25.014 25.011\n25.009 25.013 25.012 25.010 25.016 25.011 25.008 25.012 25.010 25.013';
   TOOLS.push({
-    id: 'cpk', cat: 'Quality', name: 'Process capability',
+    id: 'cpk', cat: 'Quality', tab: 'From measurements', name: 'Process capability',
     blurb: 'Paste measurements in the order they were taken to get Cp, Cpk, Pp, Ppk and the expected fallout.',
     groups: [
       { cls: 'full', fields: [{ id: 'data', label: 'Measurements, in run order', kind: 'area', value: SAMPLE, placeholder: 'Paste numbers separated by spaces, commas or new lines' }] },
@@ -474,29 +478,6 @@
       'On a light machine, keep the chip load and take a shallower cut. Slowing the feed alone makes the cutter rub and heat up.',
       'For drilling, set flutes to 1 and enter the feed per revolution as the chip load.'
     ]
-  });
-
-  /* ------------------------------------------------------------------ T-09 units */
-  var unitGroups = Object.keys(C.UNITS).map(function (g) { return { group: g, items: Object.keys(C.UNITS[g]).map(function (u) { return [u, u]; }) }; });
-  TOOLS.push({
-    id: 'units', cat: 'Shop', name: 'Unit converter',
-    blurb: 'Type a value, pick its unit and read it in every related unit at once.',
-    fields: [
-      { id: 'val', label: 'Value', value: 25, step: 'any' },
-      { id: 'from', label: 'Unit', value: 'N·m', groups: unitGroups }
-    ],
-    run: function (v) {
-      if (!num(v.val)) return { error: 'Enter a value to convert.' };
-      var g = C.unitGroup(v.from);
-      var rows = Object.keys(C.UNITS[g]).filter(function (u) { return u !== v.from; }).map(function (u) {
-        return '<tr><td>' + esc(u) + '</td><td>' + sig(C.convert(v.val, v.from, u), 6) + '</td></tr>';
-      }).join('');
-      return {
-        tiles: [{ k: g, v: sig(v.val, 8), u: v.from, key: true, wide: true }],
-        table: '<table><thead><tr><th>Unit</th><th>Value</th></tr></thead><tbody>' + rows + '</tbody></table>'
-      };
-    },
-    notes: ['Results are shown to six significant figures. kg under Force means kilogram-force, the weight of one kilogram.']
   });
 
   /* ------------------------------------------------------------------ T-10 stitch */
@@ -799,40 +780,6 @@
     notes: ['Coordinates are <code>X = centre + r cos θ</code> and <code>Y = centre + r sin θ</code>. Use the hole-to-hole distance to check the layout with calipers before you drill.']
   });
 
-  /* ------------------------------------------------------------------ stock weight */
-  /* [label, density in g/cm³] */
-  var DENS = { steel: ['Steel', 7.85], ss: ['Stainless steel', 8.0], al: ['Aluminium', 2.70], brass: ['Brass', 8.5], cu: ['Copper', 8.96], ti: ['Titanium', 4.43], pla: ['PLA', 1.24], petg: ['PETG', 1.27], abs: ['ABS', 1.04], acr: ['Acrylic', 1.18], ply: ['Birch plywood', 0.68], oak: ['Oak', 0.75] };
-  TOOLS.push({
-    id: 'weight', cat: 'Shop', name: 'Stock weight',
-    blurb: 'Weight of bar, tube, plate and sheet from its size and material, for quoting, shipping or checking a design.',
-    fields: [
-      { id: 'shape', label: 'Shape', value: 'flat', options: [['flat', 'Plate or flat bar'], ['round', 'Round bar'], ['tube', 'Round tube'], ['square', 'Square tube'], ['hex', 'Hex bar']] },
-      { id: 'mat', label: 'Material', value: 'al', options: Object.keys(DENS).map(function (k) { return [k, DENS[k][0]]; }) },
-      { id: 'a', label: 'Width', unit: 'mm', value: 50, labelFn: function (v) { return { flat: 'Width', round: 'Diameter', tube: 'Outer diameter', square: 'Outer side', hex: 'Across flats' }[v.shape]; } },
-      { id: 'b', label: 'Thickness', unit: 'mm', value: 6, show: function (v) { return v.shape !== 'round' && v.shape !== 'hex'; }, labelFn: function (v) { return v.shape === 'flat' ? 'Thickness' : 'Wall thickness'; } },
-      { id: 'len', label: 'Length', unit: 'mm', value: 500 },
-      { id: 'qty', label: 'Quantity', value: 1, step: 1 },
-      { id: 'price', label: 'Price per kg', value: '', placeholder: 'optional' }
-    ],
-    run: function (v) {
-      if (!(v.a > 0 && v.len > 0)) return { error: 'Enter the section size and the length.' };
-      var needB = v.shape !== 'round' && v.shape !== 'hex';
-      if (needB && !(v.b > 0)) return { error: 'Enter the thickness.' };
-      if ((v.shape === 'tube' || v.shape === 'square') && v.b * 2 >= v.a) return { error: 'The wall is too thick for that outer size.' };
-      var area = C.stockArea(v.shape, v.a, v.b), qty = num(v.qty) && v.qty > 0 ? v.qty : 1, rho = DENS[v.mat][1];
-      var each = area * v.len * rho / 1e6, total = each * qty;
-      var tiles = [
-        { k: qty > 1 ? 'Total weight' : 'Weight', v: sig(total, 3), u: 'kg', key: true, s: sig(total * 2.20462, 3) + ' lb' + (qty > 1 ? ', ' + sig(each, 3) + ' kg each' : '') },
-        { k: 'Per metre', v: sig(area * rho / 1000, 3), u: 'kg/m', s: sig(area * rho / 1000 * 0.671969, 3) + ' lb/ft' },
-        { k: 'Cross-section', v: sig(area, 4), u: 'mm²' },
-        { k: 'Volume', v: sig(area * v.len * qty / 1000, 4), u: 'cm³', s: DENS[v.mat][0] + ', ' + rho + ' g/cm³' }
-      ];
-      if (num(v.price) && v.price > 0) tiles.push({ k: 'Material cost', v: fx(total * v.price, 2), s: 'at ' + sig(v.price, 4) + ' per kg' });
-      return { tiles: tiles };
-    },
-    notes: ['Densities are typical values. Wood and plywood vary by 10 % or more with species and moisture, and printed parts weigh less than solid by roughly their infill.']
-  });
-
   /* ------------------------------------------------------------------ belt length */
   TOOLS.push({
     id: 'belt', cat: 'Motion', name: 'Belt and pulleys',
@@ -877,7 +824,7 @@
 
   /* ------------------------------------------------------------------ drive */
   TOOLS.push({
-    id: 'drive', cat: 'Motion', name: 'Torque, power and thrust',
+    id: 'drive', cat: 'Motion', part: 'motion', tab: 'Torque and thrust', name: 'Torque, power and thrust',
     blurb: 'What a motor delivers at a given speed, and the push it gives through a leadscrew or a belt.',
     fields: [
       { id: 't', label: 'Motor torque', unit: 'N·m', value: 0.4 },
@@ -912,39 +859,6 @@
     ]
   });
 
-  /* ------------------------------------------------------------------ print cost */
-  TOOLS.push({
-    id: 'print', cat: 'Craft', name: '3D print cost',
-    blurb: 'What a print really costs in filament and power, and how much filament it pulls off the spool.',
-    fields: [
-      { id: 'g', label: 'Filament used', unit: 'g', value: 180 },
-      { id: 'mat', label: 'Filament', value: 'pla', options: [['pla', 'PLA'], ['petg', 'PETG'], ['abs', 'ABS']] },
-      { id: 'dia', label: 'Filament diameter', unit: 'mm', value: 1.75 },
-      { id: 'spool', label: 'Spool price', value: 22 },
-      { id: 'kg', label: 'Spool weight', unit: 'g', value: 1000 },
-      { id: 'hours', label: 'Print time', unit: 'h', value: 7.5 },
-      { id: 'watts', label: 'Average power draw', unit: 'W', value: 110 },
-      { id: 'rate', label: 'Electricity price', unit: 'per kWh', value: 0.35 },
-      { id: 'fail', label: 'Allowance for failed prints', unit: '%', value: 10 }
-    ],
-    run: function (v) {
-      if (!(v.g > 0)) return { error: 'Enter the filament weight from your slicer.' };
-      if (!(v.kg > 0 && v.dia > 0)) return { error: 'Enter the spool weight and filament diameter.' };
-      var mat = (num(v.spool) ? v.spool : 0) * v.g / v.kg, kwh = (num(v.hours) ? v.hours : 0) * (num(v.watts) ? v.watts : 0) / 1000;
-      var power = kwh * (num(v.rate) ? v.rate : 0), extra = (mat + power) * (num(v.fail) ? Math.max(0, v.fail) : 0) / 100;
-      var len = v.g / DENS[v.mat][1] / (Math.PI * v.dia * v.dia / 4);
-      return {
-        tiles: [
-          { k: 'Cost of this print', v: fx(mat + power + extra, 2), key: true, wide: true, s: 'filament ' + fx(mat, 2) + ', power ' + fx(power, 2) + ', failures ' + fx(extra, 2) },
-          { k: 'Filament length', v: sig(len, 3), u: 'm' },
-          { k: 'Share of spool', v: fx(v.g / v.kg * 100, 1), u: '%', s: sig(v.kg / v.g, 3) + ' of these per spool' },
-          { k: 'Energy', v: sig(kwh, 3), u: 'kWh' }
-        ]
-      };
-    },
-    notes: ['Costs are in whatever currency you type the prices in. Power draw is the average over the print, which is far below the printer\'s rated wattage once the bed is up to temperature.']
-  });
-
   /* ------------------------------------------------------------------ thermal */
   /* [label, expansion in µm per m per °C] */
   var CTE = { steel: ['Steel', 11.7], ss: ['Stainless 304', 17.3], al: ['Aluminium', 23.6], iron: ['Cast iron', 10.8], brass: ['Brass', 19], cu: ['Copper', 16.5], ti: ['Titanium', 8.6], pla: ['PLA', 68], petg: ['PETG', 60], abs: ['ABS', 90], acr: ['Acrylic', 70], nylon: ['Nylon', 80] };
@@ -977,43 +891,9 @@
     ]
   });
 
-  /* ------------------------------------------------------------------ gears */
-  TOOLS.push({
-    id: 'gears', cat: 'Motion', name: 'Spur gear pair',
-    blurb: 'Diameters, centre distance and ratio for a pair of standard metric spur gears.',
-    fields: [
-      { id: 'm', label: 'Module', unit: 'mm', value: 1 },
-      { id: 'z1', label: 'Pinion teeth', value: 16, step: 1 },
-      { id: 'z2', label: 'Gear teeth', value: 48, step: 1 },
-      { id: 'pa', label: 'Pressure angle', unit: '°', value: 20 },
-      { id: 'rpm', label: 'Pinion speed', unit: 'rpm', value: 600 }
-    ],
-    run: function (v) {
-      if (!(v.m > 0 && v.z1 >= 5 && v.z2 >= 5)) return { error: 'Enter a module and at least 5 teeth on each gear.' };
-      if (num(v.pa) && !(v.pa >= 10 && v.pa <= 35)) return { error: 'Pressure angle should be between 10 and 35°. Standard gears use 20°, older ones 14.5°.' };
-      var z1 = Math.round(v.z1), z2 = Math.round(v.z2), pa = (num(v.pa) ? v.pa : 20) * Math.PI / 180;
-      var under = Math.ceil(2 / Math.pow(Math.sin(pa), 2));
-      var row = function (name, z) { return '<tr><td>' + name + '</td><td>' + z + '</td><td>' + fx(v.m * z, 3) + '</td><td>' + fx(v.m * (z + 2), 3) + '</td><td>' + fx(v.m * (z - 2.5), 3) + '</td><td>' + fx(v.m * z * Math.cos(pa), 3) + '</td></tr>'; };
-      return {
-        status: Math.min(z1, z2) < under ? ['Under ' + under + ' teeth undercuts at this pressure angle. Use profile shift or more teeth.', 'warn'] : null,
-        tiles: [
-          { k: 'Centre distance', v: fx(v.m * (z1 + z2) / 2, 3), u: 'mm', key: true },
-          { k: 'Ratio', v: sig(z2 / z1, 5) + ' : 1', key: true, s: num(v.rpm) ? 'gear turns at ' + sig(v.rpm * z1 / z2, 4) + ' rpm' : '' },
-          { k: 'Circular pitch', v: fx(Math.PI * v.m, 3), u: 'mm' },
-          { k: 'Tooth depth', v: fx(2.25 * v.m, 3), u: 'mm', s: 'addendum ' + sig(v.m, 4) + ', dedendum ' + sig(1.25 * v.m, 4) }
-        ],
-        table: '<table><thead><tr><th>Gear</th><th>Teeth</th><th>Pitch Ø</th><th>Outside Ø</th><th>Root Ø</th><th>Base Ø</th></tr></thead><tbody>' + row('Pinion', z1) + row('Gear', z2) + '</tbody></table>'
-      };
-    },
-    notes: [
-      'Standard full-depth teeth with no profile shift: pitch diameter <code>m × z</code>, outside diameter <code>m × (z + 2)</code>, root diameter <code>m × (z − 2.5)</code>.',
-      'For printed gears, open the centre distance by 0.1 to 0.2 mm or the mesh will bind.'
-    ]
-  });
-
   /* ------------------------------------------------------------------ move time */
   TOOLS.push({
-    id: 'move', cat: 'Motion', name: 'Move time',
+    id: 'move', cat: 'Motion', part: 'motion', tab: 'Move time', name: 'Move time',
     blurb: 'How long a point-to-point move takes with a speed and acceleration limit, and whether it ever reaches full speed.',
     fields: [
       { id: 'd', label: 'Distance', unit: 'mm', value: 120 },
@@ -1043,7 +923,7 @@
     },
     notes: [
       'Constant-acceleration (trapezoid) profile with equal ramps. Firmware with jerk limiting or S-curves takes a little longer.',
-      'A move shorter than <code>v² / a</code> never reaches top speed. On a chessboard-sized machine most moves are like that, so acceleration is the number to tune.'
+      'A move shorter than <code>v² / a</code> never reaches top speed. On a machine the size of a chessboard most moves are like that, so acceleration is the number to tune.'
     ]
   });
 
@@ -1059,7 +939,7 @@
     ['1/2-13', 0.5, '27/64', 0.4219, '33/64', 0.5156, '17/32', 0.5312], ['1/2-20', 0.5, '29/64', 0.4531, '33/64', 0.5156, '17/32', 0.5312]
   ];
   TOOLS.push({
-    id: 'inch', cat: 'Shop', name: 'Inch threads',
+    id: 'inch', cat: 'Shop', part: 'holes', tab: 'Inch', name: 'Inch threads',
     blurb: 'Tap and clearance drills for common UNC and UNF screws, with millimetre equivalents and the nearest metric size.',
     fields: [{ id: 'size', label: 'Thread', value: '1/4-20', options: INCH.map(function (r) { return [r[0], r[0]]; }) }],
     run: function (v) {
@@ -1085,7 +965,7 @@
 
   /* ------------------------------------------------------------------ bend */
   TOOLS.push({
-    id: 'bend', cat: 'Shop', name: 'Sheet metal bend',
+    id: 'bend', cat: 'Shop', tab: 'Flat length', name: 'Sheet metal bend',
     blurb: 'Flat length for a single bend, from the two outside leg lengths, the inside radius and a K-factor.',
     fields: [
       { id: 't', label: 'Thickness', unit: 'mm', value: 2 },
@@ -1114,13 +994,13 @@
     notes: [
       'Bend angle is how far the sheet is folded from flat. Leg lengths are outside dimensions, measured to the outside corner where the two faces would meet.',
       '<code>allowance = angle × (R + K × T)</code>, <code>deduction = 2 × tan(angle / 2) × (R + T) − allowance</code>.',
-      'K-factor depends on material, tooling and radius. Bend a strip, put it through the Bend test tool and save the result before cutting a batch.'
+      'K-factor depends on material, tooling and radius. Bend a strip, put it through <a href="#ktest">Find your K-factor</a> and save the result before cutting a batch.'
     ]
   });
 
   /* ------------------------------------------------------------------ yield */
   TOOLS.push({
-    id: 'yield', cat: 'Quality', name: 'Yield and ppm',
+    id: 'yield', cat: 'Quality', part: 'cpk', tab: 'Yield and ppm', name: 'Yield and ppm',
     blurb: 'Roll step yields into a line yield, and convert between Cpk, sigma level and defects per million.',
     groups: [
       { cls: 'full', fields: [{ id: 'steps', label: 'First-pass yield of each step, %', kind: 'area', value: '99.2 98.5 99.8 97.9 99.5', placeholder: 'One yield per process step' }] },
@@ -1236,73 +1116,6 @@
     ]
   });
 
-  /* ------------------------------------------------------------------ gambit */
-  TOOLS.push({
-    id: 'gambit', cat: 'Motion', name: 'Gambit move planner',
-    blurb: 'Plan one chess move on the Gambit board: the path the magnet takes, what each CoreXY motor does and how long it takes.',
-    fields: [
-      { id: 'mv', label: 'Move', kind: 'text', value: 'g8f6', placeholder: 'e7e5' },
-      { id: 'sq', label: 'Square size', unit: 'mm', value: 50 },
-      { id: 'route', label: 'Route', value: 'auto', options: [['auto', 'Auto: knights follow the grid lines'], ['straight', 'Always straight'], ['grid', 'Always along grid lines']] },
-      { id: 'v', label: 'Top speed', unit: 'mm/s', value: 120 },
-      { id: 'a', label: 'Acceleration', unit: 'mm/s²', value: 800 },
-      { id: 'spm', label: 'Steps per mm', value: 80 }
-    ],
-    presets: [['Knight g8f6', { mv: 'g8f6' }], ['Pawn e7e5', { mv: 'e7e5' }], ['Bishop f8b4', { mv: 'f8b4' }], ['Queen d8h4', { mv: 'd8h4' }]],
-    run: function (v) {
-      var m = /^\s*([a-h])([1-8])\s*[-x ]?\s*([a-h])([1-8])\s*$/i.exec(v.mv || '');
-      if (!m) return { error: 'Type a move as two squares, for example g8f6 or e7-e5.' };
-      if (!(v.sq > 0 && v.v > 0 && v.a > 0)) return { error: 'Enter a square size, top speed and acceleration above zero.' };
-      var col = function (c) { return c.toLowerCase().charCodeAt(0) - 97; };
-      var x0 = col(m[1]), y0 = +m[2] - 1, x1 = col(m[3]), y1 = +m[4] - 1, dx = x1 - x0, dy = y1 - y0;
-      if (!dx && !dy) return { error: 'The two squares are the same.' };
-      var knight = Math.abs(dx * dy) === 2, line = !dx || !dy || Math.abs(dx) === Math.abs(dy);
-      var grid = v.route === 'grid' || (v.route === 'auto' && (knight || !line)), pts = [[x0, y0]];
-      if (grid) {
-        /* Step half a square onto a grid line, run along the lines, step half a square in. */
-        var sx = dx ? Math.sign(dx) * 0.5 : 0.5, sy = dy ? Math.sign(dy) * 0.5 : 0.5;
-        if (Math.abs(dy) >= Math.abs(dx)) { pts.push([x0 + sx, y0]); if (dx) { pts.push([x0 + sx, y1 - sy]); pts.push([x1 - sx, y1 - sy]); pts.push([x1 - sx, y1]); } else pts.push([x0 + sx, y1]); }
-        else { pts.push([x0, y0 + sy]); if (dy) { pts.push([x1 - sx, y0 + sy]); pts.push([x1 - sx, y1 - sy]); pts.push([x1, y1 - sy]); } else pts.push([x1, y0 + sy]); }
-      }
-      pts.push([x1, y1]);
-      pts = pts.filter(function (p, i) { return !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]; });
-      /* Drop points that sit on a straight run, so the gantry does not stop mid-line. */
-      pts = pts.filter(function (p, i) {
-        if (!i || i === pts.length - 1) return true;
-        var q = pts[i - 1], n = pts[i + 1];
-        return Math.abs((p[0] - q[0]) * (n[1] - p[1]) - (p[1] - q[1]) * (n[0] - p[0])) > 1e-9;
-      });
-      var len = 0, time = 0, a = 0, b = 0;
-      for (var i = 1; i < pts.length; i++) {
-        var ex = (pts[i][0] - pts[i - 1][0]) * v.sq, ey = (pts[i][1] - pts[i - 1][1]) * v.sq, d = Math.sqrt(ex * ex + ey * ey), mix = C.coreXY(ex, ey);
-        len += d; time += C.moveProfile(d, v.v, v.a).time; a += Math.abs(mix.a); b += Math.abs(mix.b);
-      }
-      var S = 18, ox = 108, oy = 8, P = function (p) { return (ox + (p[0] + 0.5) * S).toFixed(1) + ' ' + (oy + (7.5 - p[1]) * S).toFixed(1); };
-      var fig = '<svg viewBox="0 0 360 172" role="img" aria-label="Board with the planned path"><defs><marker id="gm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="f-acc"/></marker></defs>';
-      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if ((r + c) % 2 === 1) fig += '<rect x="' + (ox + c * S) + '" y="' + (oy + (7 - r) * S) + '" width="' + S + '" height="' + S + '" class="f-dim" opacity=".22"/>';
-      fig += '<rect x="' + ox + '" y="' + oy + '" width="' + 8 * S + '" height="' + 8 * S + '" fill="none" class="dimline"/>';
-      for (var k = 0; k < 8; k++) fig += '<text x="' + (ox + (k + 0.5) * S) + '" y="168" text-anchor="middle">' + 'abcdefgh'.charAt(k) + '</text><text x="' + (ox - 8) + '" y="' + (oy + (7.5 - k) * S + 4) + '" text-anchor="middle">' + (k + 1) + '</text>';
-      fig += '<path d="M' + pts.map(P).join('L') + '" fill="none" class="acc" stroke-width="2" marker-end="url(#gm)"/><circle cx="' + P(pts[0]).split(' ')[0] + '" cy="' + P(pts[0]).split(' ')[1] + '" r="4" class="f-acc"/></svg>';
-      var straight = Math.sqrt(dx * dx + dy * dy) * v.sq;
-      return {
-        status: !grid && !line ? ['Not a straight chess line, so this would cut across squares', 'warn'] : null,
-        tiles: [
-          { k: 'Move time', v: sig(time, 3), u: 's', key: true, s: (pts.length - 1) + (pts.length === 2 ? ' leg' : ' legs, stopping at each corner') },
-          { k: 'Path length', v: sig(len, 4), u: 'mm', s: grid ? sig(len - straight, 3) + ' mm longer than a straight line' : 'straight line' },
-          { k: 'Motor A', v: sig(a, 4), u: 'mm', s: num(v.spm) ? fx(Math.round(a * v.spm), 0) + ' steps of belt travel' : '' },
-          { k: 'Motor B', v: sig(b, 4), u: 'mm', s: num(v.spm) ? fx(Math.round(b * v.spm), 0) + ' steps of belt travel' : '' }
-        ],
-        figure: fig,
-        caption: (grid ? 'The piece steps onto the line between squares, runs along it and steps in. ' : 'The piece slides centre to centre. ') + 'Board drawn from White\'s side.'
-      };
-    },
-    notes: [
-      'Built from how Gambit works: the gantry slides pieces along clear lines, and knights travel the gaps between squares so they never bump a neighbour.',
-      'The square size, speed, acceleration and steps per mm are placeholders. Put in the real numbers and the tool remembers them.',
-      'Not modelled yet: the trip from wherever the gantry was parked, and dragging a captured piece off the board first.'
-    ]
-  });
-
   /* ================================================================== WOOD */
   var woodOptions = Object.keys(C.WOODS).map(function (k) { return [k, C.WOODS[k][0]]; });
   var lenUnit = { id: 'u', label: 'Units', value: 'in', options: [['in', 'Inches'], ['mm', 'Millimetres']] };
@@ -1345,35 +1158,6 @@
       'Moisture content comes from humidity through the Hailwood-Horrobin equation in the USDA Wood Handbook (chapter 4). Movement is <code>width × coefficient × change in moisture</code> with the handbook\'s dimensional change coefficients (table 13-5).',
       'Wood takes weeks to catch up with the air, and a film finish slows it further, so real movement is usually less than this figure. Treat it as the gap to allow for.',
       'Movement along the grain is about a tenth of a percent in total and is ignored. Plywood and MDF move far less than solid wood.'
-    ]
-  });
-
-  TOOLS.push({
-    id: 'boardfeet', cat: 'Wood', name: 'Board feet',
-    blurb: 'Board feet and cost for rough lumber, with an allowance for waste.',
-    fields: [
-      { id: 't', label: 'Thickness', value: '1', options: [['0.75', '3/4 in'], ['1', '4/4 (1 in)'], ['1.25', '5/4'], ['1.5', '6/4'], ['2', '8/4'], ['2.5', '10/4'], ['3', '12/4'], ['4', '16/4']] },
-      { id: 'w', label: 'Width', unit: 'in', value: 7.5 },
-      { id: 'l', label: 'Length', unit: 'ft', value: 8 },
-      { id: 'q', label: 'Boards', value: 4, step: 1 },
-      { id: 'price', label: 'Price per board foot', value: 9.5, placeholder: 'optional' },
-      { id: 'waste', label: 'Waste allowance', unit: '%', value: 20 }
-    ],
-    run: function (v) {
-      if (!(v.w > 0 && v.l > 0)) return { error: 'Enter the width in inches and the length in feet.' };
-      var q = num(v.q) && v.q > 0 ? v.q : 1, each = C.boardFeet(Math.max(1, +v.t), v.w, v.l), total = each * q;
-      var waste = num(v.waste) ? Math.max(0, v.waste) : 0, buy = total * (1 + waste / 100);
-      var tiles = [
-        { k: 'Board feet', v: fx(total, 2), u: 'BF', key: true, s: fx(each, 2) + ' BF per board' },
-        { k: 'To buy with waste', v: fx(buy, 1), u: 'BF', s: 'adds ' + sig(waste, 3) + ' %' },
-        { k: 'Volume', v: sig(total * 2359.737 / 1e6, 3), u: 'm³', s: sig(total / 12, 3) + ' cubic feet' }
-      ];
-      if (num(v.price) && v.price > 0) tiles.push({ k: 'Cost', v: fx(buy * v.price, 2), key: true, s: fx(total * v.price, 2) + ' before waste' });
-      return { status: +v.t < 1 ? ['Lumber under 1 in thick is billed as 1 in', 'plain'] : null, tiles: tiles };
-    },
-    notes: [
-      '<code>board feet = thickness (in) × width (in) × length (ft) / 12</code>, using the rough (nominal) thickness. Stock thinner than one inch is counted as one inch.',
-      'Allow 15 to 30 % for defects, grain matching and milling. Use more for figured or lower-grade stock.'
     ]
   });
 
@@ -1536,7 +1320,7 @@
 
   /* ================================================================== LASER */
   TOOLS.push({
-    id: 'kerf', cat: 'Laser', name: 'Kerf and slot fit',
+    id: 'kerf', cat: 'Laser', tab: 'Kerf and slots', name: 'Kerf and slot fit',
     blurb: 'Measure your laser\'s kerf from one test cut, then get the size to draw so slots and tabs come out right.',
     groups: [
       { fields: [
@@ -1578,7 +1362,7 @@
   });
 
   /* Josh's laser: xTool D1 Pro 10 W diode. Bed taken as the smaller of the two published sizes. */
-  var BED = [430, 390], LASER_MAX_SPEED = 400;
+  var BED = [430, 390];
   var svgDoc = function (w, h, body) {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + fx(w, 2) + 'mm" height="' + fx(h, 2) + 'mm" viewBox="0 0 ' + +w.toFixed(3) + ' ' + +h.toFixed(3) + '">\n' + body + '</svg>\n';
   };
@@ -1593,7 +1377,7 @@
   };
 
   TOOLS.push({
-    id: 'coupon', cat: 'Laser', name: 'Fit test comb',
+    id: 'coupon', cat: 'Laser', part: 'kerf', tab: 'Cut a test comb', name: 'Fit test comb',
     blurb: 'Generates a small test comb with slots in steps around your sheet thickness. Cut it once per material and read the best fit straight off the labels.',
     fields: [
       { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3.0 },
@@ -1620,11 +1404,12 @@
         tiles: [
           { k: 'Slots', v: fx(widths[0], 2) + ' to ' + fx(widths[n - 1], 2), u: 'mm', key: true, wide: true, s: n + ' slots as drawn, in ' + sig(v.step, 3) + ' mm steps. Each cuts wider than its label by your kerf.' },
           { k: 'Drawing size', v: fx(W + 24, 0) + ' × ' + fx(Math.max(H, 20), 0), u: 'mm' },
-          { k: 'Also in the file', v: '20 mm square', s: 'measure it for the Kerf and slot fit tool' }
+          { k: 'Also in the file', v: '20 mm square', s: 'measure it for the Kerf and slots tab' }
         ],
         figure: preview(svg, W + 24, Math.max(H, 20)),
         caption: 'Red lines cut, blue numbers engrave. The square beside the comb is the 20 mm kerf test piece.',
-        copy: { label: 'Copy SVG', file: 'comb.svg', text: svg }
+        copy: { label: 'Copy SVG', file: 'comb.svg', text: svg },
+        link: { label: 'Cut it? Work out the kerf', tool: 'kerf', set: { t: v.t } }
       };
     },
     notes: [
@@ -1677,53 +1462,8 @@
     notes: [
       'Each edge is split into an odd number of equal fingers close to the width you ask for. Front and back keep the corners, the sides fit between them, and the bottom sits inside all four walls.',
       'Kerf is compensated by growing every outline by half the kerf, so tabs come out at full size and slots at full size. Set kerf slightly high for a tighter press fit, or to 0 to see the nominal geometry.',
-      'The geometry is tested by assembling the panels in software and checking that every point of the shell is filled by exactly one panel. The fit on your machine still depends on your measured kerf and sheet thickness, so cut the Fit test comb first.',
+      'The geometry is tested by assembling the panels in software and checking that every point of the shell is filled by exactly one panel. The fit on your machine still depends on your measured kerf and sheet thickness, so cut the <a href="#coupon">test comb</a> first.',
       'Paste the copied SVG into a file saved as box.svg, or into Inkscape or LightBurn, and confirm one panel measures right after import.'
-    ]
-  });
-
-  TOOLS.push({
-    id: 'engrave', cat: 'Laser', name: 'Laser time and energy',
-    blurb: 'Estimate how long an engraving takes on the D1 Pro, and carry a known-good power and speed setting across to a new speed.',
-    groups: [
-      { fields: [
-        { id: 'w', label: 'Engraving width', unit: 'mm', value: 120 },
-        { id: 'h', label: 'Engraving height', unit: 'mm', value: 80 },
-        { id: 'speed', label: 'Scan speed', unit: 'mm/s', value: 150 },
-        { id: 'lpi', label: 'Line spacing', value: '0.1', options: [['0.2', '0.20 mm (127 lines per inch)'], ['0.1', '0.10 mm (254 lines per inch)'], ['0.08', '0.08 mm (318 lines per inch)'], ['0.05', '0.05 mm (508 lines per inch)']] },
-        { id: 'over', label: 'Overscan each side', unit: 'mm', value: 5 }
-      ] },
-      { fields: [
-        { id: 'p1', label: 'Known good power', unit: '%', value: 100 },
-        { id: 'v1', label: 'At speed', unit: 'mm/s', value: 4 },
-        { id: 'v2', label: 'New speed', unit: 'mm/s', value: 3 }
-      ] }
-    ],
-    run: function (v) {
-      var tiles = [];
-      if (v.w > 0 && v.h > 0 && v.speed > 0) {
-        var lines = Math.ceil(v.h / +v.lpi), over = num(v.over) ? Math.max(0, v.over) : 0, secs = lines * (v.w + 2 * over) / v.speed;
-        var hms = secs >= 3600 ? Math.floor(secs / 3600) + ' h ' + Math.round(secs % 3600 / 60) + ' min' : secs >= 60 ? Math.floor(secs / 60) + ' min ' + Math.round(secs % 60) + ' s' : fx(secs, 0) + ' s';
-        tiles.push({ k: 'Engraving time', v: hms, key: true, wide: true, s: lines + ' passes of ' + sig(v.w + 2 * over, 4) + ' mm. Real jobs run 10 to 30 % longer for the turn-around at each end.' });
-      }
-      var status = null;
-      if (v.speed > LASER_MAX_SPEED) status = ['The D1 Pro tops out at ' + LASER_MAX_SPEED + ' mm/s', 'warn'];
-      if (v.p1 > 0 && v.v1 > 0) {
-        var e = v.p1 / 100 * 10 / v.v1;
-        tiles.push({ k: 'Line energy', v: sig(e, 3), u: 'J/mm', s: sig(v.p1, 4) + ' % of 10 W at ' + sig(v.v1, 4) + ' mm/s' });
-        if (v.v2 > 0) {
-          var p2 = v.p1 * v.v2 / v.v1;
-          tiles.push({ k: 'Power at ' + sig(v.v2, 4) + ' mm/s', v: sig(Math.min(p2, 100), 3), u: '%', key: true, s: p2 > 100 ? 'would need ' + sig(p2, 3) + ' %. Slow to ' + sig(v.v1 * 100 / v.p1, 3) + ' mm/s or add a pass.' : 'for the same energy per millimetre' });
-          if (p2 > 100 && !status) status = ['Not enough power at that speed', 'warn'];
-        }
-      }
-      return tiles.length ? { status: status, tiles: tiles } : { error: 'Enter an engraving size and speed, or a known power and speed.' };
-    },
-    notes: [
-      '<code>time = lines × (width + overscan) / speed</code> and <code>line energy = power / speed</code>.',
-      'Set up for the xTool D1 Pro 10 W: 10 W of optical output and a top speed of 400 mm/s.',
-      'Equal line energy is a starting point, not a guarantee. A fast pass at high power chars less than a slow pass at low power with the same energy. Run a power and speed test grid on an offcut.',
-      'Published cut settings for 3 mm basswood plywood on this machine disagree: 100 % power at 3 to 5 mm/s, in one to three passes. Start from xTool\'s own figure of 3 mm/s, 100 %, 2 passes, and test on scrap.'
     ]
   });
 
@@ -1811,33 +1551,6 @@
       'The limits are general guidance: fill and stretch follow the Parker O-ring handbook, squeeze ranges come from several gland design guides. Use the seal maker\'s chart for the final groove.',
       'Run it twice, once with every tolerance at its tightest and once at its loosest. The nominal case alone hides both leaks and over-filled grooves.',
       'Not covered: rubber swelling in fluid, heat, and extrusion at high pressure.'
-    ]
-  });
-
-  /* ------------------------------------------------------------------ hardness */
-  TOOLS.push({
-    id: 'hardness', cat: 'Shop', name: 'Hardness conversion',
-    blurb: 'Rockwell C, Vickers and Brinell for steel, with a rough tensile strength.',
-    fields: [
-      { id: 'val', label: 'Reading', value: 40 },
-      { id: 'scale', label: 'Scale', value: '0', options: [['0', 'Rockwell C (HRC)'], ['1', 'Vickers (HV)'], ['2', 'Brinell (HBW)']] }
-    ],
-    run: function (v) {
-      var t = C.HARDNESS, s = +v.scale, r = C.hardness(v.val, s);
-      if (!r) return { error: 'The table covers ' + t[0][s] + ' to ' + t[t.length - 1][s] + ' on this scale.' };
-      var rows = t.filter(function (x) { return x[0] % 5 === 0; }).map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>'; }).join('');
-      var tiles = [
-        { k: 'Rockwell C', v: fx(r[0], 1), u: 'HRC', key: s !== 0 },
-        { k: 'Vickers', v: fx(r[1], 0), u: 'HV', key: s !== 1 },
-        { k: 'Brinell', v: fx(r[2], 0), u: 'HBW', key: s !== 2 }
-      ];
-      tiles.push(r[2] <= 400 ? { k: 'Tensile strength, roughly', v: sig(3.45 * r[2], 2), u: 'MPa', s: '3.45 × Brinell, within about 10 %' } : { k: 'Tensile strength', v: '–', s: 'the rule of thumb stops at 400 HBW' });
-      return { tiles: tiles, table: '<table><thead><tr><th>HRC</th><th>HV</th><th>HBW</th></tr></thead><tbody>' + rows + '</tbody></table>' };
-    },
-    notes: [
-      'For carbon, alloy and tool steels only (the non-austenitic table in ASTM E140). Do not use it for stainless 304, aluminium, brass or cast iron.',
-      'A conversion is an estimate. Quote the reading you actually took, with the converted figure in brackets.',
-      'Case-hardened and thin parts convert badly, because the scales press to different depths.'
     ]
   });
 
@@ -1954,7 +1667,7 @@
 
   /* ------------------------------------------------------------------ bend test */
   TOOLS.push({
-    id: 'ktest', cat: 'Shop', name: 'Bend test',
+    id: 'ktest', cat: 'Shop', part: 'bend', tab: 'Find your K-factor', name: 'Bend test',
     blurb: 'Bend one strip, measure it, and get the real K-factor for your material and tooling.',
     fields: [
       { id: 't', label: 'Thickness, measured', unit: 'mm', value: 2 },
@@ -1977,6 +1690,7 @@
           { k: 'Bend deduction', v: fx(r.deduction, 3), u: 'mm', s: 'legs − strip. Use this directly for the same bend.' },
           { k: 'Bend allowance', v: fx(r.allowance, 3), u: 'mm' }
         ],
+        link: usable ? { label: 'Use this K-factor for a flat length', tool: 'bend', set: { t: v.t, r: v.r, ang: v.ang, k: +r.k.toFixed(3) } } : null,
         save: usable ? { label: 'Save this K-factor to My shop', kind: 'bend', set: { t: v.t, r: v.r, k: +r.k.toFixed(3) } } : null
       };
     },
@@ -2413,7 +2127,7 @@
 
   /* In Node there is no page: hand the tools to the test suite and stop here. */
   /* The reference tables, for the working shown under each tool. */
-  TOOLS.data = { C: C, MATERIALS: MATERIALS, CUT: CUT, SOLIDS: SOLIDS, WIRE: WIRE, DENS: DENS, CTE: CTE, INCH: INCH, SHEET: SHEET };
+  TOOLS.data = { C: C, MATERIALS: MATERIALS, CUT: CUT, SOLIDS: SOLIDS, WIRE: WIRE, CTE: CTE, INCH: INCH, SHEET: SHEET };
   if (typeof document === 'undefined') { module.exports = TOOLS; return; }
 
   /* ================================================================== UI */
@@ -2567,6 +2281,12 @@
   var REF = TOOLS.data;
   TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
   TOOLS.data = REF;
+  /* Some tools are tabs of another one: `part` names the tool they sit under. They keep their own address, so old links still open them.
+     Only the main tools are numbered and listed in the index. */
+  var MAIN = TOOLS.filter(function (t) { return !t.part; });
+  var mainOf = function (t) { return t.part ? MAIN.filter(function (m) { return m.id === t.part; })[0] : t; };
+  var tabsOf = function (t) { var m = mainOf(t); return [m].concat(TOOLS.filter(function (x) { return x.part === m.id; })); };
+  MAIN.forEach(function (t, i) { tabsOf(t).forEach(function (x) { x.code = 'T-' + (i < 9 ? '0' : '') + (i + 1); }); });
   /* Run the verification suite once and index the results by tool. */
   var RESULTS = window.Checks ? window.Checks.run(TOOLS) : [], DATA = window.Checks ? window.Checks.DATA : {};
   var byTool = function (id) { return RESULTS.filter(function (r) { return r.tool === id; }); };
@@ -2580,6 +2300,10 @@
     if (bench) text += '. Needs a bench measurement';
     return '<a class="verify ' + tone + '" href="#' + tool.id + '" data-proof="' + tool.id + '">' + esc(text) + '. See the work ↓</a>';
   }
+  function tabsHtml(tool) {
+    var tabs = tabsOf(tool);
+    return tabs.length < 2 ? '' : '<nav class="tabs" aria-label="Parts of ' + esc(mainOf(tool).name) + '">' + tabs.map(function (t) { return '<a href="#' + t.id + '"' + (t === tool ? ' aria-current="page"' : '') + '>' + esc(t.tab) + '</a>'; }).join('') + '</nav>';
+  }
   /* The work behind a tool: the sums with the visitor's numbers, a worked example, its tests, its sources and its limits. */
   var KIND = { ref: 'Published value', hand: 'Hand calculation', job: 'Separate calculation', prop: 'Must always hold' };
   var showNum = function (x) { return typeof x === 'number' ? sig(x, 7) : String(x); };
@@ -2589,7 +2313,7 @@
     return '<div class="proof" id="proof-' + tool.id + '">' +
       '<div class="notes"><h2>The sums, with your numbers</h2><ol class="steps" id="steps-' + tool.id + '"></ol></div>' +
       '<div class="notes"><h2>Worked example</h2><p class="ask">' + esc(job.q) + '</p>' +
-      '<div class="tablewrap"><table><thead><tr><th>Answer</th><th>By Python</th><th>By this tool</th><th></th></tr></thead><tbody>' + jobs.map(function (r, i) {
+      '<div class="tablewrap"><table><thead><tr><th>Answer</th><th>By Python</th><th>By this tool</th><th>Check</th></tr></thead><tbody>' + jobs.map(function (r, i) {
         return '<tr><td>' + esc(job.want[i][0].replace(/^~table /, '')) + '</td><td>' + sig(r.want, 5) + '</td><td>' + sig(r.got, 5) + '</td><td class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Match' : 'Off') + '</td></tr>';
       }).join('') + '</tbody></table></div><button type="button" data-example>Load this example</button></div>' +
       (rest.length ? '<div class="notes"><h2>Other tests, run just now</h2><ul class="tests">' + rest.map(function (r) { return '<li><b class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Pass' : 'Fail') + '</b><span>' + esc(r.name) + '<small>' + KIND[r.kind] + ': ' + esc(r.source) + '. Expected ' + showNum(r.want) + ', got ' + showNum(r.got) + '.</small></span></li>'; }).join('') + '</ul></div>' : '') +
@@ -2601,15 +2325,14 @@
   function usesRow(tool) {
     return ['sheet', 'bend'].filter(function (g) { return Object.keys(Shop.FILLS[g]).some(function (k) { return Shop.FILLS[g][k].some(function (f) { return f.split('.')[0] === tool.id; }); }); })[0] || '';
   }
-  /* The bed size and top speed live in the laser tools. Set after the checks, which use the published figures. */
-  var stockBed = BED.slice(), stockSpeed = LASER_MAX_SPEED;
-  function applyMachine() { BED[0] = shop.bench.bedW || stockBed[0]; BED[1] = shop.bench.bedH || stockBed[1]; LASER_MAX_SPEED = shop.bench.laserMax || stockSpeed; }
+  /* The bed size lives in the laser tools. Set after the checks, which use the published figures. */
+  var stockBed = BED.slice();
+  function applyMachine() { BED[0] = shop.bench.bedW || stockBed[0]; BED[1] = shop.bench.bedH || stockBed[1]; }
   applyMachine();
   var nav = $('nav'), main = $('main'), lastCat = '';
-  TOOLS.forEach(function (tool, i) {
-    tool.code = 'T-' + (i < 9 ? '0' : '') + (i + 1);
-    if (tool.cat !== lastCat) { nav.insertAdjacentHTML('beforeend', '<li class="cat">' + esc(tool.cat) + '</li>'); lastCat = tool.cat; }
-    nav.insertAdjacentHTML('beforeend', '<li><a href="#' + tool.id + '" id="nav-' + tool.id + '"><span class="code">' + tool.code + '</span><span class="name">' + esc(tool.name) + '</span></a></li>');
+  TOOLS.forEach(function (tool) {
+    if (!tool.part && tool.cat !== lastCat) { nav.insertAdjacentHTML('beforeend', '<li class="cat">' + esc(tool.cat) + '</li>'); lastCat = tool.cat; }
+    if (!tool.part) nav.insertAdjacentHTML('beforeend', '<li><a href="#' + tool.id + '" id="nav-' + tool.id + '"><span class="code">' + tool.code + '</span><span class="name">' + esc(tool.name) + '</span></a></li>');
     var groups = (tool.groups || [{ fields: tool.fields }]).map(function (g) {
       return '<div class="group' + (g.cls ? ' ' + g.cls : '') + '">' + g.fields.map(function (f) { return fieldHtml(tool, f); }).join('') + '</div>';
     }).join('');
@@ -2618,8 +2341,8 @@
     }).join('') + '</div>' : '';
     main.insertAdjacentHTML('beforeend',
       '<section class="tool" id="tool-' + tool.id + '" hidden>' +
-      '<div class="tool-head"><div class="grow"><span class="code">' + tool.code + '</span><h1>' + esc(tool.name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
-      '<div class="actions"><button type="button" data-pin aria-pressed="false">Pin</button><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset</button></div></div>' + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
+      '<div class="tool-head"><div class="grow"><span class="code">' + tool.code + '</span><h1>' + esc(mainOf(tool).name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
+      '<div class="actions"><button type="button" data-pin aria-pressed="false">Pin</button><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset</button></div></div>' + tabsHtml(tool) + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
       '<div class="work"><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
       proofHtml(tool) + '</section>');
     var section = $('tool-' + tool.id);
@@ -2652,13 +2375,13 @@
     });
     render(tool);
   });
-  $('sheet-count').textContent = TOOLS.length;
+  $('sheet-count').textContent = MAIN.length;
 
   /* ------------------------------------------------------------------ My shop page */
   var toolById = function (id) { return TOOLS.filter(function (t) { return t.id === id; })[0]; };
   var KINDS = {
-    sheet: { list: 'sheets', spec: Shop.SHEET, title: 'Laser sheets', none: 'No sheets yet. Cut the <a href="#coupon">Fit test comb</a>, measure its 20 mm square in <a href="#kerf">Kerf and slot fit</a>, then save it from there.', name: 'Baltic birch 3 mm', used: 'Fills thickness, kerf, power and speed in the laser tools.' },
-    bend: { list: 'bends', spec: Shop.BEND, title: 'Sheet metal bends', none: 'No bends yet. Bend one strip, put it through <a href="#ktest">Bend test</a>, then save it from there.', name: '5052 aluminium, 2 mm, V16 die', used: 'Fills thickness, radius and K-factor in Sheet metal bend.' }
+    sheet: { list: 'sheets', spec: Shop.SHEET, title: 'Laser sheets', none: 'No sheets yet. Cut the <a href="#coupon">test comb</a>, measure its 20 mm square in <a href="#kerf">Kerf and slot fit</a>, then save it from there.', name: 'Baltic birch 3 mm', used: 'Fills thickness and kerf in the laser tools. Power, speed and passes are kept here as your record.' },
+    bend: { list: 'bends', spec: Shop.BEND, title: 'Sheet metal bends', none: 'No bends yet. Bend one strip, put it through <a href="#ktest">Find your K-factor</a>, then save it from there.', name: '5052 aluminium, 2 mm, V16 die', used: 'Fills thickness, radius and K-factor in Sheet metal bend.' }
   };
   /* Store the new values, then refresh only the tool fields whose stored value changed. */
   function changeShop(next) {
@@ -2817,7 +2540,7 @@
       if (!show) return;
       var keys = r.error ? [] : r.tiles.filter(function (t) { return t.key; }).concat(r.tiles.filter(function (t) { return !t.key; })).slice(0, 2);
       bar.innerHTML = r.error ? '<span class="bad">' + esc(r.error) + '</span>' : (r.status ? '<i class="' + r.status[1] + '"></i>' : '') + keys.map(function (t) { return '<span><small>' + esc(t.k) + '</small><b>' + esc(t.v) + (t.u ? ' ' + esc(t.u) : '') + '</b></span>'; }).join('') + '<u aria-hidden="true">↓</u>';
-      bar.setAttribute('aria-label', 'Go to the results');
+      bar.title = 'Go to the results';
       bar.style.transform = 'translateY(' + Math.min(0, bottom() - window.innerHeight) + 'px)';
     };
     placeBar = function () { if (!due) due = requestAnimationFrame(draw); };
@@ -2834,12 +2557,14 @@
 
   /* Pinned tools sit at the top of the index, and are the quick strip on a phone. */
   var pins = (load(PIN_STORE) || []);
-  pins = Array.isArray(pins) ? pins.filter(function (id) { return toolById(id); }) : [];
+  /* A pin on a tool that is now a tab moves to the tool it sits under. */
+  pins = Array.isArray(pins) ? pins.filter(function (id) { return toolById(id); }).map(function (id) { return mainOf(toolById(id)).id; }).filter(function (id, i, all) { return all.indexOf(id) === i; }) : [];
   function drawPins() {
     $('pins').innerHTML = pins.length ? '<li class="cat">Pinned</li>' + pins.map(function (id) { var t = toolById(id); return '<li><a href="#' + id + '" data-pinned="' + id + '"><span class="code">' + t.code + '</span><span class="name">' + esc(t.name) + '</span></a></li>'; }).join('') : '';
-    TOOLS.forEach(function (t) { var b = document.querySelector('#tool-' + t.id + ' [data-pin]'), on = pins.indexOf(t.id) >= 0; b.textContent = on ? 'Unpin' : 'Pin'; b.setAttribute('aria-pressed', on); });
+    TOOLS.forEach(function (t) { var b = document.querySelector('#tool-' + t.id + ' [data-pin]'), on = pins.indexOf(mainOf(t).id) >= 0; b.textContent = on ? 'Unpin' : 'Pin'; b.setAttribute('aria-pressed', on); });
   }
   function togglePin(id) {
+    id = mainOf(toolById(id)).id;
     var i = pins.indexOf(id);
     if (i < 0) pins.push(id); else pins.splice(i, 1);
     try { localStorage.setItem(PIN_STORE, JSON.stringify(pins)); } catch (e) { /* storage unavailable */ }
@@ -2861,7 +2586,7 @@
       var rows = res.map(function (r) {
         return '<tr><td class="wrap">' + esc(r.name) + '</td><td class="wrap">' + KIND[r.kind] + '. ' + esc(r.source) + '</td><td>' + show(r.want) + '</td><td>' + show(r.got) + '</td><td class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Pass' : 'FAIL') + '</td></tr>';
       }).join('');
-      return '<div class="checkblock" id="checks-' + t.id + '"><h2>' + (t.id === 'all' ? esc(t.name) : '<a href="#' + t.id + '">' + t.code + ' ' + esc(t.name) + '</a>') + '</h2>' +
+      return '<div class="checkblock" id="checks-' + t.id + '"><h2>' + (t.id === 'all' ? esc(t.name) : '<a href="#' + t.id + '">' + t.code + ' ' + esc(t.part ? mainOf(t).name + ': ' + t.tab : t.name) + '</a>') + '</h2>' +
         (rows ? '<div class="tablewrap"><table class="checks"><thead><tr><th>Check</th><th>Expected value comes from</th><th>Expected</th><th>Tool gives</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
         (data.length ? '<ul class="datalist">' + data.map(function (d) { return '<li><span class="pill ' + PILL[d[0]][1] + '">' + PILL[d[0]][0] + '</span><span>' + esc(d[1]) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
     }).join('');
@@ -2891,20 +2616,23 @@
   });
 
   var index = document.querySelector('.index'), browse = $('browse');
+  main.insertAdjacentHTML('afterbegin', '<p class="gone" id="gone" hidden>That tool is no longer in the toolbox. Pick another from the list.</p>');
   function route() {
     var id = location.hash.slice(1), checks = id === 'checks', mine = id === 'shop', tool = checks || mine ? null : TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
+    /* A link to a tool that has been taken out should say so, not quietly open another one. */
+    $('gone').hidden = !(id && tool && tool.id !== id);
     $('tool-checks').hidden = !checks;
     $('tool-shop').hidden = !mine;
     $('shop-link').classList.toggle('on', mine);
     index.classList.remove('open'); browse.setAttribute('aria-expanded', 'false');
-    Array.prototype.forEach.call(document.querySelectorAll('[data-pinned]'), function (a) { if (tool && a.getAttribute('data-pinned') === tool.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pinned]'), function (a) { if (tool && a.getAttribute('data-pinned') === mainOf(tool).id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $('checks-link').classList.toggle('on', checks);
-    TOOLS.forEach(function (t) {
-      $('tool-' + t.id).hidden = t !== tool;
-      if (t === tool) $('nav-' + t.id).setAttribute('aria-current', 'page'); else $('nav-' + t.id).removeAttribute('aria-current');
+    TOOLS.forEach(function (t) { $('tool-' + t.id).hidden = t !== tool; });
+    MAIN.forEach(function (t) {
+      if (tool && t === mainOf(tool)) $('nav-' + t.id).setAttribute('aria-current', 'page'); else $('nav-' + t.id).removeAttribute('aria-current');
     });
     $('sheet-code').textContent = checks ? 'CHK' : mine ? 'SHOP' : tool.code;
-    document.title = (checks ? 'Checks' : mine ? 'My shop' : tool.name) + ' · Maker toolbox';
+    document.title = (checks ? 'Checks' : mine ? 'My shop' : (tool.part ? tool.tab + ', ' : '') + mainOf(tool).name) + ' · Maker toolbox';
   }
   window.addEventListener('hashchange', function () { route(); window.scrollTo(0, 0); });
   browse.addEventListener('click', function () { browse.setAttribute('aria-expanded', String(index.classList.toggle('open'))); });
@@ -2914,19 +2642,19 @@
   var find = $('find');
   var matches = function () {
     var q = find.value.trim().toLowerCase();
-    return TOOLS.filter(function (t) { return !q || (t.name + ' ' + t.cat + ' ' + t.blurb + ' ' + t.id).toLowerCase().indexOf(q) >= 0; });
+    return TOOLS.filter(function (t) { return !q || (t.name + ' ' + (t.tab || '') + ' ' + t.cat + ' ' + t.blurb + ' ' + t.id).toLowerCase().indexOf(q) >= 0; });
   };
   find.addEventListener('input', function (e) {
     e.stopPropagation();
     if (find.value.trim()) { index.classList.add('open'); browse.setAttribute('aria-expanded', 'true'); }
     var keep = matches(), cats = {};
     keep.forEach(function (t) { cats[t.cat] = 1; });
-    TOOLS.forEach(function (t) { $('nav-' + t.id).parentNode.hidden = keep.indexOf(t) < 0; });
+    MAIN.forEach(function (t) { $('nav-' + t.id).parentNode.hidden = !tabsOf(t).some(function (x) { return keep.indexOf(x) >= 0; }); });
     Array.prototype.forEach.call(nav.querySelectorAll('.cat'), function (li) { li.hidden = !cats[li.textContent]; });
     $('find-none').hidden = keep.length > 0;
   });
   find.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { var m = matches(); if (m.length) { location.hash = m[0].id; find.value = ''; find.dispatchEvent(new Event('input')); find.blur(); route(); } }
+    if (e.key === 'Enter') { var m = matches(), q = find.value.trim().toLowerCase(), named = m.filter(function (t) { return (t.name + ' ' + (t.tab || '')).toLowerCase().indexOf(q) >= 0; }); if (m.length) { location.hash = (named[0] || m[0]).id; find.value = ''; find.dispatchEvent(new Event('input')); find.blur(); route(); } }
     if (e.key === 'Escape') { find.value = ''; find.dispatchEvent(new Event('input')); find.blur(); }
   });
   document.addEventListener('keydown', function (e) {
