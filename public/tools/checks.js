@@ -12,6 +12,7 @@
   var C = typeof module !== 'undefined' && module.exports ? require('./calc.js') : root.Calc;
   var SEARCHED = 'confirmed by web search on 21 Dec 2026';
   var Shop = typeof module !== 'undefined' && module.exports ? require('./shop.js') : root.Shop;
+  var Work = typeof module !== 'undefined' && module.exports ? require('./work.js') : root.Work;
   var TOOLS = [];
   function fieldsOf(t) { return [].concat.apply([], (t.groups || [{ fields: t.fields }]).map(function (g) { return g.fields; })).filter(function (f) { return f.id; }); }
   function runTool(id, input) {
@@ -357,6 +358,24 @@
     return bad;
   }, 0);
 
+  /* One realistic job for every tool, answered separately in Python before the tool was tried. */
+  Object.keys(Work.JOBS).forEach(function (id) {
+    Work.JOBS[id].want.forEach(function (w) {
+      check(id, 'job', w[0].replace(/^~table /, '') + ' for this job: ' + Work.JOBS[id].q, 'Same job worked out in Python, 25 Dec 2026', function () { return Work.answer(w, runTool(id, Work.JOBS[id].set)); }, w[1], w[2]);
+    });
+  });
+  check('all', 'prop', 'The working shown under each tool agrees with its answer, for the starting values, every preset and the example job (disagreements)', 'The working is a second calculation that does not use the tool\'s own code', function () {
+    var bad = 0;
+    TOOLS.forEach(function (t) {
+      [{}, Work.JOBS[t.id].set].concat((t.presets || []).map(function (p) { return p[1]; })).forEach(function (set) {
+        var r = runTool(t.id, set), v = {};
+        fieldsOf(t).forEach(function (f) { var raw = f.id in set ? set[f.id] : f.value; v[f.id] = f.options || f.groups || f.kind ? String(raw) : raw === '' ? NaN : parseFloat(raw); });
+        Work.WORK[t.id](v, TOOLS.data).forEach(function (s) { if (Work.agrees(s, r.tiles) === false) bad++; });
+      });
+    });
+    return bad;
+  }, 0);
+
   /* Where each tool's numbers come from, and what still needs checking.
      status: 'ok' = confirmed against a published source, 'memory' = typed from memory and not yet confirmed,
              'bench' = depends on your machine or material, so it has to be measured. */
@@ -365,10 +384,10 @@
     torque: [['ok', 'Proof strengths match ISO 898-1. Nut factors 0.30, 0.20, 0.18 and 0.16 match Shigley table 8-15 as quoted online; 0.12 for anti-seize comes from the SolidWorks help page.'], ['memory', 'Stainless values are the 0.2 % proof stress, not looked up.'], ['bench', 'The real nut factor of your joint. Published scatter is about ±25 % on clamp load.']],
     holes: [['ok', 'Clearance holes confirmed for 11 of 13 sizes. Cap screw head heights and key sizes match a published ISO 4762 table for every size.'], ['memory', 'Clearance holes for M2.5 and M6 agree with a CAD library but not a second source.'], ['bench', 'Head diameters are for plain heads. Knurled heads run up to 0.4 mm larger, so allow for that in a counterbore.']],
     inch: [['ok', 'All 14 tap drills and the clearance drills match published US shop charts.']],
-    feeds: [['ok', 'Surface speeds for the metals and plastics, and chip loads for aluminium, brass, steel and stainless, sit inside published ranges.'], ['memory', 'Wood speeds and plastic and wood chip loads were not looked up.'], ['bench', 'Your machine\'s rigidity and the actual cutter decide the real limits.']],
+    feeds: [['ok', 'Surface speeds for the metals and plastics, and chip loads for aluminium, brass, steel and stainless, sit inside published ranges.'], ['ok', 'For carbide in mild steel a university shop guide is more cautious, at 76 m/min against 120 here. Start lower on a light machine.'], ['memory', 'Wood speeds and plastic and wood chip loads were not looked up.'], ['bench', 'Your machine\'s rigidity and the actual cutter decide the real limits.']],
     beam: [['memory', 'Material stiffness and strength values are typical handbook figures. Printed plastic values are rough.']],
     press: [['bench', 'Friction coefficient and the interference lost to surface roughness.']],
-    thermal: [['ok', 'Stainless 304, titanium, brass and ABS sit inside published ranges, and steel and aluminium are close to them.'], ['memory', 'Copper, cast iron, PLA, PETG, nylon and acrylic were not confirmed. One source gives acrylic a value three times higher.']],
+    thermal: [['ok', 'Stainless 304, titanium, brass, ABS, copper, cast iron and acrylic sit inside published ranges, and steel and aluminium are close to them.'], ['memory', 'PLA, PETG and nylon were not confirmed.']],
     wood: [['ok', 'The humidity equation reproduces the Wood Handbook table. Coefficients for all ten species match published copies of table 13-5 (white oak, maple and cherry to two figures).'], ['bench', 'How fast your piece follows the room. Finish and thickness slow it down.']],
     shelf: [['ok', 'Stiffness for all ten species matches published Wood Handbook values. MDF and particleboard use the low end of the published range.'], ['memory', 'The Eurocode creep factors were found on one secondary site only.'], ['bench', 'Sheet goods vary by brand. The maker\'s data sheet beats these numbers.']],
     kerf: [['bench', 'No published kerf figure was found for the xTool D1 Pro 10 W. Kerf is a property of your machine, material and settings, and with a 0.08 × 0.06 mm spot it may differ between X and Y.']],
@@ -378,7 +397,7 @@
     spring: [['ok', 'Shear modulus for all three wires matches published spring tables.']],
     weight: [['memory', 'Densities are typical. Wood varies by 10 % or more.']],
     flap: [['ok', 'The 28BYJ-48 gear teeth and the 0.76 mm, 54 × 42.8 mm flaps are published figures.'], ['bench', 'Steps per turn of your motor, its current, and whether the hanging flaps clear the frame.']],
-    bookcase: [['ok', 'Shelf spacing, depth and span guidance comes from a published shelf design guide.'], ['memory', 'The 22 lb per foot of books used for the sag check was not looked up.'], ['bench', 'Measure your sheet. Plywood sold as 3/4 in is usually thinner.']],
+    bookcase: [['ok', 'Shelf spacing, depth and span guidance comes from a published shelf design guide.'], ['ok', 'The 22 lb per foot of books used for the sag check sits inside a published range of 20 to 25 lb. Heavy books run to 40 lb.'], ['bench', 'Measure your sheet. Plywood sold as 3/4 in is usually thinner.']],
     table: [['ok', 'Wood movement uses the confirmed Wood Handbook coefficients.'], ['bench', 'The real humidity swing in your room.']],
     journal: [['ok', 'Pocket (90 × 140 mm), 3 1/2 × 5 1/2 in and A6 sizes are published. A5 is the ISO size.'], ['bench', 'Your notebook, with its cover on, and how much ease your leather needs.']],
     battery: [['ok', 'ESP32 sleep at 10 µA, a dev board at 3.8 mA and self-discharge of 1 to 3 % a month are published measurements.'], ['bench', 'Sleep current, awake current and awake time of your own board.']],
@@ -390,7 +409,7 @@
     stitch: [['bench', 'Thread use varies with how hard you pull and the thread size. Check against one real seam.']],
     gambit: [['bench', 'Square size, speed and acceleration are placeholders until the real Gambit numbers go in.']],
     print: [['bench', 'Average power draw varies by printer and bed temperature. A plug-in meter gives the real figure.']],
-    grr: [['ok', 'K1, K2 and K3 for the 10 part, 3 person, 3 trial study confirmed.'], ['memory', 'K factors for other study sizes were typed from memory.']],
+    grr: [['ok', 'K1, K2 and K3 for the 10 part, 3 person, 3 trial study confirmed.'], ['ok', 'K2 and K3 for the other study sizes match a published table (confirmed 25 Dec 2026).'], ['memory', 'K1 of 0.8862 for two trials was not looked up.']],
     oring: [['ok', 'Fill and stretch limits as quoted from the Parker handbook.'], ['memory', 'Squeeze ranges come from secondary design guides that differ by a few percent.'], ['bench', 'Swell in your fluid and temperature. Ask the seal maker.']],
     hardness: [['ok', 'At least 20 of the 41 rows confirmed against published copies of ASTM E140.'], ['memory', 'The remaining rows were typed from memory and only checked for smoothness.']],
     hinge: [['ok', 'The strip count reproduces a published example.'], ['bench', 'Whether your sheet survives the bend. Nothing here predicts strength.']]

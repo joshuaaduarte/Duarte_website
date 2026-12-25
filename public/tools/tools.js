@@ -1297,7 +1297,7 @@
       };
     },
     notes: [
-      'Built from how you described Gambit: the gantry slides pieces along clear lines, and knights travel the gaps between squares so they never bump a neighbour.',
+      'Built from how Gambit works: the gantry slides pieces along clear lines, and knights travel the gaps between squares so they never bump a neighbour.',
       'The square size, speed, acceleration and steps per mm are placeholders. Put in the real numbers and the tool remembers them.',
       'Not modelled yet: the trip from wherever the gantry was parked, and dragging a captured piece off the board first.'
     ]
@@ -2412,6 +2412,8 @@
   });
 
   /* In Node there is no page: hand the tools to the test suite and stop here. */
+  /* The reference tables, for the working shown under each tool. */
+  TOOLS.data = { C: C, MATERIALS: MATERIALS, CUT: CUT, SOLIDS: SOLIDS, WIRE: WIRE, DENS: DENS, CTE: CTE, INCH: INCH, SHEET: SHEET };
   if (typeof document === 'undefined') { module.exports = TOOLS; return; }
 
   /* ================================================================== UI */
@@ -2499,6 +2501,19 @@
     }
     tool.last = r; tool.lastValues = v;
     $(tool.id + '-out').innerHTML = html;
+    drawSteps(tool, r, v);
+    if (placeBar) placeBar();
+  }
+  /* The sums under the results. Each line that ends in an answer is compared with the tile it belongs to. */
+  var placeBar = null;
+  function drawSteps(tool, r, v) {
+    var steps = [];
+    if (!r.error) try { steps = Work.WORK[tool.id](v, TOOLS.data); } catch (e) { steps = []; }
+    $('steps-' + tool.id).innerHTML = steps.length ? steps.map(function (s) {
+      var ok = Work.agrees(s, r.tiles);
+      return '<li><span class="what">' + esc(s.n) + '</span><span class="sum"><i>' + esc(s.f) + '</i>' + (s.c && s.c !== s.f ? '<span>' + esc(s.c) + '</span>' : '') +
+        (isFinite(s.r) ? '<b>= ' + esc(Work.show(s.r)) + (s.u ? ' ' + esc(s.u) : '') + '</b>' : s.u ? '<b>' + esc(s.u) + '</b>' : '') + (ok === null ? '' : '<em class="' + (ok ? 'good' : 'bad') + '">' + (ok ? 'matches the result above' : 'does not match the result above') + '</em>') + '</span></li>';
+    }).join('') : '<li><span class="what">Nothing to show</span><span class="sum">Fix the inputs above and the working appears here.</span></li>';
   }
   /* Saving a file is blocked when the page is shown inside another one, so only offer it where it works. */
   var canDownload = window.top === window;
@@ -2549,7 +2564,9 @@
 
   /* Group the index by kind of work. Order inside a group follows the order tools are defined in. */
   var CATS = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft', 'Projects'];
+  var REF = TOOLS.data;
   TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
+  TOOLS.data = REF;
   /* Run the verification suite once and index the results by tool. */
   var RESULTS = window.Checks ? window.Checks.run(TOOLS) : [], DATA = window.Checks ? window.Checks.DATA : {};
   var byTool = function (id) { return RESULTS.filter(function (r) { return r.tool === id; }); };
@@ -2561,7 +2578,24 @@
     var text = !res.length ? 'Simple arithmetic, no separate checks' : pass + ' of ' + res.length + (res.length === 1 ? ' check passes' : ' checks pass') + (ref ? ', ' + ref + ' against published values' : '');
     if (open) text += '. Some reference data not yet confirmed';
     if (bench) text += '. Needs a bench measurement';
-    return '<a class="verify ' + tone + '" href="#checks" data-jump="' + tool.id + '">' + esc(text) + ' →</a>';
+    return '<a class="verify ' + tone + '" href="#' + tool.id + '" data-proof="' + tool.id + '">' + esc(text) + '. See the work ↓</a>';
+  }
+  /* The work behind a tool: the sums with the visitor's numbers, a worked example, its tests, its sources and its limits. */
+  var KIND = { ref: 'Published value', hand: 'Hand calculation', job: 'Separate calculation', prop: 'Must always hold' };
+  var showNum = function (x) { return typeof x === 'number' ? sig(x, 7) : String(x); };
+  var dataList = function (data) { return data.length ? '<ul class="datalist">' + data.map(function (d) { return '<li><span class="pill ' + PILL[d[0]][1] + '">' + PILL[d[0]][0] + '</span><span>' + esc(d[1]) + '</span></li>'; }).join('') + '</ul>' : ''; };
+  function proofHtml(tool) {
+    var job = Work.JOBS[tool.id], res = byTool(tool.id), jobs = res.filter(function (r) { return r.kind === 'job'; }), rest = res.filter(function (r) { return r.kind !== 'job'; }), links = Work.LINKS[tool.id] || [];
+    return '<div class="proof" id="proof-' + tool.id + '">' +
+      '<div class="notes"><h2>The sums, with your numbers</h2><ol class="steps" id="steps-' + tool.id + '"></ol></div>' +
+      '<div class="notes"><h2>Worked example</h2><p class="ask">' + esc(job.q) + '</p>' +
+      '<div class="tablewrap"><table><thead><tr><th>Answer</th><th>By Python</th><th>By this tool</th><th></th></tr></thead><tbody>' + jobs.map(function (r, i) {
+        return '<tr><td>' + esc(job.want[i][0].replace(/^~table /, '')) + '</td><td>' + sig(r.want, 5) + '</td><td>' + sig(r.got, 5) + '</td><td class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Match' : 'Off') + '</td></tr>';
+      }).join('') + '</tbody></table></div><button type="button" data-example>Load this example</button></div>' +
+      (rest.length ? '<div class="notes"><h2>Other tests, run just now</h2><ul class="tests">' + rest.map(function (r) { return '<li><b class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Pass' : 'Fail') + '</b><span>' + esc(r.name) + '<small>' + KIND[r.kind] + ': ' + esc(r.source) + '. Expected ' + showNum(r.want) + ', got ' + showNum(r.got) + '.</small></span></li>'; }).join('') + '</ul></div>' : '') +
+      '<div class="notes"><h2>Method and limits</h2><ul>' + tool.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>' +
+      ((DATA[tool.id] || []).length || links.length ? '<div class="notes"><h2>Where the numbers come from</h2>' + dataList(DATA[tool.id] || []) + (links.length ? '<p class="links">' + links.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join('') + '</p>' : '') + '</div>' : '') +
+      '</div>';
   }
   /* Laser tools can switch between saved sheets, and the bend tool between saved bends, without leaving the page. */
   function usesRow(tool) {
@@ -2587,8 +2621,7 @@
       '<div class="tool-head"><div class="grow"><span class="code">' + tool.code + '</span><h1>' + esc(tool.name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
       '<div class="actions"><button type="button" data-pin aria-pressed="false">Pin</button><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset</button></div></div>' + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
       '<div class="work"><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
-      '<div class="notes"><h2>Method and limits</h2><ul>' + tool.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>' +
-      '</section>');
+      proofHtml(tool) + '</section>');
     var section = $('tool-' + tool.id);
     fieldsOf(tool).forEach(function (f) {
       var el = $(tool.id + '-' + f.id);
@@ -2610,6 +2643,7 @@
         location.hash = target.id;
         window.scrollTo(0, 0);
       }
+      else if (b.hasAttribute('data-example')) { reset(tool); setValues(tool, Work.JOBS[tool.id].set, true); section.scrollIntoView({ block: 'start' }); }
       else if (b.hasAttribute('data-reset')) reset(tool);
       else if (b.hasAttribute('data-pin')) togglePin(tool.id);
       else if (b.hasAttribute('data-download')) download(tool.last.copy.file, tool.last.copy.text);
@@ -2758,6 +2792,46 @@
   });
   drawShop(); drawUsing();
 
+  /* Tapping a filled number box selects what is in it, so typing replaces the old number instead of joining on to it.
+     A second tap places the cursor as usual. */
+  main.addEventListener('focusin', function (e) {
+    var el = e.target;
+    if (el.tagName !== 'INPUT' || el.value === '' || el.type === 'hidden') return;
+    el.select();
+    var keep = function (up) { up.preventDefault(); };
+    el.addEventListener('mouseup', keep, { once: true });
+    setTimeout(function () { el.removeEventListener('mouseup', keep); }, 500);
+  });
+
+  /* On a narrow screen the answer sits below the inputs, often behind the keyboard. A strip keeps it in view until the results are. */
+  (function () {
+    var bar = document.createElement('button'), view = window.visualViewport, narrow = window.matchMedia('(max-width: 980px)'), due = 0;
+    bar.type = 'button'; bar.className = 'answerbar'; bar.hidden = true; document.body.appendChild(bar);
+    var current = function () { return TOOLS.filter(function (t) { return !$('tool-' + t.id).hidden; })[0]; };
+    var bottom = function () { return view ? view.offsetTop + view.height : window.innerHeight; };
+    var draw = function () {
+      due = 0;
+      var tool = current(), r = tool && tool.last, first = tool && $(tool.id + '-out').firstElementChild;
+      var show = narrow.matches && first && first.getBoundingClientRect().top + 90 > bottom();
+      bar.hidden = !show;
+      if (!show) return;
+      var keys = r.error ? [] : r.tiles.filter(function (t) { return t.key; }).concat(r.tiles.filter(function (t) { return !t.key; })).slice(0, 2);
+      bar.innerHTML = r.error ? '<span class="bad">' + esc(r.error) + '</span>' : (r.status ? '<i class="' + r.status[1] + '"></i>' : '') + keys.map(function (t) { return '<span><small>' + esc(t.k) + '</small><b>' + esc(t.v) + (t.u ? ' ' + esc(t.u) : '') + '</b></span>'; }).join('') + '<u aria-hidden="true">↓</u>';
+      bar.setAttribute('aria-label', 'Go to the results');
+      bar.style.transform = 'translateY(' + Math.min(0, bottom() - window.innerHeight) + 'px)';
+    };
+    placeBar = function () { if (!due) due = requestAnimationFrame(draw); };
+    bar.addEventListener('click', function () { if (document.activeElement) document.activeElement.blur(); $(current().id + '-out').scrollIntoView({ block: 'start' }); });
+    window.addEventListener('scroll', placeBar, { passive: true }); window.addEventListener('resize', placeBar); window.addEventListener('hashchange', placeBar);
+    if (view) { view.addEventListener('resize', placeBar); view.addEventListener('scroll', placeBar); }
+    /* Keep the box being typed in clear of the strip once the keyboard has opened. */
+    main.addEventListener('focusin', function (e) {
+      if (!narrow.matches || !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      setTimeout(function () { var over = e.target.getBoundingClientRect().bottom + 12 - (bottom() - bar.offsetHeight); if (!bar.hidden && over > 0) window.scrollBy(0, over); }, 350);
+    });
+    placeBar();
+  })();
+
   /* Pinned tools sit at the top of the index, and are the quick strip on a phone. */
   var pins = (load(PIN_STORE) || []);
   pins = Array.isArray(pins) ? pins.filter(function (id) { return toolById(id); }) : [];
@@ -2780,8 +2854,7 @@
     var passed = RESULTS.filter(function (r) { return r.pass; }).length, refs = RESULTS.filter(function (r) { return r.kind === 'ref'; }).length;
     var open = 0, bench = 0;
     Object.keys(DATA).forEach(function (k) { DATA[k].forEach(function (d) { if (d[0] === 'memory') open++; if (d[0] === 'bench') bench++; }); });
-    var KIND = { ref: 'Published value', hand: 'Hand calculation', prop: 'Must always hold' };
-    var show = function (x) { return typeof x === 'number' ? sig(x, 7) : String(x); };
+    var show = showNum;
     var blocks = [{ id: 'all', code: 'ALL', name: 'Every tool' }, { id: 'shop', code: 'SHOP', name: 'My shop' }].concat(TOOLS).map(function (t) {
       var res = byTool(t.id), data = DATA[t.id] || [];
       if (!res.length && !data.length) return '';
@@ -2804,12 +2877,15 @@
       '<div class="notes"><h2>How to read this</h2><ul>' +
       '<li><strong>Published value</strong> means the expected number comes from a standard, a handbook or a worked textbook example. Where it says confirmed by web search, the value was found in an independent source on that date. Otherwise it is a standard table value that has not been looked up again.</li>' +
       '<li><strong>Hand calculation</strong> means the expected number was worked out separately from the formula. It proves the tool does the arithmetic it claims, not that the formula suits your case.</li>' +
+      '<li><strong>Separate calculation</strong> means one realistic job was worked out in Python and then typed into the tool, on a phone-sized and a laptop-sized screen, to see that a person gets the same answer.</li>' +
       '<li><strong>Must always hold</strong> is a property test, such as the finger joint box filling every corner exactly once when its panels are put together.</li>' +
       '<li>None of this is a physical test. Anything marked Measure at the bench depends on your machine or material, and the tool tells you what to measure.</li>' +
       (untested.length ? '<li>No separate checks yet for: ' + esc(untested.join(', ')) + '. These are single-formula tools whose method is stated on their page.</li>' : '') +
       '</ul></div>' + blocks + '</section>');
   })();
   document.addEventListener('click', function (e) {
+    var p = e.target.closest && e.target.closest('[data-proof]');
+    if (p) { e.preventDefault(); $('proof-' + p.getAttribute('data-proof')).scrollIntoView({ block: 'start' }); }
     var a = e.target.closest && e.target.closest('[data-jump]');
     if (a) setTimeout(function () { var el = $('checks-' + a.getAttribute('data-jump')); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
   });

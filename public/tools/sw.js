@@ -1,8 +1,8 @@
 /* Keeps the toolbox working with no signal. The first visit stores every file; later visits read the
    stored copy first and fetch a new one only when VERSION changes. `node stamp.js` sets VERSION from
    the file contents, so run it after any edit or visitors keep the old copy. */
-var VERSION = 'fa1499b4c4';
-var FILES = ['./', 'index.html', 'tools.css', 'calc.js', 'shop.js', 'checks.js', 'tools.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var VERSION = '2fadc49dff';
+var FILES = ['./', 'index.html', 'tools.css', 'calc.js', 'shop.js', 'work.js', 'checks.js', 'tools.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 var CACHE = 'toolbox-' + VERSION, FONTS = 'toolbox-fonts';
 
 self.addEventListener('install', function (e) {
