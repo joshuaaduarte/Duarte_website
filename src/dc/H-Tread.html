@@ -3,10 +3,9 @@
 <section id="treadmill" aria-label="Omni-directional treadmill" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">A</span>
-<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Omni-directional treadmill</h1>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">Detail A · Blue Goji · UC Berkeley capstone</span>
+<h1 class="cond" style="margin: 0; font-weight: 700; font-size: clamp(52px, 6.4vw, 88px); line-height: 0.95; color: #F2EFE8">Omni-directional treadmill</h1>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Blue Goji · UC Berkeley capstone</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
@@ -35,7 +34,7 @@
 </div>
 <div style="flex: 1.1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <p style="margin: 0; max-width: 603px">Press anywhere on the deck to take a step. Four load cells under the corners feel the weight shift, the controller works out where the center of mass went, and the surface moves to bring it back.</p>
-<label class="mono" for="hz-k" style="font-size: 11px; color: #A49F96">How hard the controller pulls · gain {{ kTxt }}</label>
+<label class="mono" for="hz-k" style="font-size: 14px; color: #A49F96">How hard the controller pulls · gain {{ kTxt }}</label>
 <input id="hz-k" class="zsl" type="range" min="5" max="120" step="1" value="{{ kRaw }}" onInput="{{ setK }}" onChange="{{ setK }}">
 <div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <div class="ztile hot"><span>Off center</span><span>{{ off }}</span><span>cm</span></div>

@@ -11,25 +11,23 @@ const thumb = (path: string) => {
 };
 
 const groups = [
-  { id: 'hardware', tag: 'A', title: 'Hardware' },
-  { id: 'software', tag: 'B', title: 'Software' },
-  { id: 'workshop', tag: 'C', title: 'Workshop' },
+  { id: 'hardware', title: 'Hardware' },
+  { id: 'software', title: 'Software' },
+  { id: 'workshop', title: 'Workshop' },
 ].map((g) => ({ ...g, items: projects.filter((p) => p.cat === g.id) }));
 const label = (kind: string | null) =>
   kind === 'PDF' ? 'Read the report (PDF) →' : kind === 'GitHub' ? 'Code on GitHub →' : kind === 'Case study' ? 'Open the project page →' : kind === 'Behance' ? 'See it on Behance →' : 'Visit the site →';
 ---
 <Base title="All work · Joshua Duarte" description="Every project by Joshua Duarte: hardware, software and workshop builds, with reports, code and case studies.">
 <div class="work-head">
-  <div class="mono" style="font-size: 12px; color: #A49F96">Sheet 03 · Parts list · {projects.length} items</div>
   <h1 class="cond">All work</h1>
   <p style="margin: 0; max-width: 603px">Everything I have built and written up, from school projects to what is on the bench now. Reports, code and case studies are linked where they exist. The <a href="/log/">60-day logbook</a> has the day-by-day notes behind several of these, and the <a href="/reports/">reports</a> are listed in one place. The <a href="/work/workshop/">workshop page</a> shows the hand-made pieces up close.</p>
 </div>
 {groups.map((g) => (
 <section id={g.id} class="work-sec">
   <div class="sec-title">
-    <span class="mono tag">{g.tag}</span>
     <h2 class="cond">{g.title}</h2>
-    <span class="rule"></span>
+    <span style="flex: 1"></span>
     <span class="mono count">{g.items.length} items</span>
   </div>
   {g.items.map((p, i) => (
@@ -41,7 +39,7 @@ const label = (kind: string | null) =>
       <p>{p.desc}</p>
     </div>
     <div class="mono meta">
-      {p.link ? <a href={p.link} rel={p.link.startsWith('http') ? 'noopener' : undefined}>{label(p.linkKind)}</a> : <span>No write-up yet</span>}
+      {p.link ? <a href={p.link} rel={p.link.startsWith('http') ? 'noopener' : undefined}>{label(p.linkKind)}</a> : null}
     </div>
   </article>
   ))}

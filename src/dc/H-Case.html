@@ -3,10 +3,9 @@
 <section id="case" aria-label="Find the root cause" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 36px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">R</span>
-<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Find the root cause</h2>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">Case file · Log days 33 to 41</span>
+<h2 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; color: #F2EFE8">Find the root cause</h2>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Case file · Log days 33 to 41</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-end">
@@ -19,24 +18,24 @@
 <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
 
 <div style="border: 1px solid #5A564F; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
-<span class="mono" style="font-size: 11px; color: #F0894A">Symptom · from the day 33 log</span>
+<span class="mono" style="font-size: 14px; color: #F0894A">Symptom · from the day 33 log</span>
 <p style="margin: 0; color: #F2EFE8; max-width: 603px">The gantry does not move as smoothly as it should. The middle rod slants every time it changes direction.</p>
 </div>
 
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
-<span class="mono" style="font-size: 11px; color: #A49F96">Bench tests · pick one</span>
-<span class="mono" style="display: inline-flex; align-items: center; gap: 10px; font-size: 12px; color: #F2EFE8"><span aria-hidden="true" style="display: inline-flex; gap: 3px"><sc-for list="{{ pips }}" as="p" hint-placeholder-count="6"><i class="{{ p.cls }}"></i></sc-for></span>{{ hoursTxt }}</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Bench tests · pick one</span>
+<span class="mono" style="display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: #F2EFE8"><span aria-hidden="true" style="display: inline-flex; gap: 3px"><sc-for list="{{ pips }}" as="p" hint-placeholder-count="6"><i class="{{ p.cls }}"></i></sc-for></span>{{ hoursTxt }}</span>
 </div>
 
 <div style="padding-top: 1px">
 <sc-for list="{{ tests }}" as="t" hint-placeholder-count="7">
-<button type="button" class="{{ t.cls }}" disabled="{{ t.disabled }}" onClick="{{ t.run }}"><span>{{ t.label }}</span><span class="hrs">{{ t.hrs }}</span></button>
+<button type="button" class="{{ t.cls }}" disabled="{{ t.disabled }}" onClick="{{ t.run }}"><span>{{ t.label }}<span class="found">{{ t.finding }}</span></span><span class="hrs">{{ t.hrs }}</span></button>
 </sc-for>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 12px">
-<span class="mono" style="font-size: 11px; color: #A49F96">Call the root cause</span>
-<div role="group" aria-label="Call the root cause" style="display: flex; flex-wrap: wrap; padding: 0 1px 1px 0">
+<span class="mono" style="font-size: 14px; color: #A49F96">Call the root cause</span>
+<div role="group" data-shows aria-label="Call the root cause" style="display: flex; flex-wrap: wrap; padding: 0 1px 1px 0">
 <sc-for list="{{ calls }}" as="c" hint-placeholder-count="5">
 <button type="button" class="{{ c.cls }}" disabled="{{ c.disabled }}" onClick="{{ c.go }}">{{ c.label }}</button>
 </sc-for>
@@ -48,7 +47,7 @@
 
 <div style="border: 1px solid #5A564F; padding: 12px 16px">
 <svg viewBox="0 0 720 300" role="img" aria-label="{{ fishAria }}" style="display: block; width: 100%; height: auto">
-<text x="20" y="22" class="bs">Fig. R1 · Cause and effect · dashed = ruled out</text>
+<text x="20" y="22" class="bs">Cause and effect · dashed = ruled out</text>
 <line x1="40" y1="160" x2="560" y2="160" class="spine"></line>
 <path d="M560 160 L548 153 M560 160 L548 167" class="spine"></path>
 <rect x="566" y="132" width="140" height="56" fill="#1B1917" stroke="#E4E0D7" stroke-width="1.25"></rect>
@@ -65,23 +64,23 @@
 </div>
 
 <sc-if value="{{ showResult }}" hint-placeholder-val="{{ false }}">
-<div role="status" style="border: 1.5px solid #E8763A; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
-<span class="mono" style="font-size: 11px; color: #F0894A">{{ resultTag }}</span>
+<div role="status" data-result style="border: 1.5px solid #E8763A; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
+<span class="mono" style="font-size: 14px; color: #F0894A">{{ resultTag }}</span>
 <p class="cond" style="margin: 0; font-weight: 600; font-size: 32px; line-height: 1.1; color: #F2EFE8">{{ resultHead }}</p>
 <p style="margin: 0; max-width: 603px">{{ resultBody }}</p>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 32px; padding-top: 14px; border-top: 1px solid #5A564F">
-<div style="display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 11px; color: #A49F96">The fix · day 35</span><span style="color: #F2EFE8">Stiffer rods, end mounts that hold them properly, and a groove on the sliders so the belt stays on.</span></div>
-<div style="display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 11px; color: #A49F96">What it took · day 41</span><span style="color: #F2EFE8">The first reprint cracked, with too little material at the sides. Then I took the old gantry apart, cut a new base and aligned everything with calipers. It ran smoothly.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 14px; color: #A49F96">The fix · day 35</span><span style="color: #F2EFE8">Stiffer rods, end mounts that hold them properly, and a groove on the sliders so the belt stays on.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 14px; color: #A49F96">What it took · day 41</span><span style="color: #F2EFE8">The first reprint cracked, with too little material at the sides. Then I took the old gantry apart, cut a new base and aligned everything with calipers. It ran smoothly.</span></div>
 </div>
 <div><button type="button" class="ghost" onClick="{{ reset }}">Reopen the case</button></div>
 </div>
 </sc-if>
 
 <div>
-<div class="mono" style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; padding: 8px 0; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F; font-size: 11px; color: #A49F96"><span>Hour</span><span>Bench log</span></div>
+<div class="mono" style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; padding: 8px 0; border-top: 1.5px solid #5A564F; border-bottom: 1px solid #5A564F; font-size: 14px; color: #A49F96"><span>Hour</span><span>Bench log</span></div>
 <sc-for list="{{ log }}" as="l" hint-placeholder-count="2">
 <div style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid #2C2A27; align-items: baseline">
-<span class="mono" style="font-size: 13px; color: #A49F96">{{ l.hour }}</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">{{ l.hour }}</span>
 <p style="margin: 0; max-width: 603px"><span style="color: #F2EFE8; font-weight: 500">{{ l.what }}</span> {{ l.finding }}</p>
 </div>
 </sc-for>

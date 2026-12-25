@@ -1,15 +1,15 @@
 import { DCLogic, mount } from './runtime.js';
 import { setPaper } from '../paper.js';
 
-// The command menu: Cmd/Ctrl+K or "/" from anywhere, or the button in the header.
+// The command menu: Cmd/Ctrl+K or "/" from anywhere, or Search in the site menu.
 const EMAIL = 'joshua.duarte151@gmail.com';
 const RESUME = '/media/documents/Duarte-Joshua.pdf';
 
 const COMMANDS = [
   { g: 'Go to', code: '→', label: 'Where to start: three routes', hint: 'New here?', href: '/start/', key: 'start route hiring engineer friend' },
-  { g: 'Go to', code: '01', label: 'About', hint: 'Sheet 01', href: '/#about', key: 'about' },
-  { g: 'Go to', code: '02', label: 'How I work: take the board apart', hint: 'Sheet 02', href: '/#asm', key: 'board' },
-  { g: 'Go to', code: 'A', label: 'Hardware', hint: 'Detail A', href: '/#hardware', key: 'hardware' },
+  { g: 'Go to', code: '01', label: 'About', hint: 'Home', href: '/#about', key: 'about' },
+  { g: 'Go to', code: '02', label: 'How I work: take the board apart', hint: 'Home', href: '/#asm', key: 'board' },
+  { g: 'Go to', code: 'A', label: 'Hardware', hint: 'Home', href: '/#hardware', key: 'hardware' },
   { g: 'Go to', code: 'T', label: 'Will it fit? Tolerance stack-up', hint: 'Try it', href: '/lab/#stack', key: 'stack' },
   { g: 'Go to', code: 'P', label: 'Part or process? Run chart', hint: 'Try it', href: '/lab/#process', key: 'process' },
   { g: 'Go to', code: 'S', label: 'How the board sees', hint: 'Try it', href: '/work/gambit/sensing/', key: 'sensors' },
@@ -21,8 +21,8 @@ const COMMANDS = [
   { g: 'Go to', code: 'B', label: 'Aucosto', hint: 'Case study', href: '/work/aucosto/', key: 'aucosto planner' },
   { g: 'Go to', code: 'F', label: 'Reports on file', hint: '8 documents', href: '/reports/', key: 'reports' },
   { g: 'Go to', code: 'G', label: 'Play Gambit', hint: 'You are white', href: '/play/', key: 'gambit' },
-  { g: 'Go to', code: 'B', label: 'Software', hint: 'Detail B', href: '/#software', key: 'software' },
-  { g: 'Go to', code: 'C', label: 'Workshop', hint: 'Detail C', href: '/#workshop', key: 'workshop' },
+  { g: 'Go to', code: 'B', label: 'Software', hint: 'Home', href: '/#software', key: 'software' },
+  { g: 'Go to', code: 'C', label: 'Workshop', hint: 'Home', href: '/#workshop', key: 'workshop' },
   { g: 'Go to', code: '△', label: 'Experience', hint: 'Revisions', href: '/#experience', key: 'experience' },
   { g: 'Go to', code: '03', label: 'All work', hint: '23 items', href: '/work/', key: 'work' },
   { g: 'Go to', code: 'G', label: 'Gambit project page', hint: 'Case study', href: '/work/gambit/', key: 'gambit chess case' },
@@ -67,7 +67,7 @@ class Component extends DCLogic {
       }
     });
     if (new URLSearchParams(location.search).has('inspect')) import('../inspect.js').then((m) => m.start());
-    document.querySelectorAll('[data-open-palette]').forEach((b) => b.addEventListener('click', () => this.show()));
+    addEventListener('openpalette', () => this.show());
   }
   banner() {
     return [
@@ -170,7 +170,7 @@ class Component extends DCLogic {
         e.preventDefault();
         const c = this.state.cmd;
         if (c.trim().toLowerCase() === 'clear') { this.setState({ lines: [], cmd: '' }); this.focus('tq'); return; }
-        const echo = { text: 'jd@sheet-01 ~ $ ' + c, color: '#8F8A81' };
+        const echo = { text: 'jd@home ~ $ ' + c, color: '#8F8A81' };
         this.setState({ lines: this.state.lines.concat([echo], this.reply(c)).slice(-40), cmd: '' });
         // The prompt row is rebuilt when lines are added, so put the cursor back in it.
         setTimeout(() => { const box = document.getElementById('pal-lines'); if (box) box.scrollTop = box.scrollHeight; }, 0);

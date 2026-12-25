@@ -1,10 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Part not found · Joshua Duarte" description="The page you asked for is not in the assembly. Here are some that are." sheet="Sheet ?? · Not in drawing set">
+<Base title="Part not found · Joshua Duarte" description="The page you asked for is not in the assembly. Here are some that are.">
 <div class="nf">
   <div class="nf-text">
-    <span class="mono" style="font-size: 12px; color: #F0894A">Nonconformance report · Item 404</span>
+    <span class="mono" style="font-size: 14px; color: #F0894A">Nonconformance report · Item 404</span>
     <h1 class="cond">Part not<br>found</h1>
     <p class="cond lead">The page you asked for is called out on the drawing, but it is not in the assembly.</p>
     <div class="disp" id="disp" hidden>
@@ -15,9 +15,9 @@ import Base from '../layouts/Base.astro';
       <p role="status">Every nonconforming part gets one of three calls. Pick one.</p>
     </div>
     <nav aria-label="Pages that exist">
-      <a href="/"><span>Back to the home sheet</span><span>Sheet 01 →</span></a>
-      <a href="/work/"><span>See all work</span><span>Sheet 03 →</span></a>
-      <a href="/play/"><span>Play a game against Gambit</span><span>Detail G →</span></a>
+      <a href="/"><span>Back to the home page</span><span>Home →</span></a>
+      <a href="/work/"><span>See all work</span><span>Work →</span></a>
+      <a href="/play/"><span>Play a game against Gambit</span><span>Play →</span></a>
       <a href="/log/"><span>Read the 60-day logbook</span><span>Log →</span></a>
       <a href="/blog/blog.html"><span>Find an old blog post</span><span>Blog →</span></a>
       <a href="/tools/"><span>Open the maker toolbox</span><span>Tools →</span></a>
@@ -61,7 +61,7 @@ import Base from '../layouts/Base.astro';
 <style>
 .nf{padding:56px 40px 64px;display:flex;flex-wrap:wrap;gap:40px 56px;align-items:center}
 .nf-text{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:22px}
-.nf h1{margin:0;font-weight:700;font-size:clamp(96px,12vw,168px);line-height:.86;text-transform:uppercase;color:#F2EFE8}
+.nf h1{margin:0;font-weight:700;font-size:clamp(96px,12vw,168px);line-height:.86;color:#F2EFE8}
 .nf .lead{margin:0;max-width:520px;font-weight:500;font-size:30px;line-height:1.15;color:#F2EFE8}
 .disp{display:flex;flex-direction:column;gap:10px;max-width:520px}
 .disp .mono{font-size:11px;color:#A49F96}
@@ -70,18 +70,18 @@ import Base from '../layouts/Base.astro';
 .disp p{margin:0;min-height:84px}
 .nf-fig{flex:1.2 1 380px;min-width:0}
 .bq{fill:#E8763A}
-.bt{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;fill:#F2EFE8}
+.bt{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:12px;fill:#F2EFE8}
 .bt.q{fill:#121110}
 .parts{width:100%;margin-top:20px;border-collapse:collapse;border-top:1.5px solid #5A564F}
 .parts th{padding:8px 12px 8px 0;border-bottom:1px solid #5A564F;font-size:11px;font-weight:400;text-align:left;color:#A49F96}
 .parts td{padding:10px 12px 10px 0;border-bottom:1px solid #2C2A27;vertical-align:baseline;color:#F2EFE8}
 .parts td:nth-child(2){overflow-wrap:anywhere}
-.parts td:not(:nth-child(2)){font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#D8D3CA;white-space:nowrap}
+.parts td:not(:nth-child(2)){font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#D8D3CA;white-space:nowrap}
 .parts .miss td{color:#F0894A!important}
 .nf nav{max-width:520px;border-top:1.5px solid #5A564F}
 .nf nav a{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:0 4px;border-bottom:1px solid #2C2A27;color:#F2EFE8;text-decoration:none;font-size:19px}
 .nf nav a:hover{color:#F0894A;background:#2B1C12}
-.nf nav a span:last-child{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.nf nav a span:last-child{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96}
 .nf svg{display:block;width:100%;height:auto}
 .ghostp{fill:none;stroke:#E8763A;stroke-width:1.5;stroke-dasharray:7 6;stroke-linejoin:round}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}

@@ -3,10 +3,9 @@
 <section id="aucosto" aria-label="Aucosto" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">U</span>
-<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Aucosto</h1>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">Sheet U · personal operations platform · in daily use</span>
+<h1 class="cond" style="margin: 0; font-weight: 700; font-size: clamp(52px, 6.4vw, 88px); line-height: 0.95; color: #F2EFE8">Aucosto</h1>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Personal operations platform · in daily use</span>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px; align-items: end">
@@ -20,7 +19,7 @@
 <div class="ubox">
 <div class="uview" ref="{{ viewRef }}" role="img" aria-label="{{ aria }}"></div>
 <div class="uctl">
-<label style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 2px"><span class="mono" style="font-size: 11px; color: #A49F96">Deep work runs long by <span style="color: #F0894A">{{ overLabel }}</span></span><input class="zsl" type="range" min="0" max="90" step="5" value="{{ over }}" onInput="{{ onOver }}" aria-label="Minutes deep work runs long"></label>
+<label style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 2px"><span class="mono" style="font-size: 14px; color: #A49F96">Deep work runs long by <span style="color: #F0894A">{{ overLabel }}</span></span><input class="zsl" type="range" min="0" max="90" step="5" value="{{ over }}" onInput="{{ onOver }}" aria-label="Minutes deep work runs long"></label>
 <div role="group" aria-label="What to do about it" style="display: flex; gap: 8px"><button type="button" class="{{ shiftCls }}" aria-pressed="{{ shiftOn }}" onClick="{{ doShift }}">Shift the rest</button><button type="button" class="{{ leaveCls }}" aria-pressed="{{ leaveOn }}" onClick="{{ doLeave }}">Leave it</button></div>
 </div>
 <div class="ur hd"><span>Block</span><span>Planned</span><span>Now</span><span>Deviation</span><span>Disposition</span></div>
@@ -33,9 +32,9 @@
 <div class="zh"><span>U2</span><h2>Why it fills itself in</h2><i></i></div>
 <p style="margin: 0; max-width: 603px">“Timers are the part everyone quits. So most of your day arrives on its own, and anything Aucosto guesses waits for a yes.”</p>
 <div class="ucards">
-<div><span class="mono" style="font-size: 10px; color: #F0894A">Input 1 · tell Claude</span><b>Plain words</b><span>“Text what you're doing in plain words. Claude stops one timer, starts the next and fills the gap. Every change can be undone.”</span></div>
-<div><span class="mono" style="font-size: 10px; color: #F0894A">Input 2 · your phone</span><b>Drives, walks, places</b><span>“The iPhone app picks up drives and walks, and arriving at or leaving a saved place starts or stops a timer.”</span></div>
-<div><span class="mono" style="font-size: 10px; color: #F0894A">Input 3 · your usual</span><b>Quiet days</b><span>“Forgot to log the morning? Today drafts it from your usual day and phone trips. One tap logs it.”</span></div>
+<div><span class="mono" style="font-size: 14px; color: #F0894A">Input 1 · tell Claude</span><b>Plain words</b><span>“Text what you're doing in plain words. Claude stops one timer, starts the next and fills the gap. Every change can be undone.”</span></div>
+<div><span class="mono" style="font-size: 14px; color: #F0894A">Input 2 · your phone</span><b>Drives, walks, places</b><span>“The iPhone app picks up drives and walks, and arriving at or leaving a saved place starts or stops a timer.”</span></div>
+<div><span class="mono" style="font-size: 14px; color: #F0894A">Input 3 · your usual</span><b>Quiet days</b><span>“Forgot to log the morning? Today drafts it from your usual day and phone trips. One tap logs it.”</span></div>
 </div>
 </div>
 

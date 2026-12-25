@@ -3,10 +3,9 @@
 <section id="lift" aria-label="Scissor lift" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">D</span>
-<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Scissor lift</h1>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">Detail D · Texas A&amp;M · Spring 2021 · team of four</span>
+<h1 class="cond" style="margin: 0; font-weight: 700; font-size: clamp(52px, 6.4vw, 88px); line-height: 0.95; color: #F2EFE8">Scissor lift</h1>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Texas A&amp;M · Spring 2021 · team of four</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
@@ -38,7 +37,7 @@
 <div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
 <div style="flex: 1.2 1 440px; min-width: 0; max-width: 640px" ref="{{ figRef }}" role="img" aria-label="Side view of the scissor lift at the chosen height"></div>
 <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
-<label class="mono" for="hl-t" style="font-size: 11px; color: #A49F96">Platform travel</label>
+<label class="mono" for="hl-t" style="font-size: 14px; color: #A49F96">Platform travel</label>
 <input id="hl-t" class="zsl" type="range" min="0" max="208" step="1" value="{{ tRaw }}" onInput="{{ setT }}" onChange="{{ setT }}">
 <div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <div class="ztile"><span>Travel</span><span>{{ travel }}</span><span>mm of 208.17</span></div>
@@ -54,11 +53,11 @@
 <div style="display: flex; flex-direction: column; gap: 20px">
 <div class="zh"><span>D3</span><h2>Predicted weight against the scale</h2><i></i></div>
 <div style="display: flex; flex-direction: column; gap: 10px; max-width: 1000px">
-<div class="mono" style="font-size: 11px; color: #A49F96">Predicted · 914.44 g</div>
+<div class="mono" style="font-size: 14px; color: #A49F96">Predicted · 914.44 g</div>
 <div style="display: flex; width: 95.55%; gap: 2px"><div class="zbar" style="flex: 460" title="Aluminum 460 g"></div><div class="zbar c" style="flex: 233.4" title="3D printed 233.4 g"></div><div class="zbar b" style="flex: 221" title="Bolts and nuts 221 g"></div></div>
-<div class="mono" style="font-size: 11px; color: #A49F96; padding-top: 8px">On the scale · 957 g</div>
+<div class="mono" style="font-size: 14px; color: #A49F96; padding-top: 8px">On the scale · 957 g</div>
 <div style="display: flex; width: 100%; gap: 2px"><div class="zbar" style="flex: 914.44"></div><div class="zbar x" style="flex: 42.56" title="42.56 g over"></div></div>
-<div class="mono" style="display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 11px; color: #A49F96; padding-top: 6px">
+<div class="mono" style="display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: #A49F96; padding-top: 6px">
 <span><i style="display:inline-block;width:10px;height:10px;background:#D8D3CA;margin-right:7px"></i>Aluminum 460 g</span>
 <span><i style="display:inline-block;width:10px;height:10px;background:#8F8A81;margin-right:7px"></i>3D printed 233.4 g</span>
 <span><i style="display:inline-block;width:10px;height:10px;background:#5A564F;margin-right:7px"></i>Bolts and nuts 221 g</span>

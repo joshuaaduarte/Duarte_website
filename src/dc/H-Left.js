@@ -25,7 +25,7 @@ class Component extends DCLogic {
     const x = X0 + d * S, fs = nw ? 22 : 12;
     let k = act === 'go' ? Math.min(1, 0.5 * ACC * T * T / PATH) : 0;
     const a = k * Math.PI / 2, px = 88 + 34 * Math.sin(a) , py = 172 - 118 * k;
-    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace" font-size="' + fs + '">';
+    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Barlow, sans-serif" font-size="' + fs + '">';
     g += '<rect x="0" y="80" width="' + W + '" height="116" fill="#1B1A18"/><rect x="' + (X0 - 34) + '" y="0" width="68" height="80" fill="#1B1A18"/>';
     g += '<line x1="0" y1="138" x2="' + W + '" y2="138" stroke="#F0894A" stroke-opacity=".5" stroke-dasharray="14 10"/><line x1="0" y1="196" x2="' + W + '" y2="196" stroke="#5A564F"/><path d="M0 80H' + (X0 - 34) + 'V0M' + (X0 + 34) + ' 0V80H' + W + '" fill="none" stroke="#5A564F"/>';
     const lx = X0 + r[0] * S;

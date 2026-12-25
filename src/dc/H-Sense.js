@@ -21,7 +21,7 @@ return { all, best, second, z }; }
 offsets() { const e = this.state.e / 100; return [0, 1, 2, 3, 4, 5, 6, 7].map(c => this.state.chain ? Math.floor(c / 2) * e : (c % 2 ? e / 2 : -e / 2) * (c < 2 ? 0 : 1)); }
 paint() {
 const s = this.state;
-if (this.pel) { const R = this.read(); let o = '<svg viewBox="0 0 400 400" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="JetBrains Mono, monospace" font-size="10">';
+if (this.pel) { const R = this.read(); let o = '<svg viewBox="0 0 400 400" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="Barlow, sans-serif" font-size="10">';
 for (let i = 0; i <= 8; i++) { const q = 20 + i * 45; o += '<path d="M' + q + ' 20V380M20 ' + q + 'H380" stroke="#2C2A27"/>'; }
 o += '<rect x="20" y="20" width="360" height="360" stroke="#5A564F" stroke-width="1.5"/>';
 R.all.forEach(a => { const cx = 20 + (a.c + 0.5) * 45, cy = 20 + (a.r + 0.5) * 45; const on = a.v > TH; const rad = s.hall ? 2.5 + Math.min(1, a.v / 0.5) * 16 : (on ? 12 : 2.5); o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rad.toFixed(1) + '" fill="' + (on ? '#F0894A' : '#5A564F') + '"' + (on ? '' : ' opacity="0.9"') + '/>'; });
@@ -29,7 +29,7 @@ for (let i = 0; i < 8; i++) { o += '<text x="' + (20 + (i + 0.5) * 45) + '" y="3
 const mx = 20 + this.m.x * 20, my = 20 + this.m.y * 20;
 o += '<circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="17" stroke="#F2EFE8" stroke-width="2" fill="rgba(18,17,16,.35)"/><path d="M' + (mx - 6).toFixed(1) + ' ' + my.toFixed(1) + 'h12M' + mx.toFixed(1) + ' ' + (my - 6).toFixed(1) + 'v12" stroke="#F2EFE8" stroke-width="1.5"/>';
 this.pel.innerHTML = o + '</svg>'; }
-if (this.sel) { const off = this.offsets(), k = 90, W = 520, x0 = 40, pitch = 60; let o = '<svg viewBox="0 0 ' + W + ' 178" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="JetBrains Mono, monospace" font-size="13">';
+if (this.sel) { const off = this.offsets(), k = 90, W = 520, x0 = 40, pitch = 60; let o = '<svg viewBox="0 0 ' + W + ' 178" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="Barlow, sans-serif" font-size="13">';
 off.forEach((d, c) => { const xi = x0 + c * pitch, xa = xi + d * k, bad = Math.abs(d) > 0.1; o += '<path d="M' + xi + ' 30V150" stroke="#5A564F" stroke-dasharray="4 4"/><path d="M' + xa.toFixed(1) + ' 44V136" stroke="' + (bad ? '#F0894A' : '#F2EFE8') + '" stroke-width="2"/>';
 [60, 90, 120].forEach(y => { o += '<circle cx="' + xa.toFixed(1) + '" cy="' + y + '" r="4" fill="#161514" stroke="' + (bad ? '#F0894A' : '#F2EFE8') + '" stroke-width="1.5"/>'; });
 o += '<text x="' + xi + '" y="22" fill="#A49F96" text-anchor="middle">' + (c + 1) + '</text><text x="' + xi + '" y="166" fill="' + (bad ? '#F0894A' : '#A49F96') + '" text-anchor="middle">' + (d >= 0 ? '+' : '\u2212') + Math.abs(d).toFixed(2) + '</text>'; });

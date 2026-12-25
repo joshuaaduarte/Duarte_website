@@ -39,7 +39,7 @@ class Component extends DCLogic {
     });
   }
   bindHold(el, d) {
-    const on = e => { e.preventDefault(); this.sl = d; this.kick(); };
+    const on = e => { e.preventDefault(); this.s += d * 0.03; this.clamp(); this.sl = d; this.kick(); };
     const off = () => { this.sl = 0; };
     el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off);
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.s += d * 0.03; this.clamp(); this.paint(); } });
@@ -85,7 +85,7 @@ class Component extends DCLogic {
     const nw = this.view.clientWidth > 0 && this.view.clientWidth < 520;
     const rad = this.pan * Math.PI / 180, L = 420, h = FOV / 2 * Math.PI / 180;
     const p = a => (cx + Math.sin(a) * L).toFixed(1) + ',' + (RY - Math.cos(a) * L).toFixed(1);
-    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace" font-size="' + (nw ? 24 : 11) + '">';
+    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Barlow, sans-serif" font-size="' + (nw ? 24 : 11) + '">';
     g += '<defs><clipPath id="gcl"><rect x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>';
     g += '<polygon clip-path="url(#gcl)" points="' + cx.toFixed(1) + ',' + RY + ' ' + p(rad - h) + ' ' + p(rad + h) + '" fill="#F0894A" fill-opacity="' + (inFrame ? 0.22 : 0.1) + '" stroke="#F0894A" stroke-opacity="0.6"/>';
     list.forEach(o => {

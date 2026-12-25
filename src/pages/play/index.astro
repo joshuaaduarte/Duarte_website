@@ -6,15 +6,8 @@ import { day } from '../../lib/bench';
 interface Win { name: string; date: string; moves: string; takebacks: number }
 const wins = (wall as Win[]).map((w) => ({ ...w, count: Math.ceil(w.moves.split('.').length / 2) }));
 ---
-<Base title="Play Gambit · Joshua Duarte" description="Play a full game of chess against Gambit, the board that moves its own pieces, and take a model of it apart layer by layer." sheet="Detail G · Play">
-<header class="pg-head">
-  <div class="mono" style="font-size: 13px; color: #A49F96"><a href="/work/gambit/" style="color: #A49F96">Gambit</a> / Play</div>
-  <h1 class="cond">Play Gambit</h1>
-  <p>You are white. Move your own pieces, the way you would on the real board, and the gantry under the squares moves Gambit’s. <a href="/work/gambit/">Read how the real one works →</a></p>
-</header>
-<div style="border-top: 1.5px solid #5A564F">
+<Base title="Play Gambit · Joshua Duarte" description="Play a full game of chess against Gambit, the board that moves its own pieces, and take a model of it apart layer by layer.">
 <Piece name="F-Play" minHeight="900px" fallback="The playable Gambit board needs JavaScript." />
-</div>
 <section id="wall" aria-labelledby="wall-h" class="bn wall">
   <h2 id="wall-h" class="cond">They beat Gambit</h2>
   {wins.length > 0 ? (
@@ -31,7 +24,7 @@ const wins = (wall as Win[]).map((w) => ({ ...w, count: Math.ceil(w.moves.split(
     <p id="signed" role="status"></p>
   </form>
 </section>
-<div id="cad" style="border-top: 1.5px solid #5A564F">
+<div id="cad">
 <Piece name="F-CAD" minHeight="700px" fallback="The Gambit model viewer needs JavaScript." />
 </div>
 <nav aria-label="More" class="pg-next">

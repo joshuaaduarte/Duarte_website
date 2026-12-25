@@ -9,23 +9,28 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '../styles/fallback-fonts.css';
 import '../styles/site.css';
+import '../styles/feel.css';
 import barlow from '@fontsource/barlow/files/barlow-latin-400-normal.woff2?url';
 import condensed from '@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2?url';
 import condensedBold from '@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Piece from '../components/Piece.astro';
+import Sheets from '../components/Sheets.astro';
+import turn from '../feel/turn.js?raw';
+
+// Pages a visitor is about to open are fetched while they are still pointing at the link.
+const ahead = { prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/media/*', '/archive/*', '/blog/*'] } }] }, eagerness: 'moderate' }] };
 
 interface Props {
   title: string;
   description: string;
-  sheet?: string;
   /** Extra facts for search engines, as schema.org JSON-LD. */
   facts?: Record<string, unknown>;
   /** Keeps the page out of search engines. */
   noindex?: boolean;
 }
-const { title, description, sheet, facts, noindex } = Astro.props;
+const { title, description, facts, noindex } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -50,22 +55,28 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Joshua Duarte, mechanical engineer and maker. Three stacked plates, the middle one orange.">
 <meta name="twitter:card" content="summary_large_image">
+<script is:inline set:html={turn} />
+<link rel="expect" href="#main" blocking="render">
+<script is:inline type="speculationrules" set:html={JSON.stringify(ahead)} />
 {facts && <script is:inline type="application/ld+json" set:html={JSON.stringify(facts)} />}
 </head>
 <body>
 <a href="#main" class="skip mono">Skip to content</a>
 <div class="page">
 <div class="sheet">
-<Header sheet={sheet} />
+<Header />
 <main id="main">
 <slot />
 </main>
 <Footer />
 </div>
 </div>
+<Sheets />
 <Piece name="Palette" minHeight="0" fallback="" />
 <script>
   import '../dc/Palette.js';
+  import '../feel/header.js';
+  import '../feel/show.js';
 </script>
 </body>
 </html>
