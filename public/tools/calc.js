@@ -214,7 +214,6 @@
     return { stitches: stitches, holes: stitches + 1, even: even, thread: 2 * perEnd };
   };
 
-
   /* ---------- Press fits (Lamé thick-cylinder equations) ---------- */
   /* d = interface diameter, hubOD, bore (0 for a solid shaft), interference = diametral, all mm.
      E in MPa. Returns pressure in MPa, axial force in N, torque in N·m, hub hoop stress in MPa. */
@@ -295,18 +294,6 @@
     var c = meanDia / wire, kw = (4 * c - 1) / (4 * c - 4) + 0.615 / c;
     return kw * 8 * force * meanDia / (Math.PI * Math.pow(wire, 3));
   };
-
-  /* ---------- Stock weight ---------- */
-  /* Cross-section area in mm² for common stock shapes. */
-  C.stockArea = function (shape, a, b) {
-    if (shape === 'flat') return a * b;
-    if (shape === 'round') return Math.PI * a * a / 4;
-    if (shape === 'tube') return Math.PI * (a * a - Math.pow(a - 2 * b, 2)) / 4;
-    if (shape === 'square') return a * a - Math.pow(a - 2 * b, 2);
-    if (shape === 'hex') return Math.sqrt(3) / 2 * a * a;
-    return NaN;
-  };
-
 
   /* ---------- Two-sample comparison (Welch's t-test) ---------- */
   function lgamma(x) {
@@ -441,7 +428,6 @@
   /* Resistance in ohms of a copper wire at 20 °C. Area in mm², length in m. */
   C.copperResistance = function (areaMm2, lengthM) { return 0.017241 * lengthM / areaMm2; };
 
-
   /* ---------- Wood ---------- */
   /* Equilibrium moisture content of wood in % from relative humidity (%) and temperature (°C).
      Hailwood-Horrobin fit used in the USDA Wood Handbook. */
@@ -471,7 +457,6 @@
   /* Change in width for a change in moisture content (in % points). */
   C.woodMove = function (width, coefficient, mcFrom, mcTo) { return width * coefficient * (mcTo - mcFrom); };
   /* Board feet from thickness and width in inches and length in feet. */
-  C.boardFeet = function (thicknessIn, widthIn, lengthFt) { return thicknessIn * widthIn * lengthFt / 12; };
   /* Saw settings for a compound miter with the board flat on the table.
      tilt = lean of the sides from vertical (crown spring angle), corner = angle between the two walls. Degrees. */
   C.compoundMiter = function (tilt, corner) {
@@ -596,23 +581,6 @@
   C.oring = function (cs, id, seat, depth, width) {
     var stretch = (seat - id) / id, cs2 = stretch > 0 ? cs / Math.sqrt(1 + stretch * id / (id + cs)) : cs;
     return { stretch: stretch, cs: cs2, squeeze: (cs2 - depth) / cs2, fill: Math.PI * cs2 * cs2 / 4 / (depth * width) };
-  };
-
-  /* ---------- Hardness ---------- */
-  /* [HRC, HV, HBW] for non-austenitic steel, after ASTM E140 table 1. */
-  C.HARDNESS = [[20, 238, 226], [21, 243, 231], [22, 248, 237], [23, 254, 243], [24, 260, 247], [25, 266, 253], [26, 272, 258], [27, 279, 264], [28, 286, 271], [29, 294, 279],
-    [30, 302, 286], [31, 310, 294], [32, 318, 301], [33, 327, 311], [34, 336, 319], [35, 345, 327], [36, 354, 336], [37, 363, 344], [38, 372, 353], [39, 382, 362],
-    [40, 392, 371], [41, 402, 381], [42, 412, 390], [43, 423, 400], [44, 434, 409], [45, 446, 421], [46, 458, 432], [47, 471, 443], [48, 484, 455], [49, 498, 469],
-    [50, 513, 481], [51, 528, 496], [52, 544, 512], [53, 560, 525], [54, 577, 543], [55, 595, 560], [56, 613, 577], [57, 633, 595], [58, 653, 615], [59, 674, 634], [60, 697, 654]];
-  /* scale: 0 = HRC, 1 = HV, 2 = HBW. Straight line between table rows, null outside the table. */
-  C.hardness = function (value, scale) {
-    var t = C.HARDNESS;
-    if (!(value >= t[0][scale] && value <= t[t.length - 1][scale])) return null;
-    for (var i = 1; i < t.length; i++) if (value <= t[i][scale]) {
-      var f = (value - t[i - 1][scale]) / (t[i][scale] - t[i - 1][scale]);
-      return [0, 1, 2].map(function (k) { return t[i - 1][k] + f * (t[i][k] - t[i - 1][k]); });
-    }
-    return null;
   };
 
   /* ---------- Living hinge ---------- */

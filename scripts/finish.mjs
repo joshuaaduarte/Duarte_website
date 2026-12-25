@@ -32,7 +32,8 @@ const faces = [['barlow', 'Barlow', [400, 500, 600]], ['barlow-condensed', 'Barl
     return `@font-face{font-family:'${name}';font-weight:${w};font-display:swap;src:url(${file}) format('woff2')}`;
   }));
 writeFileSync('dist/fonts/fonts.css', faces.join('\n') + '\n' + readFileSync('src/styles/fallback-fonts.css', 'utf8'));
-const count = (readFileSync('dist/tools/tools.js', 'utf8').match(/\bid: '[a-z0-9-]+', cat: '/g) || []).length;
+const count = (readFileSync('dist/tools/tools.js', 'utf8').match(/\bid: '[a-z0-9-]+', cat: '.*/g) || [])
+  .filter((l) => !/ part: '/.test(l)).length; // a "part" is a tab inside another tool
 if (count < 30) throw new Error('Could not count the tools');
 const about = `${count} calculators for engineering and making: fits, bolts, tolerance stacks, process capability, speeds and feeds, wood and laser cutting. Each one is tested.`;
 edit('dist/tools/index.html', (s) => {

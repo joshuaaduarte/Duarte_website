@@ -34,12 +34,16 @@ const resolves = (url) => {
   const target = join(dist, path);
   return existsSync(target) && (statSync(target).isFile() || existsSync(join(target, 'index.html')));
 };
+// Links to one calculator have to name one the toolbox still has.
+const toolIds = new Set([...readFileSync(join(dist, 'tools/tools.js'), 'utf8').matchAll(/\bid: '([a-z0-9-]+)', cat: '/g)].map((m) => m[1]).concat('checks', 'shop'));
 let links = 0;
 for (const page of pages) {
   const html = readFileSync(page, 'utf8');
   for (const m of html.matchAll(/(?:href|src)="(\/[^"/][^"]*|\/)"/g)) {
     links++;
     if (!resolves(m[1])) problems.push(`broken link on /${page.slice(dist.length + 1)}: ${m[1]}`);
+    const tool = m[1].match(/^\/tools\/#(.+)$/)?.[1];
+    if (tool && !toolIds.has(tool)) problems.push(`no such tool, linked on /${page.slice(dist.length + 1)}: ${m[1]}`);
   }
 }
 
