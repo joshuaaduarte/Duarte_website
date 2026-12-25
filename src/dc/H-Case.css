@@ -26,3 +26,6 @@
 .hc.emb{padding:0 !important;background:transparent !important}
 .hc.emb>div{border:0 !important;max-width:none !important}
 @media (max-width:860px){.hc section>div:first-child>span.mono:last-child{display:none}.hc section>div:first-child>h2{font-size:38px!important}.hc section>div:first-child>span.mono:first-child{flex:none}}
+/* The bench log is beside the tests on a wide screen and far below them on a phone, so there each finding shows under its test. */
+.found{display:none}
+@media (max-width:1100px){.found:not(:empty){display:block;margin-top:4px;font-size:15px;line-height:1.4;color:#F2EFE8}}

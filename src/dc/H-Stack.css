@@ -19,3 +19,10 @@
 .hs.emb{padding:0 !important;background:transparent !important}
 .hs.emb>div{border:0 !important;max-width:none !important}
 @media (max-width:860px){.hs section>div:first-child>span.mono:last-child{display:none}.hs section>div:first-child>h2{font-size:38px!important}.hs section>div:first-child>span.mono:first-child{flex:none}}
+/* On a narrow screen: the drawing, its controls, then what they changed. */
+@media (max-width:1096px){
+.stk{flex-direction:column;flex-wrap:nowrap!important;align-items:stretch!important;gap:28px!important}
+.stk-side,.stk-fig{display:contents!important}
+.stk-fig>:first-child{order:-1}
+.stk-side>:last-child{order:1}
+}

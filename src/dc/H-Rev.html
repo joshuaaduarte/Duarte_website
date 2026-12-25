@@ -21,7 +21,7 @@
 </div>
 
 <div>
-<div class="vbars" role="group" aria-label="Changes per month, October 2020 to December 2026">
+<div class="vbars" data-shows role="group" aria-label="Changes per month, October 2020 to December 2026">
 <sc-for list="{{ bars }}" as="b" hint-placeholder-count="75"><button type="button" class="{{ b.cls }}" title="{{ b.tip }}" aria-label="{{ b.tip }}" onClick="{{ b.go }}"><i style="{{ b.st }}"></i></button></sc-for>
 </div>
 <div class="vyears" aria-hidden="true"><sc-for list="{{ years }}" as="y" hint-placeholder-count="75"><span>{{ y }}</span></sc-for></div>
@@ -31,12 +31,12 @@
 
 <div style="flex: 1.15 1 520px; min-width: 0">
 <div class="mono" style="font-size: 14px; color: #A49F96; padding-bottom: 10px">Revision table</div>
-<div style="border: 1px solid #5A564F; border-bottom: 0">
+<div data-shows style="border: 1px solid #5A564F; border-bottom: 0">
 <sc-for list="{{ eras }}" as="e" hint-placeholder-count="7"><button type="button" class="{{ e.cls }}" aria-pressed="{{ e.on }}" onClick="{{ e.go }}"><span class="rv">{{ e.rev }}</span><span class="dt">{{ e.when }}</span><span><b>{{ e.name }}</b><q>{{ e.quote }}</q></span><span class="ct">{{ e.n }}</span></button></sc-for>
 </div>
 </div>
 
-<div style="flex: 1 1 420px; min-width: 0">
+<div data-result style="flex: 1 1 420px; min-width: 0">
 <div class="mono" style="font-size: 14px; color: #A49F96; padding-bottom: 10px">{{ listTitle }}</div>
 <div class="vlist" tabindex="0">
 <sc-for list="{{ list }}" as="c" hint-placeholder-count="8"><div class="vitem"><span>{{ c.d }}</span><span>{{ c.m }}</span></div></sc-for>

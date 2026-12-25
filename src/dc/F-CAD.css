@@ -13,3 +13,10 @@
 @media (max-width:760px){section{padding-left:20px!important;padding-right:20px!important}}
 [data-dc="F-CAD"] .emb{padding:0 !important;background:transparent !important}
 [data-dc="F-CAD"] .emb>div{border:0 !important;max-width:none !important}
+/* On a narrow screen the model goes between the introduction and its controls. */
+@media (max-width:1016px){
+section:has(>.cad-side){flex-direction:column;flex-wrap:nowrap!important;align-items:stretch!important;gap:22px!important}
+.cad-side{display:contents!important}
+.cad-side>:nth-child(-n+2){order:-2}
+.cad-fig{order:-1;flex:none!important}
+}

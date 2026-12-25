@@ -29,13 +29,13 @@
 
 <div style="padding-top: 1px">
 <sc-for list="{{ tests }}" as="t" hint-placeholder-count="7">
-<button type="button" class="{{ t.cls }}" disabled="{{ t.disabled }}" onClick="{{ t.run }}"><span>{{ t.label }}</span><span class="hrs">{{ t.hrs }}</span></button>
+<button type="button" class="{{ t.cls }}" disabled="{{ t.disabled }}" onClick="{{ t.run }}"><span>{{ t.label }}<span class="found">{{ t.finding }}</span></span><span class="hrs">{{ t.hrs }}</span></button>
 </sc-for>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 12px">
 <span class="mono" style="font-size: 14px; color: #A49F96">Call the root cause</span>
-<div role="group" aria-label="Call the root cause" style="display: flex; flex-wrap: wrap; padding: 0 1px 1px 0">
+<div role="group" data-shows aria-label="Call the root cause" style="display: flex; flex-wrap: wrap; padding: 0 1px 1px 0">
 <sc-for list="{{ calls }}" as="c" hint-placeholder-count="5">
 <button type="button" class="{{ c.cls }}" disabled="{{ c.disabled }}" onClick="{{ c.go }}">{{ c.label }}</button>
 </sc-for>
@@ -64,7 +64,7 @@
 </div>
 
 <sc-if value="{{ showResult }}" hint-placeholder-val="{{ false }}">
-<div role="status" style="border: 1.5px solid #E8763A; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
+<div role="status" data-result style="border: 1.5px solid #E8763A; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
 <span class="mono" style="font-size: 14px; color: #F0894A">{{ resultTag }}</span>
 <p class="cond" style="margin: 0; font-weight: 600; font-size: 32px; line-height: 1.1; color: #F2EFE8">{{ resultHead }}</p>
 <p style="margin: 0; max-width: 603px">{{ resultBody }}</p>

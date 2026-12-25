@@ -94,7 +94,7 @@
 #asm{margin-top:56px!important}
 #hardware,#software,#workshop{padding-top:64px!important}
 #toolbox{margin-top:64px!important}
-#toolbox #toolbox{margin-top:0!important;padding-top:0!important}
+#toolbox section{padding-top:0!important}
 .swipe{display:flex!important;flex-wrap:nowrap!important;gap:16px!important;margin-left:-20px;margin-right:-20px;padding:4px 20px 8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none}
 .swipe::-webkit-scrollbar{display:none}
 .swipe>*{flex:0 0 76%!important;scroll-snap-align:start}

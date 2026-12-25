@@ -227,7 +227,7 @@ a.mono:hover,.sec-title a:hover,.item .meta a:hover{text-decoration:underline;te
 .glance dd{margin:0;font-size:16px;font-weight:500;line-height:1.35;color:#F2EFE8}
 
 /* The drawing never stands taller than the window it is pinned in. */
-@media (min-width:761px){.fig :is(#view-iso>div,img){max-width:min(640px,calc((100vh - 150px)*.92))!important}}
+@media (min-width:761px){.fig :is(#view-iso>div,img){max-width:min(640px,calc((100vh - 210px)*.92))!important}}
 
 /* Footer */
 .site-footer{display:flex;flex-wrap:wrap;gap:48px 64px;margin-top:96px;padding:56px 40px 40px;border-top:1px solid #2C2A27}
@@ -252,7 +252,7 @@ a.mono:hover,.sec-title a:hover,.item .meta a:hover{text-decoration:underline;te
 .hero-side img{height:400px;order:1}
 .hero-copy>:nth-child(n+3){order:2}
 .glance{order:3}
-#toolbox section{padding-left:0!important;padding-right:0!important}
+#toolbox>*{padding-left:0!important;padding-right:0!important}
 }
 .cta.solid{background:#F2EFE8;color:#121110}
 .cta.line{border:1px solid #5A564F;color:#F2EFE8}

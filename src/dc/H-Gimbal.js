@@ -39,7 +39,7 @@ class Component extends DCLogic {
     });
   }
   bindHold(el, d) {
-    const on = e => { e.preventDefault(); this.sl = d; this.kick(); };
+    const on = e => { e.preventDefault(); this.s += d * 0.03; this.clamp(); this.sl = d; this.kick(); };
     const off = () => { this.sl = 0; };
     el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off);
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.s += d * 0.03; this.clamp(); this.paint(); } });

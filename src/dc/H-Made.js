@@ -45,7 +45,7 @@ class Component extends DCLogic {
         tb: cur.tb, tbn: cur.tbn, hasTb: !!cur.tb
       },
       pos: (list.findIndex(x => x.k === sel) + 1) + ' of ' + list.length,
-      prev: () => this.move(-1), next: () => this.move(1)
+      only: list.length < 2, prev: () => this.move(-1), next: () => this.move(1)
     };
   }
 }

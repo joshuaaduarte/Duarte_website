@@ -107,10 +107,6 @@ try {
 <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
 <h2 class="cond" style="margin: 0; font-weight: 600; font-size: clamp(52px, 6.4vw, 96px); line-height: 0.92; color: #F2EFE8">Take it <span style="color: #F0894A">apart</span>.</h2>
 <p style="margin: 0; max-width: 520px">Gambit is a chessboard I built that moves its own pieces. It took woodworking, electronics and code, so every layer leads to more of my work. Pick a layer to see where it goes.</p>
-<div role="group" aria-label="View" style="display: flex">
-<button type="button" class="seg on" aria-pressed="true" data-view="iso">Exploded</button>
-<button type="button" class="seg" aria-pressed="false" data-view="photo" style="border-left: 0">As built</button>
-</div>
 <div aria-label="Parts list" style="margin-top: 4px">
 <a href="#workshop" class="row prow r1" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; min-height: 60px; padding: 6px 10px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="mono" style="font-size: 14px; color: #F2EFE8">1</span><span style="display: flex; flex-direction: column"><span class="cond" style="font-weight: 600; font-size: 22px; line-height: 1.05; color: #F2EFE8">Playing surface</span><span style="font-size: 14px; color: #A49F96">Wood, hand tools</span></span><span style="display: flex; justify-content: space-between; gap: 10px"><strong style="font-weight: 600; color: #F2EFE8">Workshop</strong><span aria-hidden="true" style="color: #F0894A">→</span></span></a>
 <a href="#software" class="row prow r2" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; min-height: 60px; padding: 6px 10px; border-bottom: 1px solid #2C2A27; color: #D8D3CA; text-decoration: none"><span class="mono" style="font-size: 14px; color: #F2EFE8">2</span><span style="display: flex; flex-direction: column"><span class="cond" style="font-weight: 600; font-size: 22px; line-height: 1.05; color: #F2EFE8">Sensor grid and engine</span><span style="font-size: 14px; color: #A49F96">Hall-effect sensors, C++</span></span><span style="display: flex; justify-content: space-between; gap: 10px"><strong style="font-weight: 600; color: #F2EFE8">Software</strong><span aria-hidden="true" style="color: #F0894A">→</span></span></a>
@@ -187,6 +183,10 @@ try {
 <Image src={gambit} alt="Render of Gambit with the playing surface lifted off the gantry and enclosure" width={1100} style="display: block; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 680 / 740; object-fit: cover; " />
 </div>
 <figcaption class="cap" style="text-align: center">Gambit, current version. Dimensions in inches.</figcaption>
+<div role="group" aria-label="View" style="display: flex; justify-content: center">
+<button type="button" class="seg on" aria-pressed="true" data-view="iso">Drawing</button>
+<button type="button" class="seg" aria-pressed="false" data-view="photo" style="border-left: 0">Render</button>
+</div>
 </figure>
 </div>
 </section>

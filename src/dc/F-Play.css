@@ -1,4 +1,4 @@
-.sq{position:relative;display:block;min-width:0;min-height:0;aspect-ratio:1/1;padding:0;border:0;cursor:pointer;background:#CFC9BE}
+.sq{-webkit-tap-highlight-color:transparent;position:relative;display:block;min-width:0;min-height:0;aspect-ratio:1/1;padding:0;border:0;cursor:pointer;background:#CFC9BE}
 .sq.dk{background:#3A3732}
 .xr .sq{background:rgba(207,201,190,.62)}
 .xr .sq.dk{background:rgba(58,55,50,.62)}
@@ -21,7 +21,7 @@
 .prm svg{display:block;width:100%;height:100%}
 .prm .b{fill:#F7F5F0;stroke:#121110;stroke-width:1.5;stroke-linejoin:round}.prm .dt{fill:none;stroke:#121110;stroke-width:1.5;stroke-linecap:round}
 .sq:focus-visible{outline:3px solid #F2EFE8;outline-offset:-3px;z-index:1}
-.sq:disabled{cursor:default}
+.sq[aria-disabled=true]{cursor:default}
 .co{position:absolute;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;line-height:1;color:#121110;pointer-events:none}
 .sq.dk .co{color:#CFC9BE}
 .co.rk{left:4px;top:4px}.co.fl{right:4px;bottom:4px}
@@ -39,7 +39,8 @@
 .car span{position:absolute;inset:30%;border-radius:50%;border:2px solid #E8763A;background:transparent}
 .car.on span{background:rgba(232,118,58,.55);box-shadow:0 0 0 4px rgba(232,118,58,.25)}
 .trail{fill:none;stroke:#E8763A;stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.tray{position:relative;z-index:1;border:1px dashed #5A564F;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.tray{position:relative;z-index:1;border:1px dashed #5A564F}
+.tray:first-child{margin-right:16%}.tray:last-child{margin-left:16%}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:15px;cursor:pointer;font-weight:500}
 .btn:hover{border-color:#F0894A;color:#F0894A}
 .btn:disabled{opacity:.4;cursor:default}
@@ -61,8 +62,32 @@
 .g-hub{fill:#121110;stroke:#D8D3CA;stroke-width:1;vector-effect:non-scaling-stroke}
 .g-boss{fill:#121110;stroke:#5A564F;stroke-width:1;vector-effect:non-scaling-stroke}
 .g-bolt{fill:#121110;stroke:#8F8A81;stroke-width:1;vector-effect:non-scaling-stroke}
-.g-lbl{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.27px;fill:#A49F96;letter-spacing:.02px}
-@media (max-width:760px){section{padding-left:20px!important;padding-right:20px!important}}
 .emb{padding:0 !important;background:transparent !important}
 .emb>div{border:0 !important;max-width:none !important}
-@media (max-width:760px){.gfig{margin:0 -8px!important}.gfig figcaption{padding:0 8px;box-sizing:border-box}section:has(>.gfig){overflow-x:clip}}
+/* The board and the words around it fit in one laptop window. On a phone the board comes
+   straight after the title, and what you need while playing sits right above and below it. */
+.play{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:28px 56px;padding:32px 40px 56px}
+.gfig{grid-column:1;grid-row:1 / 3;width:100%;max-width:max(480px,min(740px,100vh - 180px));margin:0 auto}
+.play-head{display:flex;flex-direction:column;gap:16px}
+.play-head h1{margin:0;font-weight:700;font-size:clamp(52px,6.4vw,88px);line-height:.95;color:#F2EFE8}
+.play-head p{margin:0}
+.play-side{display:flex;flex-direction:column;gap:20px}
+.play-side>[aria-label]{max-height:300px;overflow-y:auto}
+.play-btns{display:flex;flex-wrap:wrap;gap:12px}
+.g-say{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 20px;min-height:36px}
+.g-say p{margin:0;font-size:15px;color:#A49F96}
+.g-say .cond{font-weight:600;font-size:30px;line-height:1.2;color:#F0894A}
+.rig{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,8fr) minmax(0,1.9fr);padding:13% 0 11%}
+/* Without the gantry the board takes the whole width, which makes it easier to tap. */
+.rig.bare{grid-template-columns:minmax(0,1fr);padding:8px 0}
+.bare .tray,.bare .g-rig{display:none}
+.bare .pz.off{visibility:hidden}
+@media (max-width:860px){
+.play{display:flex;flex-direction:column;gap:20px;padding:20px 20px 40px;overflow-x:clip}
+.play-head{padding:0!important}
+.play-head p{font-size:17px}
+.gfig{max-width:none;margin:0 -8px;width:auto}
+.g-say{padding:0 8px}
+.over{inset:-18% -20%}
+.over-card{max-width:none}
+}

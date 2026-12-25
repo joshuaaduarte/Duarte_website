@@ -25,14 +25,14 @@
 <div role="group" aria-label="Filter by material" style="display: flex; flex-wrap: wrap; gap: 8px">
 <sc-for list="{{ chips }}" as="c"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for>
 </div>
-<div class="mgrid">
+<div class="mgrid" data-shows>
 <sc-for list="{{ cards }}" as="p"><button type="button" class="{{ p.cls }}" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}"><img src="{{ p.img }}" alt="{{ p.alt }}" loading="lazy"><div><span>{{ p.meta }}</span><span>{{ p.n }}</span></div></button></sc-for>
 </div>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 20px">
 <div class="zh"><span>M2</span><h2>Up close</h2><i></i></div>
-<div class="mdet">
+<div class="mdet" data-result>
 <img src="{{ sel.img }}" alt="{{ sel.alt }}">
 <div style="padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; border-left: 1px solid #5A564F">
 <div style="display: flex; flex-direction: column; gap: 6px">
@@ -46,8 +46,8 @@
 <sc-if value="{{ sel.hasTb }}"><div class="mtr"><span>From the toolbox</span><span><a href="/tools/">{{ sel.tb }} →</a> <span style="color: #A49F96">{{ sel.tbn }}</span></span></div></sc-if>
 </div>
 <div style="display: flex; gap: 8px; margin-top: auto">
-<button type="button" class="mchip" onClick="{{ prev }}" aria-label="Prev piece">← Prev</button>
-<button type="button" class="mchip" onClick="{{ next }}" aria-label="Next piece">Next →</button>
+<button type="button" class="mchip" onClick="{{ prev }}" disabled="{{ only }}" aria-label="Prev piece">← Prev</button>
+<button type="button" class="mchip" onClick="{{ next }}" disabled="{{ only }}" aria-label="Next piece">Next →</button>
 <span class="mono" style="font-size: 14px; color: #A49F96; align-self: center; margin-left: 8px">{{ pos }}</span>
 </div>
 </div>

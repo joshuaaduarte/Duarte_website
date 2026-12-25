@@ -27,13 +27,13 @@
 <sc-for list="{{ chips }}" as="c" hint-placeholder-count="6"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.go }}">{{ c.label }}</button></sc-for>
 </div>
 </div>
-<div class="days" role="group" aria-label="Sixty entries">
+<div class="days" data-shows role="group" aria-label="Sixty entries">
 <sc-for list="{{ days }}" as="d" hint-placeholder-count="60"><button type="button" class="{{ d.cls }}" aria-label="{{ d.aria }}" onClick="{{ d.go }}"><span>{{ d.n }}<span class="t">{{ d.title }}</span></span><i style="{{ d.bar }}"></i></button></sc-for>
 </div>
 <span class="mono" style="font-size: 14px; color: #A49F96">Bar height = words that day · Orange = days in the thread you picked</span>
 </div>
 
-<div style="display: flex; flex-wrap: wrap; gap: 0; border: 1px solid #5A564F" aria-live="polite">
+<div style="display: flex; flex-wrap: wrap; gap: 0; border: 1px solid #5A564F" aria-live="polite" data-result>
 <div style="flex: 1.5 1 480px; min-width: 0; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px">
 <div class="mono" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 14px; color: #A49F96"><span style="color: #F0894A">{{ curTag }}</span><span>{{ curMeta }}</span></div>
 <h2 class="cond" style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; color: #F2EFE8">{{ curTitle }}</h2>

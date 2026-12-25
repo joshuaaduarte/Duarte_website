@@ -2,7 +2,7 @@
 <div style="box-sizing: border-box; border: 1.5px solid #5A564F; max-width: 1392px; margin: 0 auto">
 <section aria-label="Gambit CAD viewer" style="padding: 48px 40px 56px; display: flex; flex-wrap: wrap; gap: 40px 56px; align-items: flex-start">
 
-<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<div class="cad-side" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
 <h2 class="cond" style="margin: 0; font-weight: 600; font-size: clamp(52px, 6.4vw, 96px); line-height: 0.92; color: #F2EFE8">Turn it <span style="color: #F0894A">over</span>.</h2>
 <p style="margin: 0; max-width: 460px">A simplified model of Gambit and its four layers. Drag to spin it, slide to pull it apart, and switch parts off to see what sits underneath.</p>
 
@@ -36,7 +36,7 @@
 </div>
 </div>
 
-<figure style="flex: 1.5 1 520px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 8px">
+<figure class="cad-fig" style="flex: 1.5 1 520px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="position: relative; border: 1px solid #5A564F; background-image: linear-gradient(#1D1C1A 1px, transparent 1px), linear-gradient(90deg, #1D1C1A 1px, transparent 1px); background-size: 32px 32px; background-position: -1px -1px">
 <svg viewBox="-380 -360 760 680" role="img" aria-label="{{ aria }}" onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" style="touch-action: pan-y; display: block; width: 100%; height: auto; aspect-ratio: 760 / 680; touch-action: none; cursor: grab">
 <g>
