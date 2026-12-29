@@ -24,7 +24,7 @@ const bars = MONTHS.map(k => { const n = counts[k] || 0; const sel = s.month ===
 return { cls: 'vbar' + (n ? '' : ' zero') + (sel ? ' sel' : within ? ' in' : ''), st: 'height: ' + (n ? Math.max(3, Math.round(n / max * 100)) : 1) + '%', tip: MN[+k.slice(5) - 1] + ' ' + k.slice(0, 4) + ': ' + n + (n === 1 ? ' change' : ' changes'), go: () => this.setState({ month: sel ? '' : k, era: sel ? 'C' : '' }) }; });
 const years = MONTHS.map(k => k.slice(5) === '01' ? k.slice(0, 4) : '');
 const eras = ERAS.map(e => ({ rev: e[0], when: e[3], name: e[4], quote: '\u201C' + e[5] + '\u201D', n: String(C.filter(c => c[0] >= e[1] && c[0] <= e[2]).length), on: s.era === e[0], cls: 'vrow' + (s.era === e[0] ? ' on' : ''), go: () => this.setState({ era: e[0], month: '' }) }))
-.concat([{ rev: 'G', when: 'Dec 2026', name: 'This redesign', quote: 'The drawing-sheet version you are looking at. Not released yet.', n: '\u2014', on: s.era === 'G', cls: 'vrow' + (s.era === 'G' ? ' on' : ''), go: () => this.setState({ era: 'G', month: '' }) }]);
+.concat([{ rev: 'G', when: 'Dec 2026', name: 'This redesign', quote: 'The version you are looking at. Live since December 29, 2026.', n: '\u2014', on: s.era === 'G', cls: 'vrow' + (s.era === 'G' ? ' on' : ''), go: () => this.setState({ era: 'G', month: '' }) }]);
 const picked = C.filter(c => s.month ? c[0].slice(0, 7) === s.month : inEra(c[0]));
 const list = picked.filter(c => c[1].indexOf('Merge ') !== 0).map(c => ({ d: fmt(c[0]), m: c[1] }));
 const listTitle = s.month ? MN[+s.month.slice(5) - 1] + ' ' + s.month.slice(0, 4) + ' \u00B7 ' + picked.length + (picked.length === 1 ? ' change' : ' changes') : era ? 'Rev ' + era[0] + ' \u00B7 ' + picked.length + ' changes, oldest first' : 'Rev G \u00B7 in work';
