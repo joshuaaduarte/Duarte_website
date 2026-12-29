@@ -44,7 +44,7 @@ const log = [
   <div><span>My role</span><span>Project lead, mechanical design</span></div>
   <div><span>Timeline</span><span>January 2021 to now</span></div>
   <div><span>Team</span><span>Five at Texas A&amp;M, then solo</span></div>
-  <div><span>Envelope</span><span>27 × 25 × 2.5 in</span></div>
+  <div><span>Envelope</span><span>27 × 24 × 2.5 in</span></div>
   <div><span>Play area</span><span>18 × 18 in, regulation</span></div>
   <div><span>Engine</span><span>Plays at about 1600</span></div>
 </section>
@@ -69,14 +69,14 @@ const log = [
 <section class="gp-sec">
   <h2>Revision history</h2>
   <div style="gap: 28px">
-    <p class="cond gp-big">Same play area. 64% less box around it.</p>
+    <p class="cond gp-big">Same play area. 66% less box around it.</p>
     <div class="gp-rev" data-view="both">
       <div class="gp-draw">
         <svg viewBox="0 0 560 400" role="img" aria-label="Rev A and Rev C drawn to the same scale, from above and from the side. Rev C is shorter, narrower and less than half as tall.">
           <text x="12" y="20" class="svgm">Both revisions at one scale · 1 in = 8 px</text>
           <text x="12" y="52" class="svgm">Plan</text>
           <rect x="152" y="40" width="256" height="216" class="shape a"></rect>
-          <rect x="172" y="48" width="216" height="200" class="shape c"></rect>
+          <rect x="172" y="52" width="216" height="192" class="shape c"></rect>
           <rect x="208" y="76" width="144" height="144" fill="none" stroke="#8F8A81" stroke-width="0.75"></rect>
           <text x="280" y="152" text-anchor="middle" class="svgm">Play area 18 × 18</text>
           <text x="12" y="300" class="svgm">Side</text>
@@ -95,9 +95,9 @@ const log = [
           <button type="button" class="gp-seg" aria-pressed="false" data-v="c">Rev C</button>
         </div>
         <div class="gp-tiles">
-          <div><span class="mono">Volume</span><b class="cond">−64%</b></div>
+          <div><span class="mono">Volume</span><b class="cond">−66%</b></div>
           <div><span class="mono">Height</span><b class="cond">−55%</b></div>
-          <div><span class="mono">Footprint</span><b class="cond">−22%</b></div>
+          <div><span class="mono">Footprint</span><b class="cond">−25%</b></div>
         </div>
         <p id="gp-note" aria-live="polite" style="font-size: 16px; color: #A49F96; max-width: 536px">Rev C fits inside Rev A in every direction. The numbers are worked out from the two envelopes in the table.</p>
       </div>
@@ -105,7 +105,7 @@ const log = [
     <div class="gp-table">
       <div class="mono gp-rv gp-rvh"><span>Rev</span><span>Envelope</span><span>Sensing</span><span>What changed</span></div>
       <div class="gp-rv" data-row="a"><span class="mono" style="font-size: 14px; color: #F2EFE8">A</span><span class="mono" style="font-size: 14px">32 × 27 × 5.5 in</span><span>Reed switches</span><span>Senior design project at Texas A&amp;M with four other mechanical engineers. Fully working, but large and hard to assemble.</span></div>
-      <div class="gp-rv" data-row="c"><span class="mono" style="font-size: 14px; color: #F0894A">C</span><span class="mono" style="font-size: 14px">27 × 25 × 2.5 in</span><span>Linear Hall effect</span><span>Less than half the height, fewer parts, a stiffer structure. Analog sensing reads pieces more reliably than binary switches, and the engine got stronger.</span></div>
+      <div class="gp-rv" data-row="c"><span class="mono" style="font-size: 14px; color: #F0894A">C</span><span class="mono" style="font-size: 14px">27 × 24 × 2.5 in</span><span>Linear Hall effect</span><span>Less than half the height, fewer parts, a stiffer structure. Analog sensing reads pieces more reliably than binary switches, and the engine got stronger.</span></div>
     </div>
   </div>
 </section>
@@ -180,7 +180,7 @@ const log = [
   const notes: Record<string, string> = {
     both: 'Rev C fits inside Rev A in every direction. The numbers are worked out from the two envelopes in the table.',
     a: 'Rev A: 32 × 27 × 5.5 in. Fully working, but large and hard to assemble.',
-    c: 'Rev C: 27 × 25 × 2.5 in. Less than half the height, with fewer parts and a stiffer structure.',
+    c: 'Rev C: 27 × 24 × 2.5 in. Less than half the height, with fewer parts and a stiffer structure.',
   };
   document.querySelectorAll<HTMLButtonElement>('.gp-seg').forEach((b) => b.addEventListener('click', () => {
     const v = b.dataset.v!;
