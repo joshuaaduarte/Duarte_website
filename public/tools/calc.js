@@ -127,6 +127,29 @@
     var preload = pctProof / 100 * sp * area;
     return { area: area, proof: sp, preload: preload, torque: C.torqueKFd(k, preload, d) };
   };
+  /* Least tensile and yield strength in MPa (ISO 898-1; stainless ISO 3506). */
+  C.boltStrength = function (cls, d) {
+    return { '4.8': [420, 340], '8.8': d <= 16 ? [800, 640] : [830, 660], '10.9': [1040, 940], '12.9': [1220, 1100], 'A2-70': [700, 450], 'A4-80': [800, 600] }[cls];
+  };
+  /* Area that has to shear before threads strip, in mm² per mm engaged, for the loosest 6g bolt in the loosest 6H hole.
+     Tolerances from the ISO 965-1 formulas, areas from FED-STD-H28/2B. */
+  C.threadShear = function (d, p) {
+    var band = [[0.99, 1.4], [1.4, 2.8], [2.8, 5.6], [5.6, 11.2], [11.2, 22.4], [22.4, 45]].filter(function (b) { return d <= b[1]; })[0];
+    var gm = Math.sqrt(band[0] * band[1]), es = (15 + 11 * p) / 1000, td2 = 90 * Math.pow(p, 0.4) * Math.pow(gm, 0.1) / 1000;
+    var td = (180 * Math.pow(p, 2 / 3) - 3.15 / Math.sqrt(p)) / 1000, tD1 = (p >= 1 ? 230 * Math.pow(p, 0.7) : 433 * p - 190 * Math.pow(p, 1.22)) / 1000;
+    var minor = d - 1.0825 * p + tD1, major = d - es - td, bolt2 = d - 0.6495 * p - es - td2, nut2 = d - 0.6495 * p + 1.32 * td2, t = 0.57735;
+    return { ext: Math.PI / p * minor * (p / 2 + t * (bolt2 - minor)), int: Math.PI / p * major * (p / 2 + t * (major - nut2)) };
+  };
+  /* The clamp load in N at which each part of a bolted joint gives. j: {d, p, cls, k, le: thread engaged, sut: strength of the
+     tapped part, press: pressure the clamped part can take, od: outer diameter the head or washer presses on, hole}.
+     Turning the bolt also twists it, so it yields and snaps at less than its pure pulling strength. */
+  C.boltLimits = function (j) {
+    var A = C.stressArea(j.d, j.p), d0 = j.d - 0.9382 * j.p, d2 = j.d - 0.6495 * j.p, S = C.boltStrength(j.cls, j.d), a = C.threadShear(j.d, j.p);
+    /* friction that this nut factor stands for, with the head rubbing at a mean diameter of 1.3 d */
+    var mu = Math.max(0, (j.k * j.d - 0.159 * j.p) / (0.577 * d2 + 0.65 * j.d));
+    var ratio = 4 * (0.159 * j.p + 0.577 * d2 * mu) / d0, twist = Math.sqrt(1 + 3 * ratio * ratio);
+    return { twist: twist, stretch: A * S[1] / twist, snap: A * S[0] / twist, bolt: 0.577 * S[0] * a.ext * j.le, hole: 0.577 * j.sut * a.int * j.le, dent: j.press * Math.PI / 4 * (j.od * j.od - j.hole * j.hole) };
+  };
   /* Tap drill for a given thread engagement. D - P is about 77 %. */
   C.tapDrill = function (d, pitch, pct) { return d - pct * pitch / 76.98; };
 
@@ -148,6 +171,11 @@
   }
   /* Upper tail of the standard normal distribution. */
   C.normTail = function (z) { return 0.5 * erfc(z / Math.SQRT2); };
+  /* Share of hole and shaft pairs that touch before they slide, if both sizes are normal, centred and ±3σ wide. */
+  C.bindChance = function (f) {
+    var sd = Math.hypot(f.hole.hi - f.hole.lo, f.shaft.hi - f.shaft.lo) / 6;
+    return C.normTail((f.loosest + f.tightest) / 2 / sd);
+  };
   C.capability = function (data, lsl, usl) {
     var n = data.length;
     if (n < 2) return null;

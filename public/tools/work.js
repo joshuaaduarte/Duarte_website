@@ -20,16 +20,24 @@
     var h = rh / 100, W = 349 + 1.29 * T + 0.0135 * T * T, K = 0.805 + 0.000736 * T - 0.00000273 * T * T, K1 = 6.27 - 0.00938 * T - 0.000303 * T * T, K2 = 1.91 + 0.0407 * T - 0.000293 * T * T, kh = K * h;
     return 1800 / W * (kh / (1 - kh) + (K1 * kh + 2 * K1 * K2 * kh * kh) / (1 + K1 * kh + K1 * K2 * kh * kh));
   };
+  /* Share of a normal spread below z, summed in small steps so it shares no code with the tools. */
+  var below = function (z) { if (z > 7) return 1; if (z < -7) return 0; var n = 4000, h = (z + 8) / n, a = 0; for (var i = 0; i < n; i++) { var x = -8 + (i + 0.5) * h; a += Math.exp(-x * x / 2) * h; } return a / sqrt(2 * P); };
   var W = {
     fits: function (v, D) {
       var f = D.C.fit(v.size, v.hl, +v.hg, v.sl, +v.sg); /* the limits are table lookups, so there is nothing to recompute */
-      return [s('Limits from the ISO 286 table', 'hole ' + v.hl + v.hg + ', shaft ' + v.sl + v.sg, 'hole ' + g(f.hole.lo) + ' to ' + g(f.hole.hi) + ' µm, shaft ' + g(f.shaft.lo) + ' to ' + g(f.shaft.hi) + ' µm', NaN),
+      var mid = (f.loosest + f.tightest) / 2, dev = sqrt(Math.pow(f.hole.hi - f.hole.lo, 2) + Math.pow(f.shaft.hi - f.shaft.lo, 2)) / 6, steps = [s('Limits from the ISO 286 table', 'hole ' + v.hl + v.hg + ', shaft ' + v.sl + v.sg, 'hole ' + g(f.hole.lo) + ' to ' + g(f.hole.hi) + ' µm, shaft ' + g(f.shaft.lo) + ' to ' + g(f.shaft.hi) + ' µm', NaN),
         s('Loosest', 'largest hole − smallest shaft', g(f.hole.hi) + ' − (' + g(f.shaft.lo) + ')', f.hole.hi - f.shaft.lo, 'µm', 'Loosest'),
         s('Tightest', 'smallest hole − largest shaft', g(f.hole.lo) + ' − (' + g(f.shaft.hi) + ')', f.hole.lo - f.shaft.hi, 'µm', 'Tightest')];
+      if (f.loosest > 0 && f.tightest < 0) steps.push(s('Pairs with no gap', 'share of a normal spread below zero, tolerance = 6 standard deviations', 'middle ' + g(mid) + ', deviation ' + g(dev) + ' µm', below(-mid / dev) * 100, '%', 'Pairs that need'));
+      return steps;
     },
     torque: function (v, D) {
       var m = D.C.metric(v.size), d = m.d, p = v.pitch === 'fine' ? m.fine : m.coarse, A = P / 4 * Math.pow(d - 0.9382 * p, 2), Sp = D.C.proof(v.cls, d), F = v.pct / 100 * Sp * A, K = v.k > 0 ? v.k : +v.cond;
-      return [s('Thread stress area', 'A = π/4 × (d − 0.9382 p)²', 'π/4 × (' + d + ' − 0.9382 × ' + p + ')²', A, 'mm²'), s('Clamp load', 'F = target × proof strength × A', g(v.pct / 100) + ' × ' + Sp + ' × ' + g(A), F / 1000, 'kN', 'Clamp load'), s('Torque', 'T = K × F × d', K + ' × ' + g(F / 1000) + ' × ' + d, K * F * d / 1000, 'N·m', 'Tightening torque')];
+      return [s('Thread stress area', 'A = π/4 × (d − 0.9382 p)²', 'π/4 × (' + d + ' − 0.9382 × ' + p + ')²', A, 'mm²'), s('Clamp load', 'F = target × proof strength × A', g(v.pct / 100) + ' × ' + Sp + ' × ' + g(A), F / 1000, 'kN', 'Clamp load'), s('Torque', 'T = K × F × d', K + ' × ' + g(F / 1000) + ' × ' + d, K * F * d / 1000, 'N·m', 'Tightening torque')].concat((function () {
+        /* pulling and twisting the bolt at the same time, combined by von Mises */
+        var R = D.C.boltStrength(v.cls, d), ds = d - 0.9382 * p, d2 = d - 0.64952 * p, mu = Math.max(0, (K * d - p / 2 / P) / (d2 / 2 / cos(30 * rad) + 0.65 * d)), per = p / 2 / P + mu * d2 / 2 / cos(30 * rad), eq = sqrt(1 / A / A + 3 * Math.pow(16 * per / P / ds / ds / ds, 2));
+        return [s('Bolt stretches for good at', 'K × d × yield / combined stress per newton', K + ' × ' + d + ' × ' + R[1] + ' / ' + g(eq, 3), K * d * R[1] / eq / 1000, 'N·m'), s('Bolt snaps at', 'the same with its breaking strength', K + ' × ' + d + ' × ' + R[0] + ' / ' + g(eq, 3), K * d * R[0] / eq / 1000, 'N·m')];
+      })());
     },
     holes: function (v, D) {
       var m = D.C.metric(v.size), p = v.pitch === 'fine' ? m.fine : m.coarse;
@@ -45,8 +53,8 @@
     },
     stack: function (v) {
       var n = 0, w = 0, q = 0, a = [], b = [];
-      for (var i = 1; i <= 6; i++) if (isFinite(v['v' + i])) { var t = Math.abs(or(v['t' + i], 0)); n += (v['d' + i] === '-' ? -1 : 1) * v['v' + i]; w += t; q += t * t; a.push(v['d' + i] + ' ' + g(v['v' + i])); b.push(g(t)); }
-      return [s('Nominal gap', 'add the + rows, subtract the − rows', a.join(' ').replace(/-/g, '−'), n, 'mm', 'Nominal gap'), s('Worst case', 'add every tolerance', b.join(' + '), w, 'mm'), s('Smallest gap, worst case', 'nominal − worst case', g(n) + ' − ' + g(w), n - w, 'mm', 'Worst case'), s('Statistical', '√(sum of tolerances²)', '√(' + b.join('² + ') + '²)', sqrt(q), 'mm'), s('Smallest gap, statistical', 'nominal − statistical', g(n) + ' − ' + g(sqrt(q)), n - sqrt(q), 'mm', 'RSS')];
+      for (var i = 1; i <= 8; i++) if (isFinite(v['v' + i])) { var t = Math.abs(or(v['t' + i], 0)); n += (v['d' + i] === '-' ? -1 : 1) * v['v' + i]; w += t; q += t * t; a.push(v['d' + i] + ' ' + g(v['v' + i])); b.push(g(t)); }
+      return [s('Nominal gap', 'add the + rows, subtract the − rows', a.join(' ').replace(/-/g, '−'), n, 'mm', 'Nominal gap'), s('Worst case', 'add every tolerance', b.join(' + '), w, 'mm'), s('Smallest gap, worst case', 'nominal − worst case', g(n) + ' − ' + g(w), n - w, 'mm', 'Worst case'), s('Statistical', '√(sum of tolerances²)', '√(' + b.join('² + ') + '²)', sqrt(q), 'mm'), s('Smallest gap, statistical', 'nominal − statistical', g(n) + ' − ' + g(sqrt(q)), n - sqrt(q), 'mm', 'RSS')].concat(isFinite(v.min) || isFinite(v.max) ? [s('Builds inside your limits', 'normal spread, statistical = 3 standard deviations', 'middle ' + g(n) + ', deviation ' + g(sqrt(q) / 3) + ' mm', q > 0 ? 100 * Math.max(0, below(3 * (or(v.max, Infinity) - n) / sqrt(q)) - below(3 * (or(v.min, -Infinity) - n) / sqrt(q))) : n >= or(v.min, -Infinity) && n <= or(v.max, Infinity) ? 100 : 0, '%')] : []);
     },
     beam: function (v, D) {
       var F = v.load * { N: 1, kgf: 9.80665, lbf: 4.4482216 }[v.lu], E = D.MATERIALS[v.mat][1] * 1000, a = v.a, b = v.b, L = v.len, I = { rect: a * b * b * b / 12, round: P * Math.pow(a, 4) / 64, tube: P * (Math.pow(a, 4) - Math.pow(b, 4)) / 64, rtube: (Math.pow(a, 4) - Math.pow(a - 2 * b, 4)) / 12 }[v.sec], c = (v.sec === 'rect' ? b : a) / 2;

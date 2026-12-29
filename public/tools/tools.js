@@ -24,7 +24,7 @@
   /* ------------------------------------------------------------------ T-01 fits */
   TOOLS.push({
     id: 'fits', cat: 'Design', name: 'Fits and limits',
-    blurb: 'Pick a hole and shaft tolerance class and get the limit sizes and how tight the fit can get.',
+    blurb: 'See how a shaft sits in its hole, from the loosest pair you could get to the tightest.',
     fields: [
       { id: 'size', label: 'Nominal size', unit: 'mm', value: 25, step: 'any' },
       { id: 'hl', label: 'Hole letter', value: 'H', options: C.HOLE_LETTERS.map(function (l) { return [l, l]; }) },
@@ -47,66 +47,67 @@
       if (!f) return { error: 'That combination is not in the table.' };
       var d = v.size, lim = function (dev) { return fx(d + dev / 1000, 3); };
       var gap = function (x) { return x >= 0 ? fx(x, 0) + ' µm clearance' : fx(-x, 0) + ' µm interference'; };
-      var tone = { clearance: 'good', transition: 'warn', interference: 'bad' }[f.type];
+      var tone = { clearance: 'good', transition: 'warn', interference: 'bad' }[f.type], bind = C.bindChance(f);
       return {
-        status: [f.type + ' fit', tone === 'bad' ? 'plain' : tone === 'warn' ? 'warn' : 'good'],
+        status: [f.type.charAt(0).toUpperCase() + f.type.slice(1) + ' fit', tone === 'bad' ? 'plain' : tone === 'warn' ? 'warn' : 'good'],
         tiles: [
           { k: 'Hole Ø' + sig(d, 6) + ' ' + v.hl + v.hg, v: lim(f.hole.lo) + ' to ' + lim(f.hole.hi), u: 'mm', s: signed(f.hole.lo, f.hole.lo % 1 ? 1 : 0) + ' / ' + signed(f.hole.hi, f.hole.hi % 1 ? 1 : 0) + ' µm', wide: true },
           { k: 'Shaft Ø' + sig(d, 6) + ' ' + v.sl + v.sg, v: lim(f.shaft.lo) + ' to ' + lim(f.shaft.hi), u: 'mm', s: signed(f.shaft.lo, f.shaft.lo % 1 ? 1 : 0) + ' / ' + signed(f.shaft.hi, f.shaft.hi % 1 ? 1 : 0) + ' µm', wide: true },
           { k: 'Loosest', v: gap(f.loosest), key: true, wide: true, s: 'largest hole with smallest shaft' },
           { k: 'Tightest', v: gap(f.tightest), key: true, wide: true, s: 'smallest hole with largest shaft' }
-        ],
-        figure: fitFigure(f, v),
-        caption: 'Tolerance zones against the nominal size (zero line). Not to scale with the diameter.',
+        ].concat(f.type === 'transition' ? [{ k: 'Pairs that need pressing', v: sig(bind * 100, 2), u: '%', wide: true, s: 'if parts are made to the middle of their limits' }] : []),
         link: f.tightest < 0 ? { label: 'Work out the press fit', tool: 'press', set: { d: d, imin: Math.max(0, -f.loosest), imax: -f.tightest } } : null
       };
     },
     notes: [
       'Values follow the ISO 286 tables for sizes up to 500 mm and grades IT5 to IT11.',
       'Holes are limited to H, G, F, E, D and JS, which covers hole-basis fits. Shafts run from d to s.',
+      'The picture draws the gap far bigger than it is, by the amount written on it. The share of pairs that need pressing assumes both sizes are centred, normal and ±3σ wide, which a real batch may not be.',
       'Limits are at 20 °C. A steel shaft grows about 12 µm per metre per °C, so 25 mm warmed by 10 °C grows 3 µm.'
     ]
   });
-  function fitFigure(f, v) {
-    var vals = [0, f.hole.hi, f.hole.lo, f.shaft.hi, f.shaft.lo];
-    var hi = Math.max.apply(null, vals), lo = Math.min.apply(null, vals), span = hi - lo || 1;
-    var y = function (dev) { return 24 + (hi - dev) / span * 132; };
-    var bar = function (x, z, cls, name) {
-      var top = y(z.hi), h = Math.max(2, y(z.lo) - top);
-      return '<rect x="' + x + '" y="' + top + '" width="86" height="' + h + '" class="' + cls + '" opacity=".9"/>' +
-        '<text x="' + (x + 43) + '" y="' + (top - 6) + '" text-anchor="middle" class="t-ink">' + esc(name) + '</text>' +
-        '<text x="' + (x + 92) + '" y="' + (top + 4) + '">' + signed(z.hi, z.hi % 1 ? 1 : 0) + '</text>' +
-        '<text x="' + (x + 92) + '" y="' + (top + h + 4) + '">' + signed(z.lo, z.lo % 1 ? 1 : 0) + '</text>';
-    };
-    return '<svg viewBox="0 0 360 180" role="img" aria-label="Tolerance zone diagram">' +
-      '<line x1="34" x2="350" y1="' + y(0) + '" y2="' + y(0) + '" class="dimline" stroke-dasharray="4 3"/>' +
-      '<text x="6" y="' + (y(0) + 4) + '">0</text>' +
-      bar(70, f.hole, 'f-dim', 'Hole ' + v.hl + v.hg) + bar(210, f.shaft, 'f-acc', 'Shaft ' + v.sl + v.sg) +
-      '<text x="6" y="176">µm</text></svg>';
-  }
 
   /* ------------------------------------------------------------------ T-02 torque */
   var sizeOptions = C.METRIC.map(function (m) { return [m[0], m[0]]; });
+  /* [label, tensile strength, pressure it takes before it dents], MPa */
+  var JOIN = { steel: ['Mild steel', 370, 260], al: ['Aluminium 6061-T6', 310, 260], ss: ['Stainless 304', 515, 210], brass: ['Brass', 340, 200], pla: ['PLA, printed', 45, 45], petg: ['PETG, printed', 40, 40], acr: ['Acrylic', 65, 65] };
+  /* What each part of the joint can take, as clamp load and as the torque that makes it, in the order they give. */
+  function joint(v, m, pitch, k) {
+    var nut = v.into === 'nut', S = C.boltStrength(v.cls, m.d), le = nut ? 0.8 * m.d : num(v.eng) ? v.eng : 1.5 * m.d, washer = v.seat !== 'head';
+    var L = C.boltLimits({ d: m.d, p: pitch, cls: v.cls, k: k, le: le, sut: nut ? S[0] : JOIN[v.into][1], press: JOIN[v.part][2], od: (washer ? 2 : 1.5) * m.d, hole: 1.1 * m.d });
+    var rows = [['stretch', 'Bolt stretches for good'], ['snap', 'Bolt snaps'], ['bolt', 'Bolt threads strip'], ['hole', nut ? 'Nut threads strip' : 'Threads in the ' + JOIN[v.into][0].split(/[ ,]/)[0].replace(/^[A-Z][a-z]/, function (x) { return x.toLowerCase(); }) + ' strip'], ['dent', 'Head dents the part']].map(function (x) { return { id: x[0], name: x[1], load: L[x[0]], torque: C.torqueKFd(k, L[x[0]], m.d) }; });
+    rows.sort(function (a, b) { return a.load - b.load; });
+    /* stretching a little is normal and does not end the joint, so it is shown but not counted as the first thing to give */
+    return { rows: rows, give: rows.filter(function (x) { return x.id !== 'stretch'; })[0], le: le, pitch: pitch, d: m.d, nut: nut, washer: washer, twist: L.twist };
+  }
   TOOLS.push({
     id: 'torque', cat: 'Design', name: 'Bolt torque',
-    blurb: 'Tightening torque and clamp load for metric bolts, from property class and friction condition.',
+    blurb: 'How hard to tighten a metric bolt, what that does to the joint, and what breaks first if you keep turning.',
     fields: [
       { id: 'size', label: 'Thread', value: 'M8', options: sizeOptions },
       { id: 'pitch', label: 'Pitch', value: 'coarse', options: [['coarse', 'Coarse'], ['fine', 'Fine']] },
       { id: 'cls', label: 'Property class', value: '8.8', options: ['4.8', '8.8', '10.9', '12.9', 'A2-70', 'A4-80'].map(function (c) { return [c, c]; }) },
       { id: 'pct', label: 'Preload target', unit: '% of proof', value: 75, step: 'any' },
       { id: 'cond', label: 'Thread condition', value: '0.20', options: [['0.12', 'Anti-seize, K 0.12'], ['0.16', 'Cadmium plated, K 0.16'], ['0.18', 'Lubricated, K 0.18'], ['0.20', 'Zinc plated, K 0.20'], ['0.30', 'Plain black finish, dry, K 0.30']] },
-      { id: 'k', label: 'Nut factor K override', value: '', step: 'any', placeholder: 'optional' }
+      { id: 'k', label: 'Nut factor K override', value: '', step: 'any', placeholder: 'optional' },
+      { id: 'into', label: 'Screws into', value: 'nut', options: [['nut', 'A nut of the same class']].concat(Object.keys(JOIN).map(function (x) { return [x, JOIN[x][0]]; })) },
+      { id: 'eng', label: 'Thread engaged', unit: 'mm', value: '', step: 'any', placeholder: '1.5 × size', show: function (v) { return v.into !== 'nut'; } },
+      { id: 'part', label: 'Part under the head', value: 'steel', options: Object.keys(JOIN).map(function (x) { return [x, JOIN[x][0]]; }) },
+      { id: 'seat', label: 'Under the head', value: 'washer', options: [['washer', 'Flat washer'], ['head', 'Bolt head alone']] }
     ],
     run: function (v) {
       var m = C.metric(v.size), pitch = v.pitch === 'fine' && m.fine ? m.fine : m.coarse;
       var k = num(v.k) && v.k > 0 ? v.k : +v.cond;
       if (!(v.pct > 0 && v.pct <= 100)) return { error: 'Preload target should be between 1 and 100 % of proof load.' };
-      var r = C.boltTorque(m.d, pitch, v.cls, v.pct, k);
+      var r = C.boltTorque(m.d, pitch, v.cls, v.pct, k), j = joint(v, m, pitch, k), give = j.give, over = give.load / r.preload, tired = j.rows.filter(function (x) { return x.id === 'stretch'; })[0].load < r.preload;
+      if (v.into !== 'nut' && num(v.eng) && !(v.eng > 0)) return { error: 'Thread engaged should be more than 0 mm.' };
+      var note = v.pitch === 'fine' && !m.fine ? '. No standard fine pitch for ' + m.name + ', using coarse' : '';
       return {
-        status: v.pitch === 'fine' && !m.fine ? ['No standard fine pitch for ' + m.name + ', using coarse', 'warn'] : null,
+        joint: j, preload: r.preload, k: k,
+        status: [(over < 1 ? give.name + ' before you reach this torque' : over < 1.25 ? 'Close: ' + give.name.toLowerCase() + ' at ' + sig(give.torque, 3) + ' N·m' : tired ? 'The bolt stretches for good before this torque. Do not reuse it' : 'Holds, with room to spare') + note, over < 1 ? 'bad' : over < 1.25 || tired || note ? 'warn' : 'good'],
         tiles: [
           { k: 'Tightening torque', v: sig(r.torque, 3), u: 'N·m', key: true, s: sig(C.convert(r.torque, 'N·m', 'lbf·ft'), 3) + ' lbf·ft  ·  ' + sig(C.convert(r.torque, 'N·m', 'lbf·in'), 3) + ' lbf·in' },
+          { k: 'Gives first if you keep turning', v: give.name, key: true, wide: true, s: 'at about ' + sig(give.torque, 3) + ' N·m, ' + sig(over, 2) + ' times this torque' },
           { k: 'Clamp load', v: sig(r.preload / 1000, 3), u: 'kN', s: sig(C.convert(r.preload, 'N', 'lbf'), 3) + ' lbf' },
           { k: 'Likely clamp range', v: sig(r.preload * 0.75 / 1000, 3) + ' to ' + sig(r.preload * 1.25 / 1000, 3), u: 'kN', s: 'torque wrench scatter, about ±25 %' },
           { k: 'Thread', v: m.name + ' × ' + pitch, s: 'stress area ' + sig(r.area, 3) + ' mm²' },
@@ -118,6 +119,10 @@
     notes: [
       'Uses the short-form equation <code>T = K · F · d</code> with clamp load <code>F = % × proof strength × stress area</code>.',
       'K is the biggest unknown. The same torque can give clamp loads 25 % either side of the target, so treat the result as a starting point for joints that matter and follow the drawing or a torque-angle spec where one exists.',
+      'The bolt snaps early when it is tightened because it is being twisted as well as pulled. The two are combined with the von Mises formula, using the friction that K stands for.',
+      'Thread stripping uses the FED-STD-H28 shear areas for the loosest parts that still pass 6g and 6H, and a shear strength of 0.577 × tensile strength. The first thread carries about a third of the load, so short engagement strips a little earlier than the sum says.',
+      'A nut of the same class is taken as 0.8 × size high and as strong as the bolt. The part under the head is taken to start denting at the pressure listed for it, with a 1.1 × size hole.',
+      'For printed parts, wood and acrylic the strengths are rough. Strip one spare on purpose before you trust the number.',
       'Nut factors are the published values from Shigley, table 8-15. Use 0.20 when you do not know the condition.',
       'Stainless classes use the 0.2 % proof stress in place of proof strength. Stainless on stainless galls, so use anti-seize.'
     ]
@@ -203,7 +208,7 @@
           dx || dy ? { label: 'How long that move takes', tool: 'move', set: { d: +Math.sqrt(dx * dx + dy * dy).toFixed(2), v: v.speed } } : null,
           { label: 'Push at that speed', tool: 'drive', set: Object.assign({ rpm: +rpm.toFixed(1), ratio: 1 }, v.drive === 'belt' ? { bp: v.bp, teeth: v.teeth } : { lead: v.lead }) }
         ].filter(Boolean) : null,
-        figure: coreFigure(dx, dy, m),
+        
         caption: m.a === 0 || m.b === 0 ? 'A pure diagonal runs on one motor while the other holds.' : dx === 0 || dy === 0 ? 'A straight move along one axis needs both motors.' : 'Both motors turn, by different amounts.'
       };
     },
@@ -213,26 +218,6 @@
       'Microstep resolution is not accuracy. Belt stretch, pulley runout and missed microstep positions under load all sit on top of it.'
     ]
   });
-  function coreFigure(dx, dy, m) {
-    var max = Math.max(Math.abs(dx), Math.abs(dy), 1), s = 46 / max, cx = 180, cy = 96;
-    var ex = cx + dx * s, ey = cy - dy * s;
-    var motor = function (x, name, mm) {
-      var dir = mm === 0 ? '' : mm > 0 ? '↻' : '↺';
-      return '<circle cx="' + x + '" cy="30" r="15" fill="none" class="' + (mm === 0 ? 'dimline' : 'acc') + '" stroke-width="1.5"/>' +
-        '<text x="' + x + '" y="34" text-anchor="middle" class="' + (mm === 0 ? '' : 't-acc') + '">' + name + ' ' + dir + '</text>' +
-        '<text x="' + x + '" y="62" text-anchor="middle">' + signed(mm, 1) + ' mm</text>';
-    };
-    return '<svg viewBox="0 0 360 180" role="img" aria-label="CoreXY move and motor directions">' +
-      '<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" class="f-acc"/></marker></defs>' +
-      '<rect x="22" y="12" width="316" height="156" fill="none" class="hair"/>' +
-      '<path d="M57 30H303M42 45V150H318V45" fill="none" class="hair" stroke-dasharray="3 3"/>' +
-      motor(42, 'A', m.a) + motor(318, 'B', m.b) +
-      '<line x1="' + (cx - 60) + '" x2="' + (cx + 60) + '" y1="' + cy + '" y2="' + cy + '" class="hair"/><line y1="' + (cy - 60) + '" y2="' + (cy + 60) + '" x1="' + cx + '" x2="' + cx + '" class="hair"/>' +
-      '<text x="' + (cx + 64) + '" y="' + (cy + 4) + '">+X</text><text x="' + (cx - 8) + '" y="' + (cy - 64) + '">+Y</text>' +
-      '<rect x="' + (cx - 5) + '" y="' + (cy - 5) + '" width="10" height="10" fill="none" class="dimline"/>' +
-      (dx || dy ? '<line x1="' + cx + '" y1="' + cy + '" x2="' + ex + '" y2="' + ey + '" class="acc" stroke-width="2" marker-end="url(#arr)"/>' : '') +
-      '</svg>';
-  }
 
   /* ------------------------------------------------------------------ T-05 capability */
   var SAMPLE = '25.012 25.009 25.011 25.014 25.010 25.008 25.013 25.011 25.012 25.015\n25.010 25.009 25.012 25.011 25.013 25.007 25.010 25.012 25.014 25.011\n25.009 25.013 25.012 25.010 25.016 25.011 25.008 25.012 25.010 25.013';
@@ -269,7 +254,7 @@
           { k: 'Expected out of spec', v: r.ppm < 0.01 ? 'under 0.01' : sig(r.ppm, 3), u: 'ppm', s: 'normal model, overall spread' },
           { k: 'Sample', v: 'n = ' + r.n, s: 'range ' + fx(r.min, dp) + ' to ' + fx(r.max, dp) }
         ],
-        figure: histFigure(data, r, v.lsl, v.usl, dp),
+        
         caption: (r.n < 30 ? 'Only ' + r.n + ' points. Under 30, treat the indices as rough. ' : '') + 'Bars are your data, the curve is a normal fit, dashed lines are the spec limits.',
         link: { label: 'See these readings on a control chart', tool: 'chart', set: { data: v.data } }
       };
@@ -280,38 +265,9 @@
       'The fallout estimate assumes a normal distribution. Check the histogram before you quote it.'
     ]
   });
-  function histFigure(data, r, lsl, usl, dp) {
-    var lo = Math.min(r.min, num(lsl) ? lsl : r.min, r.mean - 3.2 * r.sOverall), hi = Math.max(r.max, num(usl) ? usl : r.max, r.mean + 3.2 * r.sOverall);
-    var pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-    var bins = Math.max(6, Math.min(18, Math.ceil(Math.sqrt(data.length)) + 2));
-    var bw = (r.max - r.min) / bins || 1, counts = [];
-    for (var i = 0; i < bins; i++) counts.push(0);
-    data.forEach(function (d) { counts[Math.min(bins - 1, Math.floor((d - r.min) / bw))]++; });
-    var peak = data.length * bw / (r.sOverall * Math.sqrt(2 * Math.PI));
-    var top = Math.max(Math.max.apply(null, counts), peak);
-    var X = function (x) { return 20 + (x - lo) / (hi - lo) * 320; }, Y = function (c) { return 150 - c / top * 118; };
-    var out = '<svg viewBox="0 0 360 180" role="img" aria-label="Histogram with spec limits"><line x1="20" x2="340" y1="150" y2="150" class="dimline"/>';
-    counts.forEach(function (c, i) {
-      if (c) out += '<rect x="' + (X(r.min + i * bw) + 0.5) + '" y="' + Y(c) + '" width="' + Math.max(1, X(r.min + (i + 1) * bw) - X(r.min + i * bw) - 1) + '" height="' + (150 - Y(c)) + '" class="f-dim" opacity=".55"/>';
-    });
-    var path = '';
-    for (var k = 0; k <= 80; k++) {
-      var x = lo + (hi - lo) * k / 80, z = (x - r.mean) / r.sOverall;
-      path += (k ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(peak * Math.exp(-z * z / 2)).toFixed(1);
-    }
-    out += '<path d="' + path + '" fill="none" class="acc" stroke-width="1.5"/>';
-    var spec = function (x, name, anchor) {
-      return '<line x1="' + X(x) + '" x2="' + X(x) + '" y1="22" y2="150" class="s-bad" stroke-dasharray="4 3"/>' +
-        '<text x="' + X(x) + '" y="16" text-anchor="' + anchor + '">' + name + ' ' + fx(x, dp) + '</text>';
-    };
-    if (num(lsl)) out += spec(lsl, 'LSL', 'start');
-    if (num(usl)) out += spec(usl, 'USL', 'end');
-    out += '<line x1="' + X(r.mean) + '" x2="' + X(r.mean) + '" y1="150" y2="156" class="acc"/><text x="' + X(r.mean) + '" y="170" text-anchor="middle" class="t-acc">mean ' + fx(r.mean, dp) + '</text>';
-    return out + '</svg>';
-  }
 
   /* ------------------------------------------------------------------ T-06 stack */
-  var stackDefaults = [['Housing pocket depth', '+', 42, 0.05], ['Bearing width', '-', 12, 0.06], ['Spacer length', '-', 17.5, 0.03], ['Gear hub width', '-', 10, 0.05], ['Retaining ring', '-', 1.75, 0.03], ['', '-', '', '']];
+  var stackDefaults = [['Pocket depth', '+', 42, 0.05], ['Bearing width', '-', 12, 0.06], ['Spacer length', '-', 17.5, 0.03], ['Gear hub width', '-', 10, 0.05], ['Retaining ring', '-', 1.75, 0.03], ['', '-', '', ''], ['', '-', '', ''], ['', '-', '', '']];
   var stackFields = [{ head: 'Part or feature' }, { head: 'Dir' }, { head: 'Nominal' }, { head: '± Tol' }];
   stackDefaults.forEach(function (d, i) {
     var n = i + 1;
@@ -322,7 +278,7 @@
   });
   TOOLS.push({
     id: 'stack', cat: 'Design', name: 'Tolerance stack',
-    blurb: 'Add up a one-dimensional stack and compare worst case with the statistical (RSS) result.',
+    blurb: 'Walk the loop from one side of a gap to the other and see how much the gap can move.',
     groups: [
       { cls: 'rows4', fields: stackFields },
       { fields: [{ id: 'min', label: 'Smallest gap allowed', unit: 'mm', value: 0.5, step: 'any', placeholder: 'optional' }, { id: 'max', label: 'Largest gap allowed', unit: 'mm', value: '', step: 'any', placeholder: 'optional' }] }
@@ -339,16 +295,16 @@
         return (!num(v.min) || lo >= v.min) && (!num(v.max) || hi <= v.max);
       };
       var limits = num(v.min) || num(v.max), wcOk = check(r.wc), rssOk = check(r.rss);
-      var bars = rows.filter(function (x) { return x.tol > 0; }).sort(function (a, b) { return b.tol - a.tol; });
+      var sd = r.rss / 3, tail = function (x) { return sd > 0 ? C.normTail(x / sd) : x >= 0 ? 0 : 1; };
+      var passes = 1 - (num(v.min) ? tail(r.nominal - v.min) : 0) - (num(v.max) ? tail(v.max - r.nominal) : 0);
       return {
         status: !limits ? null : wcOk ? ['Passes at worst case', 'good'] : rssOk ? ['Passes statistically, fails at worst case', 'warn'] : ['Fails both checks', 'bad'],
         tiles: [
           { k: 'Nominal gap', v: fx(r.nominal, 3), u: 'mm', key: true, wide: true },
           { k: 'Worst case', v: fx(r.nominal - r.wc, 3) + ' to ' + fx(r.nominal + r.wc, 3), u: 'mm', s: '± ' + fx(r.wc, 3) + ', every part at its limit' },
           { k: 'RSS', v: fx(r.nominal - r.rss, 3) + ' to ' + fx(r.nominal + r.rss, 3), u: 'mm', s: '± ' + fx(r.rss, 3) + ', covers about 99.7 % of builds' }
-        ],
-        figure: bars.length ? shareFigure(bars, r.sq) : '',
-        caption: bars.length ? 'Share of the variation each row contributes. Tighten the top bar first.' : ''
+        ].concat(limits ? [{ k: 'Builds inside your limits', v: passes > 0.99995 ? 'over 99.99' : passes < 0.00005 ? 'under 0.01' : sig(passes * 100, 4), u: '%', s: 'if every part is centred and ±3σ' }] : []),
+        stack: { rows: rows, nominal: r.nominal, wc: r.wc, rss: r.rss, sq: r.sq, pass: limits ? passes : NaN, min: v.min, max: v.max }
       };
     },
     notes: [
@@ -357,17 +313,6 @@
       'Contribution is each tolerance squared over the sum of squares.'
     ]
   });
-  function shareFigure(rows, sq) {
-    var h = 22 * rows.length + 8, out = '<svg viewBox="0 0 360 ' + h + '" role="img" aria-label="Contribution of each row">';
-    rows.forEach(function (r, i) {
-      var share = r.tol * r.tol / sq, y = 6 + i * 22;
-      out += '<text x="0" y="' + (y + 11) + '" class="t-ink">' + esc(r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name) + '</text>' +
-        '<rect x="160" y="' + y + '" width="150" height="14" fill="none" class="hair"/>' +
-        '<rect x="160" y="' + y + '" width="' + (150 * share).toFixed(1) + '" height="14" class="' + (i ? 'f-dim' : 'f-acc') + '"/>' +
-        '<text x="356" y="' + (y + 11) + '" text-anchor="end">' + fx(share * 100, 0) + ' %</text>';
-    });
-    return out + '</svg>';
-  }
 
   /* ------------------------------------------------------------------ T-07 beam */
   /* [label, E in GPa, yield or (for brittle and printed materials) breaking stress in MPa] */
@@ -404,7 +349,7 @@
           { k: 'Second moment I', v: sig(s.I, 4), u: 'mm⁴', s: 'area ' + sig(s.area, 3) + ' mm²' },
           { k: 'Load', v: sig(P, 3), u: 'N', s: mat[0] + ', E = ' + mat[1] + ' GPa' }
         ],
-        figure: beamFigure(v.kind),
+        
         caption: 'Deflected shape, exaggerated.'
       };
     },
@@ -414,32 +359,6 @@
       'Printed plastics depend on layer direction and infill and they creep under steady load. The PLA and PETG values assume solid walls loaded along the layers. Design to a fraction of them.'
     ]
   });
-  function beamFigure(kind) {
-    var cant = kind.indexOf('cant') === 0, udl = kind.indexOf('udl') > 0, x0 = 50, x1 = 310, y0 = 60, amp = 46;
-    var shape = function (t) {
-      if (kind === 'cant-point') return t * t * (3 - t) / 2;
-      if (kind === 'cant-udl') return t * t * (6 - 4 * t + t * t) / 3;
-      if (kind === 'ss-point') { var u = t <= 0.5 ? t : 1 - t; return u * (3 - 4 * u * u); }
-      return 16 / 5 * t * (1 - 2 * t * t + t * t * t);
-    };
-    var path = '';
-    for (var i = 0; i <= 40; i++) path += (i ? 'L' : 'M') + (x0 + (x1 - x0) * i / 40).toFixed(1) + ' ' + (y0 + amp * shape(i / 40)).toFixed(1);
-    var out = '<svg viewBox="0 0 360 150" role="img" aria-label="Beam sketch"><defs><marker id="ld" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 0L4 8z" class="f-ink"/></marker></defs>';
-    out += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + y0 + '" y2="' + y0 + '" class="dimline" stroke-dasharray="4 3"/>';
-    out += '<path d="' + path + '" fill="none" class="acc" stroke-width="3"/>';
-    if (cant) {
-      out += '<line x1="' + x0 + '" x2="' + x0 + '" y1="30" y2="96" class="ink" stroke-width="2"/>';
-      for (var h = 0; h < 6; h++) out += '<line x1="' + x0 + '" x2="' + (x0 - 10) + '" y1="' + (36 + h * 11) + '" y2="' + (46 + h * 11) + '" class="dimline"/>';
-    } else {
-      out += '<path d="M' + x0 + ' ' + (y0 + 3) + 'l-9 16h18z M' + x1 + ' ' + (y0 + 3) + 'l-9 16h18z" fill="none" class="ink"/>';
-    }
-    var arrow = function (x) { return '<line x1="' + x + '" x2="' + x + '" y1="18" y2="' + (y0 - 6) + '" class="ink" marker-end="url(#ld)"/>'; };
-    if (udl) { for (var k = 0; k <= 6; k++) out += arrow(x0 + (x1 - x0) * k / 6); out += '<line x1="' + x0 + '" x2="' + x1 + '" y1="18" y2="18" class="ink"/>'; }
-    else out += arrow(cant ? x1 : (x0 + x1) / 2);
-    var mx = cant ? x1 : (x0 + x1) / 2;
-    out += '<text x="' + (cant ? mx - 6 : mx) + '" y="' + (y0 + amp + 22) + '" text-anchor="' + (cant ? 'end' : 'middle') + '" class="t-acc">max deflection</text>';
-    return out + '</svg>';
-  }
 
   /* ------------------------------------------------------------------ T-08 feeds */
   /* [label, surface speed carbide, surface speed HSS (m/min), chip load per tooth as a fraction of cutter diameter] */
@@ -620,7 +539,7 @@
           { k: 'Lower limit', v: fx(r.lcl, dp) },
           { k: 'Average moving range', v: fx(r.mrBar, dp + 1), s: 'range chart limit ' + fx(r.mrUcl, dp) }
         ],
-        figure: chartFigure(data, r, dp),
+        
         caption: 'Dashed lines are the control limits. Flagged points are drawn solid.',
         table: rows ? '<table><thead><tr><th>Point</th><th>Value</th><th style="text-align:left">Signal</th></tr></thead><tbody>' + rows.replace(/<td>([^<]*)<\/td><\/tr>/g, '<td style="text-align:left">$1</td></tr>') + '</tbody></table>' : ''
       };
@@ -631,20 +550,6 @@
       'If the first readings came from a period you know was unstable, leave them out before you set limits.'
     ]
   });
-  function chartFigure(data, r, dp) {
-    var lo = Math.min(r.lcl, Math.min.apply(null, data)), hi = Math.max(r.ucl, Math.max.apply(null, data)), pad = (hi - lo) * 0.1;
-    lo -= pad; hi += pad;
-    var n = data.length, X = function (i) { return 26 + i / (n - 1) * 258; }, Y = function (y) { return 12 + (hi - y) / (hi - lo) * 150; };
-    var flagged = {}; r.flags.forEach(function (f) { flagged[f.index] = 1; });
-    var line = function (y, cls, name) {
-      return '<line x1="26" x2="284" y1="' + Y(y) + '" y2="' + Y(y) + '" class="' + cls + '"' + (name === 'CL' ? '' : ' stroke-dasharray="4 3"') + '/>' +
-        '<text x="290" y="' + (Y(y) + 4) + '">' + name + ' ' + fx(y, dp) + '</text>';
-    };
-    var out = '<svg viewBox="0 0 360 176" role="img" aria-label="Individuals control chart">' + line(r.ucl, 's-bad', 'UCL') + line(r.mean, 'dimline', 'CL') + line(r.lcl, 's-bad', 'LCL');
-    out += '<path d="' + data.map(function (d, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(d).toFixed(1); }).join('') + '" fill="none" class="dimline"/>';
-    data.forEach(function (d, i) { out += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(d).toFixed(1) + '" r="' + (flagged[i] ? 3.5 : 2.5) + '" class="' + (flagged[i] ? 'f-bad' : 'f-ink') + '"/>'; });
-    return out + '</svg>';
-  }
 
   /* ------------------------------------------------------------------ true position */
   TOOLS.push({
@@ -677,7 +582,7 @@
           { k: 'Tolerance used', v: allowed > 0 ? fx(pos / allowed * 100, 0) : '–', u: '%' },
           { k: 'Direction', v: fx(Math.atan2(v.dy, v.dx) * 180 / Math.PI, 0) + '°', s: 'from +X, counter-clockwise' }
         ],
-        figure: posFigure(v.dx, v.dy, allowed, v.tol, ok),
+        
         caption: 'The circle is the tolerance zone around the true position. The dot is where the feature landed.'
       };
     },
@@ -687,17 +592,6 @@
       'Deviations must be measured in the datum reference frame on the drawing.'
     ]
   });
-  function posFigure(dx, dy, allowed, tol, ok) {
-    var r = Math.sqrt(dx * dx + dy * dy), max = Math.max(allowed / 2, r, 1e-9) * 1.25, s = 70 / max, cx = 180, cy = 88;
-    var out = '<svg viewBox="0 0 360 176" role="img" aria-label="Tolerance zone and measured position">' +
-      '<line x1="' + (cx - 80) + '" x2="' + (cx + 80) + '" y1="' + cy + '" y2="' + cy + '" class="hair"/><line x1="' + cx + '" x2="' + cx + '" y1="' + (cy - 80) + '" y2="' + (cy + 80) + '" class="hair"/>';
-    if (allowed > tol) out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (tol / 2 * s) + '" fill="none" class="dimline" stroke-dasharray="3 3"/>';
-    out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (allowed / 2 * s) + '" fill="none" class="ink" stroke-width="1.5"/>' +
-      '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + dx * s) + '" y2="' + (cy - dy * s) + '" class="' + (ok ? 'acc' : 's-bad') + '"/>' +
-      '<circle cx="' + (cx + dx * s) + '" cy="' + (cy - dy * s) + '" r="4" class="' + (ok ? 'f-acc' : 'f-bad') + '"/>' +
-      '<text x="' + (cx + 84) + '" y="' + (cy + 4) + '">+X</text><text x="' + (cx + 4) + '" y="' + (cy - 76) + '">+Y</text>';
-    return out + '</svg>';
-  }
 
   /* ------------------------------------------------------------------ sample size */
   TOOLS.push({
@@ -755,24 +649,17 @@
       var n = Math.round(v.n);
       if (!(n >= 2 && n <= 72)) return { error: 'Enter between 2 and 72 holes.' };
       if (!(v.pcd > 0)) return { error: 'Enter a circle diameter above zero.' };
-      var cx = num(v.cx) ? v.cx : 0, cy = num(v.cy) ? v.cy : 0, a0 = num(v.start) ? v.start : 0, pts = [], rows = '';
+      var cx = num(v.cx) ? v.cx : 0, cy = num(v.cy) ? v.cy : 0, a0 = num(v.start) ? v.start : 0, rows = '';
       for (var i = 0; i < n; i++) {
         var deg = a0 + 360 * i / n, a = deg * Math.PI / 180, x = cx + v.pcd / 2 * Math.cos(a), y = cy + v.pcd / 2 * Math.sin(a);
-        pts.push([Math.cos(a), Math.sin(a)]);
         rows += '<tr><td>' + (i + 1) + '</td><td>' + fx(((deg % 360) + 360) % 360, 2) + '</td><td>' + fx(x, 3) + '</td><td>' + fx(y, 3) + '</td></tr>';
       }
-      var out = '<svg viewBox="0 0 360 176" role="img" aria-label="Hole pattern"><line x1="100" x2="260" y1="88" y2="88" class="hair"/><line x1="180" x2="180" y1="8" y2="168" class="hair"/><circle cx="180" cy="88" r="64" fill="none" class="dimline" stroke-dasharray="4 3"/>';
-      pts.forEach(function (p, i) {
-        var x = 180 + 64 * p[0], y = 88 - 64 * p[1];
-        out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5" fill="none" class="' + (i ? 'ink' : 'acc') + '" stroke-width="1.5"/>';
-        if (n <= 24) out += '<text x="' + (180 + 80 * p[0]).toFixed(1) + '" y="' + (92 - 80 * p[1]).toFixed(1) + '" text-anchor="middle"' + (i ? '' : ' class="t-acc"') + '>' + (i + 1) + '</text>';
-      });
       return {
         tiles: [
           { k: 'Hole to hole', v: fx(v.pcd * Math.sin(Math.PI / n), 3), u: 'mm', key: true, s: 'straight-line distance between neighbours' },
           { k: 'Angle between holes', v: sig(360 / n, 6) + '°' }
         ],
-        figure: out + '</svg>',
+        
         caption: 'Hole 1 is highlighted. Angles run counter-clockwise from +X.',
         table: '<table><thead><tr><th>Hole</th><th>Angle °</th><th>X</th><th>Y</th></tr></thead><tbody>' + rows + '</tbody></table>'
       };
@@ -903,12 +790,7 @@
     ],
     run: function (v) {
       if (!(v.d > 0 && v.v > 0 && v.a > 0)) return { error: 'Enter a distance, top speed and acceleration above zero.' };
-      var r = C.moveProfile(v.d, v.v, v.a), W = 300, H = 120;
-      var X = function (t) { return 30 + t / r.time * W; }, Y = function (s) { return 136 - s / Math.max(v.v, r.peak) * H; };
-      var path = 'M' + X(0) + ' ' + Y(0) + 'L' + X(r.tAccel).toFixed(1) + ' ' + Y(r.peak).toFixed(1) + 'L' + X(r.time - r.tAccel).toFixed(1) + ' ' + Y(r.peak).toFixed(1) + 'L' + X(r.time) + ' ' + Y(0);
-      var fig = '<svg viewBox="0 0 360 160" role="img" aria-label="Speed against time"><line x1="30" x2="330" y1="136" y2="136" class="dimline"/><line x1="30" x2="30" y1="10" y2="136" class="dimline"/>' +
-        (r.triangular ? '<line x1="30" x2="330" y1="' + Y(v.v) + '" y2="' + Y(v.v) + '" class="hair" stroke-dasharray="4 3"/><text x="326" y="' + (Y(v.v) + 14) + '" text-anchor="end">top speed ' + sig(v.v, 4) + '</text>' : '') +
-        '<path d="' + path + '" fill="none" class="acc" stroke-width="2"/><text x="330" y="152" text-anchor="end">' + sig(r.time, 3) + ' s</text><text x="30" y="152">0</text><text x="36" y="18">mm/s</text></svg>';
+      var r = C.moveProfile(v.d, v.v, v.a);
       var tiles = [
         { k: 'Move time', v: sig(r.time, 3), u: 's', key: true, s: sig(v.d / r.time, 3) + ' mm/s average' },
         { k: 'Peak speed', v: sig(r.peak, 3), u: 'mm/s', s: r.triangular ? 'never reaches top speed' : 'cruises for ' + sig(r.cruise, 3) + ' s' },
@@ -917,7 +799,7 @@
       if (num(v.mass) && v.mass > 0) tiles.push({ k: 'Force to accelerate', v: sig(v.mass * v.a / 1000, 3), u: 'N', s: 'plus friction, ' + sig(v.a / 9806.65, 3) + ' g' });
       return {
         status: r.triangular ? ['Short move: acceleration sets the time, not top speed', 'warn'] : null,
-        tiles: tiles, figure: fig,
+        tiles: tiles, 
         caption: r.triangular ? 'A triangle. Raising top speed will not make this move any faster.' : 'A trapezoid: ramp up, cruise, ramp down.'
       };
     },
@@ -1061,7 +943,7 @@
           { k: 'After', v: fx(r.b.mean, dp), s: 'n = ' + r.b.n + ', std dev ' + fx(r.b.sd, dp + 1) },
           { k: 'Spread ratio', v: isFinite(ratio) ? fx(ratio, 2) : '–', s: ratio > 2 ? 'the spread changed too, look at that first' : 'spreads are similar' }
         ],
-        figure: dotFigure(a, b, r),
+        
         caption: 'Every measurement as a dot. The tick marks each mean.'
       };
     },
@@ -1071,18 +953,6 @@
       'A real shift is not always a useful one. Compare the interval with what the tolerance needs.'
     ]
   });
-  function dotFigure(a, b, r) {
-    var all = a.concat(b), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo) * 0.08 || 1;
-    lo -= pad; hi += pad;
-    var X = function (x) { return 70 + (x - lo) / (hi - lo) * 270; };
-    var row = function (data, y, name, mean, cls) {
-      return '<text x="4" y="' + (y + 4) + '" class="t-ink">' + name + '</text><line x1="70" x2="340" y1="' + y + '" y2="' + y + '" class="hair"/>' +
-        data.map(function (d) { return '<circle cx="' + X(d).toFixed(1) + '" cy="' + y + '" r="3.5" class="' + cls + '" opacity=".7"/>'; }).join('') +
-        '<line x1="' + X(mean) + '" x2="' + X(mean) + '" y1="' + (y - 14) + '" y2="' + (y + 14) + '" class="acc" stroke-width="2"/>';
-    };
-    return '<svg viewBox="0 0 360 120" role="img" aria-label="Dot plot of both sets">' + row(a, 36, 'Before', r.a.mean, 'f-dim') + row(b, 80, 'After', r.b.mean, 'f-ink') +
-      '<text x="70" y="114">' + sig(lo, 4) + '</text><text x="340" y="114" text-anchor="end">' + sig(hi, 4) + '</text></svg>';
-  }
 
   /* ------------------------------------------------------------------ wire */
   var awgOptions = [10, 12, 14, 16, 18, 20, 22, 24, 26, 28].map(function (g) { return [String(g), g + ' AWG, ' + sig(Math.PI * Math.pow(C.awgDiameter(g), 2) / 4, 3) + ' mm²']; });
@@ -1259,17 +1129,9 @@
       if (parts.reduce(function (a, p) { return a + p.qty; }, 0) > 2000) return { error: 'That is more than 2000 parts. Split the job up.' };
       var kerf = num(v.kerf) ? Math.max(0, v.kerf) : 0, r = C.cutList(v.stock, kerf, parts);
       if (r.error) return { error: 'A ' + sig(r.error, 6) + ' part is longer than the stock.' };
-      var floor = Math.ceil(r.total / v.stock - 1e-9), H = 20 * r.boards.length + 6;
-      var fig = '<svg viewBox="0 0 360 ' + H + '" role="img" aria-label="Cutting plan">';
+      var floor = Math.ceil(r.total / v.stock - 1e-9);
       var rows = '';
       r.boards.forEach(function (b, i) {
-        var x = 0, y = 4 + i * 20;
-        fig += '<rect x="24" y="' + y + '" width="332" height="14" fill="none" class="hair"/><text x="0" y="' + (y + 11) + '">' + (i + 1) + '</text>';
-        b.cuts.forEach(function (c) {
-          var wpx = c / v.stock * 332;
-          fig += '<rect x="' + (24 + x + 0.5).toFixed(1) + '" y="' + (y + 0.5) + '" width="' + Math.max(0.5, wpx - 1).toFixed(1) + '" height="13" class="f-acc" opacity=".85"/>';
-          x += (c + kerf) / v.stock * 332;
-        });
         rows += '<tr><td>' + (i + 1) + '</td><td style="text-align:left;white-space:normal">' + b.cuts.map(function (c) { return sig(c, 6); }).join(' · ') + '</td><td>' + sig(b.left, 4) + '</td></tr>';
       });
       return {
@@ -1279,7 +1141,7 @@
           { k: 'Material used', v: fx(r.yield * 100, 0), u: '%', s: 'the rest is kerf and offcuts' },
           { k: 'Longest offcut', v: sig(Math.max.apply(null, r.boards.map(function (b) { return b.left; })), 4), s: 'same units as your parts' }
         ],
-        figure: fig + '</svg>', caption: 'One bar per board. Filled blocks are parts, the gap at the end is the offcut.',
+        geo: { stock: v.stock, kerf: kerf, boards: r.boards },
         table: '<table><thead><tr><th>Board</th><th style="text-align:left">Cuts, longest first</th><th>Left</th></tr></thead><tbody>' + rows + '</tbody></table>'
       };
     },
@@ -1312,6 +1174,7 @@
           { k: 'Millimetres', v: fx(inches * 25.4, 2), u: 'mm', key: true },
           { k: 'Feet and inches', v: (inches < 0 ? '−' : '') + ft + '\' ' + inFrac(rest), s: fx(inches / 12, 4) + ' ft' }
         ],
+        geo: { inches: inches },
         table: '<table><thead><tr><th>Rounded to</th><th>Fraction</th><th>Error</th><th>Error</th></tr></thead><tbody>' + rows + '</tbody></table>'
       };
     },
@@ -1581,23 +1444,14 @@
       if (total > 400) return { error: 'That is more than 400 parts. Split the job up.' };
       var r = C.sheetLayout(v.w, v.h, num(v.kerf) ? Math.max(0, v.kerf) : 0, parts, v.rot === 'yes');
       if (r.error) return { error: 'A ' + sig(r.error.w, 6) + ' × ' + sig(r.error.h, 6) + ' part does not fit on the sheet' + (v.rot === 'yes' ? '.' : ' without turning it.') };
-      var N = r.sheets.length, floor = Math.ceil(r.area / (v.w * v.h) - 1e-9), show = Math.min(N, 6), s = 340 / v.w, sh = v.h * s, tot = show * (sh + 20);
-      var fig = '<svg viewBox="0 0 360 ' + tot.toFixed(1) + '" role="img" aria-label="Sheet layout">';
-      r.sheets.slice(0, show).forEach(function (sheet, i) {
-        var oy = i * (sh + 20) + 14;
-        fig += '<text x="10" y="' + (oy - 3).toFixed(1) + '">Sheet ' + (i + 1) + '</text><rect x="10" y="' + oy.toFixed(1) + '" width="340" height="' + sh.toFixed(1) + '" fill="none" class="dimline"/>';
-        sheet.forEach(function (p) {
-          fig += '<rect x="' + (10 + p.x * s).toFixed(1) + '" y="' + (oy + p.y * s).toFixed(1) + '" width="' + (p.w * s).toFixed(1) + '" height="' + (p.h * s).toFixed(1) + '" class="f-dim ink" opacity=".45"/>';
-          if (p.w * s > 12 && p.h * s > 12) fig += '<text x="' + (10 + (p.x + p.w / 2) * s).toFixed(1) + '" y="' + (oy + (p.y + p.h / 2) * s + 4).toFixed(1) + '" text-anchor="middle" class="t-ink">' + p.name + '</text>';
-        });
-      });
+      var N = r.sheets.length, floor = Math.ceil(r.area / (v.w * v.h) - 1e-9), show = Math.min(N, 6);
       return {
         status: N === floor ? ['Uses the fewest sheets possible', 'good'] : null,
         tiles: [
           { k: 'Sheets', v: N, key: true, s: r.count + ' parts' + (N > floor ? ', at least ' + floor + ' by area alone' : '') },
           { k: 'Sheet used', v: fx(r.area / (N * v.w * v.h) * 100, 0), u: '%', s: 'the rest is kerf and offcuts' }
         ],
-        figure: fig + '</svg>',
+        geo: { w: v.w, h: v.h, sheets: r.sheets },
         caption: parts.map(function (p) { return p.name + ' = ' + sig(p.w, 6) + ' × ' + sig(p.h, 6); }).join(', ') + (N > show ? '. First ' + show + ' sheets shown.' : '.')
       };
     },
@@ -1732,18 +1586,15 @@
         var f = C.fraction(x, 32), part = f.num ? f.num + '/' + f.den : '';
         return (f.whole || !part ? f.whole : '') + (f.whole && part ? ' ' : '') + part;
       };
-      var u = v.u, W = 320, H = Math.max(40, Math.min(200, v.t / v.w * W * 1.6)), sc = W / v.w, dep = Math.min(v.t * sc, H - 12), X = function (x) { return (20 + x * sc).toFixed(2); };
-      var top = 26, base = top + dep, frame = '<path d="M20 ' + top + 'V' + (top + H) + 'H340V' + top + '" fill="none" class="dimline"/><line x1="20" x2="340" y1="' + base + '" y2="' + base + '" class="dimline" stroke-dasharray="4 3"/>';
-      var svg = function (inner) { return '<svg viewBox="0 0 360 ' + (top + H + 8).toFixed(0) + '" role="img" aria-label="Board marked for the joint">' + frame + inner + '<text x="20" y="16">measure from this edge</text></svg>'; };
+      var u = v.u;
       if (v.kind === 'box') {
         if (!(v.cut > 0)) return { error: 'Enter the cutter width.' };
         var n = Math.floor(v.w / v.cut + 1e-6), left = v.w - n * v.cut, clean = left < v.cut * 0.01;
         if (n < 2) return { error: 'The board is narrower than two cuts. Use a smaller cutter.' };
         if (n > 80) return { error: 'That makes ' + n + ' fingers. Use a wider cutter.' };
-        var rects = '', rows = '';
+        var rows = '';
         for (var i = 0; i * v.cut < v.w - 1e-6; i++) {
           var a = i * v.cut, b = Math.min(v.w, a + v.cut), keep = i % 2 === 0;
-          if (!keep) rects += '<rect x="' + X(a) + '" y="' + top + '" width="' + ((b - a) * sc).toFixed(2) + '" height="' + dep.toFixed(2) + '" class="acc" fill="none"/>';
           rows += '<tr><td>' + (i + 1) + '</td><td>' + show(a) + '</td><td>' + show(b) + '</td><td>' + (keep ? 'Finger' : 'Slot') + '</td><td>' + (keep ? 'Slot' : 'Finger') + '</td></tr>';
         }
         return {
@@ -1753,7 +1604,7 @@
             { k: 'Slot depth', v: show(v.t), u: u, key: true, s: 'thickness of the other board' },
             { k: 'Board widths that finish even', v: show((n % 2 ? n : n - 1) * v.cut) + ' or ' + show((n % 2 ? n + 2 : n + 1) * v.cut), u: u, wide: true, s: 'an odd count puts a finger at both edges' }
           ],
-          figure: svg(rects), caption: 'Orange slots are cut away on the first board. The second board starts with a slot.',
+          caption: 'Orange slots are cut away on the first board. The second board starts with a slot.',
           table: '<table><thead><tr><th>No.</th><th>From</th><th>To</th><th>Board 1</th><th>Board 2</th></tr></thead><tbody>' + rows + '</tbody></table>'
         };
       }
@@ -1772,7 +1623,7 @@
           { k: 'Pins on the wide side', v: show(d.pinBase), u: u, s: 'half pins ' + show(d.halfBase) + ' ' + u },
           { k: 'Widest chisel that fits', v: show(inch ? Math.floor(v.gap * 32 + 1e-6) / 32 : v.gap), u: u, s: 'the narrow side of the pin gap' }
         ],
-        figure: svg(d.marks.map(function (m) { return '<path d="M' + X(m[0]) + ' ' + top + 'L' + X(m[2]) + ' ' + base.toFixed(2) + 'M' + X(m[1]) + ' ' + top + 'L' + X(m[3]) + ' ' + base.toFixed(2) + '" class="acc" fill="none" stroke-width="1.5"/><text x="' + ((+X(m[0]) + +X(m[1])) / 2).toFixed(1) + '" y="' + (top + dep / 2 + 4).toFixed(1) + '" text-anchor="middle">tail</text>'; }).join('')),
+        
         caption: 'Tail board, outside face. The dashed line is the baseline.',
         table: '<table><thead><tr><th>Tail</th><th>End, from</th><th>End, to</th><th>Baseline, from</th><th>Baseline, to</th></tr></thead><tbody>' + d.marks.map(function (m, i) { return '<tr><td>' + (i + 1) + '</td>' + m.map(function (x) { return '<td>' + show(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'
       };
@@ -1860,10 +1711,6 @@
       if (!(b.opening > 0)) return { error: 'The shelves and boards are taller than the bookshelf. Use fewer shelves.' };
       var f = function (x) { return inch ? fx(x, 2) : fx(x, 0); }, dec = function (x) { return String(+x.toFixed(inch ? 3 : 1)); };
       var low = inch ? 7 : 178, sheet = b.parts.filter(function (p) { return p.name !== 'Back'; }), long = b.span > (inch ? 36 : 914);
-      var sc = 190 / v.h, X = function (x) { return (20 + x * sc).toFixed(1); }, Y = function (y) { return (10 + (v.h - y) * sc).toFixed(1); };
-      var rect = function (x, y, w, h) { return '<rect x="' + X(x) + '" y="' + Y(y + h) + '" width="' + (w * sc).toFixed(1) + '" height="' + (h * sc).toFixed(1) + '" class="ink" fill="none"/>'; };
-      var fig = rect(0, 0, v.t, v.h) + rect(v.w - v.t, 0, v.t, v.h);
-      for (var i = 0; i < n + 2; i++) fig += rect(v.t, z(v.kick) + i * (b.opening + v.t), b.span, v.t);
       return {
         status: long ? ['Long span. Check the sag', 'warn'] : b.opening < low ? ['Openings are under 7 in, tight for books', 'warn'] : null,
         tiles: [
@@ -1873,7 +1720,7 @@
           { k: 'Shelf depth', v: f(b.depth), u: v.u, s: 'in front of the back panel' },
           { k: 'Room for books', v: inch ? fx(b.span * (n + 1) / 12, 1) + ' ft' : fx(b.span * (n + 1) / 1000, 1) + ' m', s: 'total shelf run' }
         ],
-        figure: '<svg viewBox="0 0 ' + Math.max(200, 40 + v.w * sc).toFixed(0) + ' 210" role="img" aria-label="Front view of the bookshelf" style="max-height:320px">' + fig + '</svg>',
+        
         table: '<table><thead><tr><th>Part</th><th>Qty</th><th>Length</th><th>Width</th></tr></thead><tbody>' + b.parts.map(function (p) { return '<tr><td>' + p.name + '</td><td>' + p.qty + '</td><td>' + f(p.l) + '</td><td>' + f(p.w) + '</td></tr>'; }).join('') + '</tbody></table>',
         link: [
           { label: 'Check the sag', tool: 'shelf', fresh: true, set: { u: v.u, span: dec(b.span), depth: dec(b.depth), thick: dec(v.t), mat: 'ply', load: Math.round((inch ? b.span : b.span / 25.4) * 60 / 32), lu: 'lbf' } },
@@ -1958,7 +1805,6 @@
       var ease = num(v.ease) ? Math.max(0, v.ease) : 0, j = C.journal(v.w, v.h, v.th, v.lt, v.edge, ease, v.pocket);
       if (v.pocket <= v.edge) return { error: 'The pocket must be wider than the distance from the edge to the stitch line.' };
       if (v.pocket > v.w - 5) return { error: 'The pocket reaches the spine. Keep it at least 5 mm narrower than the notebook.' };
-      var sc = 300 / j.w, H = j.h * sc, p = v.pocket * sc, e = v.edge * sc, sp = j.spine * sc, mid = (300 - sp) / 2;
       return {
         status: ease < v.lt ? ['Tight. Leave at least the leather thickness as ease', 'warn'] : v.pocket < v.w * 0.4 ? ['Shallow pockets, the notebook may slip out', 'warn'] : null,
         tiles: [
@@ -1967,10 +1813,7 @@
           { k: 'Spine allowance', v: fx(j.spine, 1), u: 'mm', s: 'notebook plus the bend in the leather' },
           { k: 'Seam per pocket', v: fx(j.seam, 0), u: 'mm', s: 'three sides, ' + (v.pitch > 0 ? 'about ' + Math.round(j.seam / v.pitch) + ' stitches' : '') }
         ],
-        figure: '<svg viewBox="-10 -10 320 ' + (H + 20).toFixed(0) + '" role="img" aria-label="Cover laid flat, inside up"><rect width="300" height="' + H.toFixed(1) + '" class="ink" fill="none"/>' +
-          [0, 300 - p].map(function (x) { return '<rect x="' + x.toFixed(1) + '" width="' + p.toFixed(1) + '" height="' + H.toFixed(1) + '" class="dimline" fill="none"/>'; }).join('') +
-          '<path d="M' + p.toFixed(1) + ' ' + e.toFixed(1) + 'H' + e.toFixed(1) + 'V' + (H - e).toFixed(1) + 'H' + p.toFixed(1) + 'M' + (300 - p).toFixed(1) + ' ' + e.toFixed(1) + 'H' + (300 - e).toFixed(1) + 'V' + (H - e).toFixed(1) + 'H' + (300 - p).toFixed(1) + '" class="acc" fill="none" stroke-dasharray="4 3"/>' +
-          '<path d="M' + mid.toFixed(1) + ' 0V' + H.toFixed(1) + 'M' + (mid + sp).toFixed(1) + ' 0V' + H.toFixed(1) + '" class="dimline" stroke-dasharray="2 4"/><text x="' + (p / 2).toFixed(1) + '" y="' + (H / 2).toFixed(1) + '" text-anchor="middle">pocket</text><text x="' + (300 - p / 2).toFixed(1) + '" y="' + (H / 2).toFixed(1) + '" text-anchor="middle">pocket</text></svg>',
+        
         caption: 'Inside of the cover, lying flat. Orange dashes are stitching, grey dashes the edges of the spine.',
         link: { label: 'Work out the thread', tool: 'stitch', set: { seam: +j.seam.toFixed(0), thick: +(2 * v.lt).toFixed(2), pitch: num(v.pitch) && v.pitch > 0 ? v.pitch : 3.38 } }
       };
@@ -2044,7 +1887,7 @@
       if (v.lip >= v.face) return { error: 'The lip must be narrower than the frame face.' };
       if (2 * v.lip >= Math.min(v.gw, v.gh)) return { error: 'The lip covers the whole mirror.' };
       var a = v.asp.split(':'), s = C.screen(v.diag, +a[0], +a[1]), sw = v.way === 'p' ? s.h : s.w, sh = v.way === 'p' ? s.w : s.h, ow = v.gw - 2 * v.lip, oh = v.gh - 2 * v.lip, bx = (ow - sw) / 2, by = (oh - sh) / 2;
-      var glass = v.gw * v.gh / 1e6 * v.gt * +v.mat, all = glass + (num(v.kg) ? Math.max(0, v.kg) : 0), k = 200 / Math.max(v.gh, v.gw);
+      var glass = v.gw * v.gh / 1e6 * v.gt * +v.mat, all = glass + (num(v.kg) ? Math.max(0, v.kg) : 0);
       return {
         status: bx < 0 || by < 0 ? ['The picture is larger than the mirror opening', 'bad'] : ['Picture fits the opening', 'good'],
         tiles: [
@@ -2055,7 +1898,7 @@
           { k: 'Frame stiles, long point', v: fx(oh + 2 * v.face, 0), u: 'mm', s: 'cut two, mitered at 45°' },
           { k: 'Visible mirror', v: fx(ow, 0) + ' × ' + fx(oh, 0), u: 'mm' }
         ],
-        figure: '<svg viewBox="-10 -10 ' + ((ow + 2 * v.face) * k + 20).toFixed(0) + ' ' + ((oh + 2 * v.face) * k + 20).toFixed(0) + '" role="img" aria-label="Front view" style="max-height:320px"><rect width="' + ((ow + 2 * v.face) * k).toFixed(1) + '" height="' + ((oh + 2 * v.face) * k).toFixed(1) + '" class="ink" fill="none"/><rect x="' + (v.face * k).toFixed(1) + '" y="' + (v.face * k).toFixed(1) + '" width="' + (ow * k).toFixed(1) + '" height="' + (oh * k).toFixed(1) + '" class="dimline" fill="none"/><rect x="' + ((v.face + bx) * k).toFixed(1) + '" y="' + ((v.face + by) * k).toFixed(1) + '" width="' + (sw * k).toFixed(1) + '" height="' + (sh * k).toFixed(1) + '" class="acc" fill="none"/></svg>',
+        
         caption: 'Frame, visible mirror and picture area (orange), centred.'
       };
     },
@@ -2108,11 +1951,9 @@
         if (pull > hold) status = ['More pull than the screws should carry', 'bad'];
         else if (!status) status = ['Screws are allowed ' + sig(hold / pull, 2) + ' times this pull', 'good'];
       }
-      var k = 320 / v.w;
       return {
         status: status, tiles: tiles,
-        figure: '<svg viewBox="0 0 340 ' + (60 + (bn ? v.bd * k + 24 : 0)).toFixed(0) + '" role="img" aria-label="Hook and bowl positions"><rect x="10" y="10" width="320" height="34" class="ink" fill="none"/>' + hooks.map(function (x) { return '<circle cx="' + (10 + x * k).toFixed(1) + '" cy="27" r="4" class="f-acc"/>'; }).join('') +
-          (bn ? '<rect x="10" y="54" width="320" height="' + (v.bd * k + 16).toFixed(1) + '" class="ink" fill="none"/>' + bowls.map(function (x) { return '<circle cx="' + (10 + x * k).toFixed(1) + '" cy="' + (62 + v.bd * k / 2).toFixed(1) + '" r="' + (v.bd * k / 2).toFixed(1) + '" class="acc" fill="none"/>'; }).join('') : '') + '</svg>',
+        
         caption: bn ? 'Rail from the front, and the bowl board from above.' : 'Rail from the front.',
         table: '<table><thead><tr><th>Mark</th><th>From the left end, mm</th></tr></thead><tbody>' + hooks.map(function (x, j) { return '<tr><td>Hook ' + (j + 1) + '</td><td>' + fx(x, 1) + '</td></tr>'; }).join('') + bowls.map(function (x, j) { return '<tr><td>Bowl ' + (j + 1) + ', centre</td><td>' + fx(x, 1) + '</td></tr>'; }).join('') + '</tbody></table>'
       };
@@ -2131,6 +1972,7 @@
   if (typeof document === 'undefined') { module.exports = TOOLS; return; }
 
   /* ================================================================== UI */
+  var Pics = window.Pics, PICS = Pics.PICS;
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
   var persist = function () { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) { /* storage unavailable */ } };
@@ -2175,7 +2017,9 @@
     else if (f.kind === 'text') control = '<input id="' + id + '" type="text" autocomplete="off" placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
     else control = '<input id="' + id + '" type="number" inputmode="decimal" step="' + (f.step || 'any') + '" placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
     var unit = f.unit ? '<span class="unit">' + esc(f.unit) + '</span>' : '';
-    var inner = '<span class="control">' + control + unit + '</span>' + (SHOP_FIELDS[tool.id + '.' + f.id] ? '<small class="origin" id="' + id + '-from"></small>' : '');
+    var sl = Pics.SLIDES[tool.id + '.' + f.id];
+    if (sl) unit += '</span><input type="range" data-slide="' + id + '" min="' + sl[0] + '" max="' + sl[1] + '" step="' + sl[2] + '" aria-label="' + esc(f.label) + ', slider" tabindex="-1">';
+    var inner = (sl ? '<span class="box">' : '') + '<span class="control">' + control + unit + '</span>' + (SHOP_FIELDS[tool.id + '.' + f.id] ? '<small class="origin" id="' + id + '-from"></small>' : '');
     return f.nolabel ? '<div class="field" data-f="' + id + '">' + inner + '</div>'
       : '<label class="field" data-f="' + id + '"><span>' + esc(f.label) + '</span>' + inner + '</label>';
   }
@@ -2193,6 +2037,7 @@
   }
   function render(tool) {
     var v = read(tool);
+    Array.prototype.forEach.call(document.querySelectorAll('#tool-' + tool.id + ' [data-slide]'), function (sl) { var x = v[sl.getAttribute('data-slide').slice(tool.id.length + 1)]; if (isFinite(x)) sl.value = x; slideFill(sl); });
     fieldsOf(tool).forEach(function (f) {
       var wrap = document.querySelector('[data-f="' + tool.id + '-' + f.id + '"]');
       if (f.show) wrap.hidden = !f.show(v);
@@ -2205,7 +2050,7 @@
     else {
       if (r.status) html += '<div class="status ' + r.status[1] + '">' + esc(r.status[0]) + '</div>';
       html += '<div class="tiles">' + r.tiles.map(tileHtml).join('') + '</div>';
-      if (r.figure) html += '<figure>' + r.figure + (r.caption ? '<figcaption>' + esc(r.caption) + '</figcaption>' : '') + '</figure>';
+      html += '<div data-more></div>';
       if (r.table) html += '<div class="tablewrap">' + r.table + '</div>';
       if (r.copy || r.save) html += '<div class="actions">';
       if (r.copy) html += '<button type="button" class="link" data-copytext>' + esc(r.copy.label) + '</button>' + (canDownload && r.copy.file ? '<button type="button" class="link" data-download>Download ' + esc(r.copy.file) + '</button>' : '');
@@ -2215,8 +2060,30 @@
     }
     tool.last = r; tool.lastValues = v;
     $(tool.id + '-out').innerHTML = html;
+    drawPic(tool, true);
     drawSteps(tool, r, v);
     if (placeBar) placeBar();
+  }
+  var slideFill = function (sl) { sl.style.setProperty('--at', (sl.value - sl.min) / (sl.max - sl.min) * 100 + '%'); };
+  /* The picture beside the inputs. Only the tool on screen is drawn, at a size that suits the space it has. */
+  function drawPic(tool, moved) {
+    var box = $(tool.id + '-pic'), r = tool.last, pic = PICS[tool.id], wide = box.clientWidth >= 520, more = document.querySelector('#' + tool.id + '-out [data-more]'), out, el = document.activeElement;
+    if (!box.clientWidth) return;
+    tool.wide = wide;
+    box.classList.toggle('stale', !!r.error);
+    if (r.error) { if (!box.innerHTML) box.innerHTML = '<p class="nopic">The picture appears once the numbers make sense.</p>'; return; }
+    var views = pic && pic.views, key = tool.id + '~view', view = views && (views.some(function (x) { return x[0] === saved[key]; }) ? saved[key] : pic.first || views[0][0]);
+    if (views && pic.show) { views = pic.show(tool.lastValues, views); if (!views.some(function (x) { return x[0] === view; })) view = views[0][0]; }
+    var at = moved && tool.edited || (el && el.id && el.id.indexOf(tool.id + '-') === 0 ? el.id.slice(tool.id.length + 1) : '');
+    tool.edited = '';
+    /* Changing a number turns the picture to the view that shows it. */
+    if (moved && pic && pic.look && pic.look[at]) { view = pic.look[at]; saved[key] = view; }
+    out = pic ? pic.draw(tool.lastValues, r, REF, wide ? 640 : 360, view, at || '') : { svg: r.figure, caption: r.caption };
+    var fig = function (o) { return '<figure>' + o.svg + (o.caption ? '<figcaption>' + esc(o.caption) + '</figcaption>' : '') + '</figure>'; };
+    box.innerHTML = (views && views.length > 1 ? '<div class="views" role="group" aria-label="What the picture shows">' + views.map(function (x) { return '<button type="button" data-view="' + x[0] + '" aria-pressed="' + (x[0] === view) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' : '') + fig(out);
+    if (more) more.innerHTML = out.more ? fig(out.more) : '';
+    var high = /viewBox="0 0 (\d+) (\d+)"/.exec(out.svg);
+    box.classList.toggle('low', !!high && high[2] / high[1] < 0.66);
   }
   /* The sums under the results. Each line that ends in an answer is compared with the tile it belongs to. */
   var placeBar = null;
@@ -2231,6 +2098,8 @@
   }
   /* Saving a file is blocked when the page is shown inside another one, so only offer it where it works. */
   var canDownload = window.top === window;
+  /* The links to the rest of the site only work where the toolbox sits at /tools/. */
+  if (/^\/tools\//.test(location.pathname)) $('site-links').hidden = false;
   function download(name, text) {
     var a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -2282,22 +2151,19 @@
   TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
   TOOLS.data = REF;
   /* Some tools are tabs of another one: `part` names the tool they sit under. They keep their own address, so old links still open them.
-     Only the main tools are numbered and listed in the index. */
+     Only the main tools are listed in the index. */
   var MAIN = TOOLS.filter(function (t) { return !t.part; });
   var mainOf = function (t) { return t.part ? MAIN.filter(function (m) { return m.id === t.part; })[0] : t; };
   var tabsOf = function (t) { var m = mainOf(t); return [m].concat(TOOLS.filter(function (x) { return x.part === m.id; })); };
-  MAIN.forEach(function (t, i) { tabsOf(t).forEach(function (x) { x.code = 'T-' + (i < 9 ? '0' : '') + (i + 1); }); });
   /* Run the verification suite once and index the results by tool. */
   var RESULTS = window.Checks ? window.Checks.run(TOOLS) : [], DATA = window.Checks ? window.Checks.DATA : {};
   var byTool = function (id) { return RESULTS.filter(function (r) { return r.tool === id; }); };
   var PILL = { ok: ['Confirmed', 'good'], memory: ['Not yet confirmed', 'warn'], bench: ['Measure at the bench', 'plain'] };
   function verifyLine(tool) {
-    var res = byTool(tool.id), pass = res.filter(function (r) { return r.pass; }).length, ref = res.filter(function (r) { return r.kind === 'ref'; }).length;
+    var res = byTool(tool.id), pass = res.filter(function (r) { return r.pass; }).length;
     var data = DATA[tool.id] || [], open = data.filter(function (d) { return d[0] === 'memory'; }).length, bench = data.filter(function (d) { return d[0] === 'bench'; }).length;
-    var tone = !res.length ? 'plain' : pass < res.length ? 'bad' : open ? 'warn' : 'good';
-    var text = !res.length ? 'Simple arithmetic, no separate checks' : pass + ' of ' + res.length + (res.length === 1 ? ' check passes' : ' checks pass') + (ref ? ', ' + ref + ' against published values' : '');
-    if (open) text += '. Some reference data not yet confirmed';
-    if (bench) text += '. Needs a bench measurement';
+    var tone = !res.length || pass === res.length ? 'plain' : 'bad';
+    var text = !res.length ? 'Simple arithmetic, no separate checks' : pass + ' of ' + res.length + (res.length === 1 ? ' check passes' : ' checks pass') + (open ? ', some data not yet confirmed' : bench ? ', needs a bench measurement' : '');
     return '<a class="verify ' + tone + '" href="#' + tool.id + '" data-proof="' + tool.id + '">' + esc(text) + '. See the work ↓</a>';
   }
   function tabsHtml(tool) {
@@ -2332,7 +2198,7 @@
   var nav = $('nav'), main = $('main'), lastCat = '';
   TOOLS.forEach(function (tool) {
     if (!tool.part && tool.cat !== lastCat) { nav.insertAdjacentHTML('beforeend', '<li class="cat">' + esc(tool.cat) + '</li>'); lastCat = tool.cat; }
-    if (!tool.part) nav.insertAdjacentHTML('beforeend', '<li><a href="#' + tool.id + '" id="nav-' + tool.id + '"><span class="code">' + tool.code + '</span><span class="name">' + esc(tool.name) + '</span></a></li>');
+    if (!tool.part) nav.insertAdjacentHTML('beforeend', '<li><a href="#' + tool.id + '" id="nav-' + tool.id + '"><span class="name">' + esc(tool.name) + '</span></a></li>');
     var groups = (tool.groups || [{ fields: tool.fields }]).map(function (g) {
       return '<div class="group' + (g.cls ? ' ' + g.cls : '') + '">' + g.fields.map(function (f) { return fieldHtml(tool, f); }).join('') + '</div>';
     }).join('');
@@ -2341,9 +2207,9 @@
     }).join('') + '</div>' : '';
     main.insertAdjacentHTML('beforeend',
       '<section class="tool" id="tool-' + tool.id + '" hidden>' +
-      '<div class="tool-head"><div class="grow"><span class="code">' + tool.code + '</span><h1>' + esc(mainOf(tool).name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
+      '<div class="tool-head"><div class="grow"><h1>' + esc(mainOf(tool).name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
       '<div class="actions"><button type="button" data-pin aria-pressed="false">Pin</button><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset</button></div></div>' + tabsHtml(tool) + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
-      '<div class="work"><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
+      '<div class="work"><div class="pic" id="' + tool.id + '-pic"></div><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
       proofHtml(tool) + '</section>');
     var section = $('tool-' + tool.id);
     fieldsOf(tool).forEach(function (f) {
@@ -2351,13 +2217,21 @@
       el.value = Object.prototype.hasOwnProperty.call(saved, el.id) ? saved[el.id] : startValue(tool, f);
     });
     section.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); });
-    var onEdit = function (e) { if (e.target.hasAttribute('data-pick')) return; saved[e.target.id] = e.target.value; persist(); render(tool); };
+    var onEdit = function (e) {
+      if (e.target.hasAttribute('data-pick')) return;
+      var to = e.target.getAttribute('data-slide');
+      tool.edited = (to || e.target.id).slice(tool.id.length + 1); /* a tapped slider does not take focus on a phone */
+      if (to) { $(to).value = e.target.value; saved[to] = e.target.value; persist(); render(tool); return; }
+      saved[e.target.id] = e.target.value; persist(); render(tool);
+    };
     section.addEventListener('input', onEdit);
     section.addEventListener('change', onEdit);
+    if (PICS[tool.id] && PICS[tool.id].focus) section.addEventListener('focusin', function (e) { if (e.target.closest('form')) drawPic(tool); });
     section.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
-      if (b.hasAttribute('data-copy')) copyText(summary(tool), b);
+      if (b.hasAttribute('data-view')) { saved[tool.id + '~view'] = b.getAttribute('data-view'); persist(); drawPic(tool); section.querySelector('[data-view="' + b.getAttribute('data-view') + '"]').focus(); }
+      else if (b.hasAttribute('data-copy')) copyText(summary(tool), b);
       else if (b.hasAttribute('data-copytext') && tool.last && tool.last.copy) copyText(tool.last.copy.text, b);
       else if (b.hasAttribute('data-link') && tool.last && tool.last.link) {
         var go = [].concat(tool.last.link)[+b.getAttribute('data-link')], target = TOOLS.filter(function (t) { return t.id === go.tool; })[0];
@@ -2375,7 +2249,8 @@
     });
     render(tool);
   });
-  $('sheet-count').textContent = MAIN.length;
+  var resized = 0;
+  window.addEventListener('resize', function () { cancelAnimationFrame(resized); resized = requestAnimationFrame(function () { TOOLS.forEach(function (t) { var w = $(t.id + '-pic').clientWidth; if (w && t.wide !== (w >= 520)) drawPic(t); }); }); });
 
   /* ------------------------------------------------------------------ My shop page */
   var toolById = function (id) { return TOOLS.filter(function (t) { return t.id === id; })[0]; };
@@ -2418,7 +2293,7 @@
       '<div class="actions span"><button type="submit" class="link">Save</button><button type="button" data-clear="' + kind + '">Clear</button></div><p class="error span" role="alert" hidden></p></form>';
   }
   main.insertAdjacentHTML('beforeend',
-    '<section class="tool" id="tool-shop" hidden><div class="tool-head"><div class="grow"><span class="code">MEASURED VALUES</span><h1>My shop</h1>' +
+    '<section class="tool" id="tool-shop" hidden><div class="tool-head"><div class="grow"><h1>My shop</h1>' +
     '<p>Numbers you measured on your own machines. Save them once and the tools start from them instead of from examples.</p></div></div>' +
     (canStore ? '' : '<p class="error">This browser is not letting the page save anything, so these values will be gone when you close it.</p>') +
     ['sheet', 'bend'].map(function (k) { return '<div class="shopblock"><h2>' + KINDS[k].title + '</h2><p class="dim">' + KINDS[k].used + '</p><div id="shop-' + k + '"></div><details id="shop-add-' + k + '"><summary>Add or edit</summary>' + formHtml(k) + '</details></div>'; }).join('') +
@@ -2560,7 +2435,7 @@
   /* A pin on a tool that is now a tab moves to the tool it sits under. */
   pins = Array.isArray(pins) ? pins.filter(function (id) { return toolById(id); }).map(function (id) { return mainOf(toolById(id)).id; }).filter(function (id, i, all) { return all.indexOf(id) === i; }) : [];
   function drawPins() {
-    $('pins').innerHTML = pins.length ? '<li class="cat">Pinned</li>' + pins.map(function (id) { var t = toolById(id); return '<li><a href="#' + id + '" data-pinned="' + id + '"><span class="code">' + t.code + '</span><span class="name">' + esc(t.name) + '</span></a></li>'; }).join('') : '';
+    $('pins').innerHTML = pins.length ? '<li class="cat">Pinned</li>' + pins.map(function (id) { var t = toolById(id); return '<li><a href="#' + id + '" data-pinned="' + id + '"><span class="name">' + esc(t.name) + '</span></a></li>'; }).join('') : '';
     TOOLS.forEach(function (t) { var b = document.querySelector('#tool-' + t.id + ' [data-pin]'), on = pins.indexOf(mainOf(t).id) >= 0; b.textContent = on ? 'Unpin' : 'Pin'; b.setAttribute('aria-pressed', on); });
   }
   function togglePin(id) {
@@ -2586,13 +2461,13 @@
       var rows = res.map(function (r) {
         return '<tr><td class="wrap">' + esc(r.name) + '</td><td class="wrap">' + KIND[r.kind] + '. ' + esc(r.source) + '</td><td>' + show(r.want) + '</td><td>' + show(r.got) + '</td><td class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Pass' : 'FAIL') + '</td></tr>';
       }).join('');
-      return '<div class="checkblock" id="checks-' + t.id + '"><h2>' + (t.id === 'all' ? esc(t.name) : '<a href="#' + t.id + '">' + t.code + ' ' + esc(t.part ? mainOf(t).name + ': ' + t.tab : t.name) + '</a>') + '</h2>' +
+      return '<div class="checkblock" id="checks-' + t.id + '"><h2>' + (t.id === 'all' ? esc(t.name) : '<a href="#' + t.id + '">' + esc(t.part ? mainOf(t).name + ': ' + t.tab : t.name) + '</a>') + '</h2>' +
         (rows ? '<div class="tablewrap"><table class="checks"><thead><tr><th>Check</th><th>Expected value comes from</th><th>Expected</th><th>Tool gives</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
         (data.length ? '<ul class="datalist">' + data.map(function (d) { return '<li><span class="pill ' + PILL[d[0]][1] + '">' + PILL[d[0]][0] + '</span><span>' + esc(d[1]) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
     }).join('');
     var untested = TOOLS.filter(function (t) { return !byTool(t.id).length; }).map(function (t) { return t.name; });
     main.insertAdjacentHTML('beforeend',
-      '<section class="tool" id="tool-checks" hidden><div class="tool-head"><div class="grow"><span class="code">VERIFICATION</span><h1>Checks</h1>' +
+      '<section class="tool" id="tool-checks" hidden><div class="tool-head"><div class="grow"><h1>Checks</h1>' +
       '<p>Every tool has at least one test, against a published value, a separate hand calculation or a rule that must always hold. These tests run in your browser each time this page loads, so what you see is the live result.</p></div></div>' +
       '<div class="tiles">' +
       tileHtml({ k: 'Checks passing', v: passed + ' of ' + RESULTS.length, key: true, s: 'run just now' }) +
@@ -2631,7 +2506,7 @@
     MAIN.forEach(function (t) {
       if (tool && t === mainOf(tool)) $('nav-' + t.id).setAttribute('aria-current', 'page'); else $('nav-' + t.id).removeAttribute('aria-current');
     });
-    $('sheet-code').textContent = checks ? 'CHK' : mine ? 'SHOP' : tool.code;
+    if (tool) drawPic(tool);
     document.title = (checks ? 'Checks' : mine ? 'My shop' : (tool.part ? tool.tab + ', ' : '') + mainOf(tool).name) + ' · Maker toolbox';
   }
   window.addEventListener('hashchange', function () { route(); window.scrollTo(0, 0); });

@@ -357,12 +357,45 @@
     return bad;
   }, 0);
 
+  /* ---- what gives first in a bolted joint ---- */
+  check('torque', 'ref', 'Area that shears when M8 bolt threads strip (mm² per mm engaged)', 'published metric thread area table; the tool is within 1 %', function () { return C.threadShear(8, 1.25).ext; }, 12.2, 0.15);
+  check('torque', 'ref', 'Area that shears when M8 nut threads strip (mm² per mm engaged)', 'published metric thread area table', function () { return C.threadShear(8, 1.25).int; }, 16.8, 0.15);
+  check('torque', 'hand', 'M8 class 8.8 with K 0.20 snaps at (N·m)', 'pull and twist combined by von Mises, worked in Python', function () { return tool2('torque', { size: 'M8', cls: '8.8', cond: '0.20' }, 'snap'); }, 36.005, 0.05);
+  check('torque', 'hand', 'M8 class 8.8 with K 0.20 stretches for good at (N·m)', 'pull and twist combined by von Mises, worked in Python', function () { return tool2('torque', { size: 'M8', cls: '8.8', cond: '0.20' }, 'stretch'); }, 28.804, 0.05);
+  check('torque', 'hand', 'M6 class 12.9 in 6 mm of aluminium thread strips the aluminium at (N·m)', 'thread area from the ISO 965 size limits, 0.577 × 310 MPa, worked in Python. The tool works the limits out by formula, so 1 % is allowed', function () { return tool2('torque', { size: 'M6', cls: '12.9', cond: '0.18', into: 'al', eng: 6 }, 'hole'); }, 14.13, 0.14);
+  check('fits', 'hand', '25 mm H7/k6, pairs that need pressing (%)', 'normal spread worked in Python', function () { return tool('fits', { size: 25, hl: 'H', hg: '7', sl: 'k', sg: '6' }, 'Pairs that need'); }, 31.353, 0.5);
+  check('stack', 'hand', 'Example stack with limits 0.65 to 0.85 mm, builds inside (%)', 'normal spread worked in Python', function () { return tool('stack', { min: 0.65, max: 0.85 }, 'Builds inside'); }, 99.674, 0.01);
+
+  check('cutlist', 'prop', 'The cutting table has one row for every board, and its cuts are the parts asked for', '22 parts across 5 boards in the starting example', function () { var t = runTool('cutlist', {}).table; return (t.match(/<tr>/g).length - 1) * 100 + t.match(/<td style[^>]*>[^<]*/g).join('').split(' · ').length + 4; }, 522);
+  /* ---- pictures ---- */
+  function tool2(id, input, row) { return runTool(id, input).joint.rows.filter(function (x) { return x.id === row; })[0].torque; }
+  check('all', 'prop', 'Every picture draws with no broken numbers, at both sizes and in every view, for the starting values, presets, example jobs and both ends of every slider (faults)', 'every shape and caption searched for NaN, Infinity, undefined and negative sizes', function () {
+    var Pics = typeof module !== 'undefined' && module.exports ? require('./pics.js') : root.Pics, bad = 0;
+    TOOLS.forEach(function (t) {
+      var sets = [{}].concat((t.presets || []).map(function (p) { return p[1]; }), Work.JOBS[t.id] ? [Work.JOBS[t.id].set || {}] : []);
+      Object.keys(Pics.SLIDES).forEach(function (k) { var a = k.split('.'), o, q; if (a[0] !== t.id) return; o = {}; o[a[1]] = Pics.SLIDES[k][0]; q = {}; q[a[1]] = Pics.SLIDES[k][1]; sets.push(o, q); });
+      sets.forEach(function (set) {
+        var v = {}, r, pic = Pics.PICS[t.id];
+        fieldsOf(t).forEach(function (f) { var raw = Object.prototype.hasOwnProperty.call(set, f.id) ? set[f.id] : f.value; v[f.id] = f.options || f.groups || f.kind ? String(raw) : raw === '' ? NaN : parseFloat(raw); });
+        r = t.run(v); if (r.error) return;
+        [360, 640].forEach(function (W) {
+          var views = pic.views; if (views && pic.show) views = pic.show(v, views);
+          (views || [['']]).forEach(function (x) {
+            var out; try { out = pic.draw(v, r, TOOLS.data, W, x[0], ''); out = JSON.stringify(out); } catch (e) { out = 'NaN ' + e.message; }
+            if (/NaN|Infinity|undefined|(width|height|r)=\\?"-/.test(out)) { bad++; if (api.failures.length < 20) api.failures.push('picture ' + t.id + ' ' + x[0] + ' ' + W + ' ' + JSON.stringify(set).slice(0, 80) + ' ' + (/.{40}(NaN|Infinity|undefined|(width|height|r)=\\?"-).{0,30}/.exec(out) || [out.slice(0, 90)])[0]); }
+          });
+        });
+      });
+    });
+    return bad;
+  }, 0);
+
   /* Where each tool's numbers come from, and what still needs checking.
      status: 'ok' = confirmed against a published source, 'memory' = typed from memory and not yet confirmed,
              'bench' = depends on your machine or material, so it has to be measured. */
   var DATA = {
     fits: [['ok', 'g6, k6, m6, n6 and p6 match published tables in every band from 3 to 500 mm. d9, e8, f7, r6 and s6 confirmed at the sizes listed above.'], ['memory', 'r and s deviations above 65 mm, and everything at or below 3 mm, were typed from memory.']],
-    torque: [['ok', 'Proof strengths match ISO 898-1. Nut factors 0.30, 0.20, 0.18 and 0.16 match Shigley table 8-15 as quoted online; 0.12 for anti-seize comes from the SolidWorks help page.'], ['memory', 'Stainless values are the 0.2 % proof stress, not looked up.'], ['bench', 'The real nut factor of your joint. Published scatter is about ±25 % on clamp load.']],
+    torque: [['ok', 'Proof strengths match ISO 898-1. Nut factors 0.30, 0.20, 0.18 and 0.16 match Shigley table 8-15 as quoted online; 0.12 for anti-seize comes from the SolidWorks help page.'], ['ok', 'Bolt strengths match ISO 898-1, and bearing pressures for steel and aluminium match a published fastener table.'], ['memory', 'Stainless bolt values, and the strength of brass, stainless and plastic parts, were not confirmed.'], ['memory', 'What gives first ignores uneven threads, bending and prying. Real joints usually give earlier, so treat it as an order and not a promise.'], ['bench', 'The real nut factor of your joint. Published scatter is about ±25 % on clamp load.']],
     holes: [['ok', 'Clearance holes confirmed for 11 of 13 sizes. Cap screw head heights and key sizes match a published ISO 4762 table for every size.'], ['memory', 'Clearance holes for M2.5 and M6 agree with a CAD library but not a second source.'], ['bench', 'Head diameters are for plain heads. Knurled heads run up to 0.4 mm larger, so allow for that in a counterbore.']],
     inch: [['ok', 'All 14 tap drills and the clearance drills match published US shop charts.']],
     feeds: [['ok', 'Surface speeds for the metals and plastics, and chip loads for aluminium, brass, steel and stainless, sit inside published ranges.'], ['ok', 'For carbide in mild steel a university shop guide is more cautious, at 76 m/min against 120 here. Start lower on a light machine.'], ['memory', 'Wood speeds and plastic and wood chip loads were not looked up.'], ['bench', 'Your machine\'s rigidity and the actual cutter decide the real limits.']],
