@@ -41,7 +41,12 @@ if (asm && run && phoneRun) {
     paint(shown);
     frame = shown === want ? 0 : requestAnimationFrame(step);
   };
-  const wake = () => { if (!frame && !calm.matches) frame = requestAnimationFrame(step); };
+  const render = asm.querySelector('#view-photo img');
+  const wake = () => {
+    // The hidden render loads once the drawing is close, so the switch never shows a blank.
+    if (render?.loading === 'lazy' && run.getBoundingClientRect().top < innerHeight) render.loading = 'eager';
+    if (!frame && !calm.matches) frame = requestAnimationFrame(step);
+  };
 
   const setup = () => {
     asm.classList.toggle('moves', !calm.matches);
