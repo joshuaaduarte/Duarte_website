@@ -1,0 +1,17 @@
+---
+// Mounts one interactive piece from src/dc/: NAME.html (template),
+// NAME.css (styles) and NAME.js (logic). Import NAME.js from the page's
+// own <script> so it is bundled.
+const templates = import.meta.glob('../dc/*.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const styles = import.meta.glob('../dc/*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+interface Props { name: string; minHeight?: string; fallback?: string }
+const { name, minHeight = '600px', fallback = 'This part of the page needs JavaScript.' } = Astro.props;
+const template = templates[`../dc/${name}.html`];
+const css = styles[`../dc/${name}.css`];
+if (!template) throw new Error(`No piece called ${name} in src/dc/`);
+---
+<style is:inline set:html={css}></style>
+<template id={`dc-${name}`} set:html={template}></template>
+<div data-dc={name} style={`min-height: ${minHeight}`}>
+  <noscript><p style="padding: 40px">{fallback}</p></noscript>
+</div>

@@ -1,0 +1,6 @@
+/* The backup fonts named after Barlow in every font stack, resized to take the same room,
+   so the page does not jump when Barlow arrives. */
+@font-face{font-family:'Helvetica Neue';font-weight:400 599;src:local('Arial'),local('Liberation Sans'),local('Roboto');size-adjust:97.5%;ascent-override:102.6%;descent-override:20.5%;line-gap-override:0%}
+@font-face{font-family:'Helvetica Neue';font-weight:600 900;src:local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('Roboto Bold');size-adjust:91.6%;ascent-override:109.2%;descent-override:21.8%;line-gap-override:0%}
+@font-face{font-family:'Arial Narrow';font-weight:400 599;src:local('Arial'),local('Liberation Sans'),local('Roboto');size-adjust:75%;ascent-override:133.3%;descent-override:26.7%;line-gap-override:0%}
+@font-face{font-family:'Arial Narrow';font-weight:600 900;src:local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('Roboto Bold');size-adjust:72%;ascent-override:138.9%;descent-override:27.8%;line-gap-override:0%}

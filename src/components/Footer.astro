@@ -1,0 +1,28 @@
+<footer id="contact" class="site-footer">
+  <div class="write">
+    <h2 class="cond">Building something? Write to me.</h2>
+    <div class="btns">
+      <a href="mailto:joshua.duarte151@gmail.com" class="cta solid">Email</a>
+      <a href="https://www.linkedin.com/in/joshua-duarte/" class="cta line" rel="noopener">LinkedIn</a>
+      <a href="https://github.com/joshuaaduarte" class="cta line" rel="noopener">GitHub</a>
+    </div>
+  </div>
+  <nav id="more" aria-label="More pages" class="more">
+    <div><h3>Work</h3><a href="/work/">All work</a><a href="/work/workshop/">Workshop</a><a href="/bench/">On the bench</a><a href="/reports/">Reports</a></div>
+    <div><h3>Try</h3><a href="/play/">Play Gambit</a><a href="/lab/">Lab</a><a href="/tools/">Toolbox</a></div>
+    <div><h3>About</h3><a href="/start/">Where to start</a><a href="/people/">People</a><a href="/media/documents/Duarte-Joshua.pdf">Résumé</a></div>
+    <div><h3>Archive</h3><a href="/log/">Logbook</a><a href="/blog/blog.html">Original blog</a><a href="/archive/">Previous site</a><a href="/revisions/">Site revisions</a><a href="/colophon/">About this site</a></div>
+  </nav>
+  <div class="mono paper-pick" role="group" aria-label="Colors" data-paper-pick>
+      <span>Colors</span><button type="button" data-paper="" aria-pressed="true">Dark</button><button type="button" data-paper="vellum" aria-pressed="false">Vellum</button><button type="button" data-paper="blueprint" aria-pressed="false">Blueprint</button>
+    </div>
+</footer>
+<script>
+  // The colors themselves come from scripts/paper.mjs at build time.
+  import { setPaper, paper } from '../paper.js';
+  const pick = [...document.querySelectorAll<HTMLButtonElement>('[data-paper-pick] button')];
+  const show = () => pick.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.paper === paper())));
+  pick.forEach((b) => b.addEventListener('click', () => setPaper(b.dataset.paper!)));
+  addEventListener('paperchange', show);
+  show();
+</script>

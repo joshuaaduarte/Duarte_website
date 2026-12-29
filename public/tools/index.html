@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maker toolbox · Joshua Duarte</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="description" content="A set of thirty-nine calculators for mechanical engineering and making, grouped as design, quality, shop, wood, laser, motion, craft and projects. Each draws its own picture from your numbers and shows its working, a worked example, its tests and its limits: ISO 286 fits, press fits, bolt torque, tolerance stacks, beams, springs, thermal growth, O-ring grooves, process capability and yield, control charts, true position, test sample size, before and after tests, gage R&amp;R, metric and inch drill sizes, bolt circles, speeds and feeds, sheet metal bends and K-factor, wood movement, shelf sag, miter angles, cut lists, sheet layout, dovetails and box joints, laser kerf and a test comb, a finger joint box generator, living hinges, steppers, CoreXY, move time and thrust, belts, wiring, leather stitching, and project planners for a split-flap display, bookshelf, coffee table, journal cover, sensor battery life, smart mirror and coat rail. A My shop page saves your own measured kerf, bend and machine values as starting points. Dark, plain look with one orange accent.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
+<meta name="theme-color" content="#121110">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="tools.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" title="Back to joshuaduarte.com" style="text-decoration:none;color:inherit"><span class="mark" aria-label="Back to Joshua Duarte">← JD</span><span class="brand-name">Toolbox</span></a>
+  <nav class="site-links" id="site-links" aria-label="Main site" hidden><a href="/work/">Work</a><a href="/play/">Play</a><a href="/log/">Logbook</a></nav>
+  <a class="shop-link" id="shop-link" href="#shop">My shop <span id="shop-count"></span></a>
+  <a class="checks-link" id="checks-link" href="#checks"><span id="checks-count"></span> Checks</a>
+</header>
+<div class="frame">
+  <nav class="index" aria-label="Tools">
+    <div class="find"><input id="find" type="search" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off"><kbd>/</kbd></div>
+    <button type="button" id="browse" aria-expanded="false" aria-controls="nav">All tools</button>
+    <p class="find-none" id="find-none" hidden>No tool matches. Try a word like torque, hole or Cpk.</p>
+    <ol id="pins"></ol>
+    <ol id="nav"></ol>
+  </nav>
+  <main id="main"></main>
+</div>
+<footer class="foot">
+  <p>Reference values are starting points. Check them against the standard, the drawing or the supplier's data before you cut metal or release a part.</p>
+  <p id="offline"></p>
+  <p><a href="/">← joshuaduarte.com</a></p>
+</footer>
+<script src="calc.js"></script>
+<script src="shop.js"></script>
+<script src="work.js"></script>
+<script src="checks.js"></script>
+<script src="pics.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

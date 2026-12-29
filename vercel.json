@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "redirects": [
+    { "source": "/blog", "destination": "/blog/blog.html", "permanent": false },
+    { "source": "/blog/", "destination": "/blog/blog.html", "permanent": false },
+    { "source": "/resume", "destination": "/media/documents/Duarte-Joshua.pdf", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/media/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    }
+  ]
+}
