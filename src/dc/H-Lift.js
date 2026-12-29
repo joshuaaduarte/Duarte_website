@@ -1,7 +1,7 @@
 import { DCLogic, mount } from './runtime.js';
 
-const L = 257.3, H0 = 15, PITCH = 25.4 / 20, W = 9 * 9.81;
-function geo(t) { const h = H0 + t, x = Math.sqrt(L * L - h * h), x0 = Math.sqrt(L * L - H0 * H0); return { h, x, th: Math.asin(h / L), turns: (x0 - x) / PITCH, f: W / Math.tan(Math.asin(h / L)) }; }
+const L = 257.3, H0 = 15, PITCH = 25.4 / 20;
+function geo(t) { const h = H0 + t, x = Math.sqrt(L * L - h * h), x0 = Math.sqrt(L * L - H0 * H0); return { h, x, th: Math.asin(h / L), turns: (x0 - x) / PITCH, f: 1 / Math.tan(Math.asin(h / L)) }; }
 function fig(t) {
 const g = geo(t), k = 1.25, bx = 70, by = 330, x = g.x * k, h = g.h * k, full = L * k;
 const top = by - h;
@@ -27,7 +27,7 @@ if (this.fel) setTimeout(() => this.paint(), 0);
 return {
 rootCls: this.props.embed ? 'hz emb' : 'hz', figRef: this.figRef,
 tRaw: String(t), setT: (e) => this.setState({ t: Math.max(0, Math.min(208, +e.target.value || 0)) }),
-travel: String(t), ang: (g.th * 180 / Math.PI).toFixed(0), turns: g.turns.toFixed(0), force: g.f.toFixed(0),
+travel: String(t), ang: (g.th * 180 / Math.PI).toFixed(0), turns: g.turns.toFixed(0), force: g.f.toFixed(1),
 liftNote: t < 20 ? 'Nearly flat, the arms have almost no leverage, so the screw has to push many times the weight. This is the hard part of the stroke.' : t > 190 ? 'Near the top the push is small, but each turn of the rod now raises the platform the most. About ' + all.turns.toFixed(0) + ' turns in all, which is why the report says it was slow by hand.' : 'The higher it goes, the less the screw has to push and the more each turn lifts.'
 };
 }

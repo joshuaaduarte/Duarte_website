@@ -29,35 +29,17 @@ a{color:#F0894A}a:hover{color:#FFB27F}
 .detail{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
 .detail:hover{transform:scale(1.04)}
 @media (prefers-reduced-motion:reduce){.layer,.detail,.face,.side{transition:none}}
-.scrolly{view-timeline-name:--asm;view-timeline-axis:block}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@keyframes ex1{from{transform:translateY(305px)}to{transform:none}}
-@keyframes ex2{from{transform:translateY(212px)}to{transform:none}}
-@keyframes ex3{from{transform:translateY(107px)}to{transform:none}}
-@keyframes slide{0%{transform:translateY(-90px)}100%{transform:translateY(0)}}
-@keyframes show{from{opacity:0}to{opacity:1}}
-@keyframes hide{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:no-preference){
 .rise{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
 @supports (animation-timeline:view()){
-.ex1{animation:ex1 linear both;animation-timeline:--asm;animation-range:contain 0% contain 60%}
-.ex2{animation:ex2 linear both;animation-timeline:--asm;animation-range:contain 8% contain 60%}
-.ex3{animation:ex3 linear both;animation-timeline:--asm;animation-range:contain 16% contain 60%}
-.carriage{animation:slide linear both;animation-timeline:--asm;animation-range:contain 55% contain 90%}
-.callout{animation:show linear both;animation-timeline:--asm;animation-range:contain 55% contain 75%}
 .reveal{animation:rise linear both;animation-timeline:view();animation-range:entry 10% entry 60%}
 }
 }
 @media (max-width:760px){
 section,header{padding-left:20px!important;padding-right:20px!important}
-.scrolly{height:auto!important}
-.stick{position:static!important;padding:32px 0!important}
 #play .emb section{padding-left:0!important;padding-right:0!important}
-.fig{order:-1}
 .prow{grid-template-columns:22px minmax(0,1fr) 116px!important;gap:10px!important;padding-left:0!important;padding-right:0!important}
-.ex1,.ex2,.ex3{animation-range:cover 0% cover 40%!important}
-.callout{animation-range:cover 30% cover 45%!important}
-.carriage{animation-range:cover 35% cover 55%!important}
 .secmeta{display:none}
 h2.cond{font-size:40px!important}
 }
@@ -226,9 +208,6 @@ a.mono:hover,.sec-title a:hover,.item .meta a:hover{text-decoration:underline;te
 .glance dt{font-size:14px;color:#A49F96}
 .glance dd{margin:0;font-size:16px;font-weight:500;line-height:1.35;color:#F2EFE8}
 
-/* The drawing never stands taller than the window it is pinned in. */
-@media (min-width:761px){.fig :is(#view-iso>div,img){max-width:min(640px,calc((100vh - 210px)*.92))!important}}
-
 /* Footer */
 .site-footer{display:flex;flex-wrap:wrap;gap:48px 64px;margin-top:96px;padding:56px 40px 40px;border-top:1px solid #2C2A27}
 .site-footer .write{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:24px}
@@ -260,3 +239,42 @@ a.mono:hover,.sec-title a:hover,.item .meta a:hover{text-decoration:underline;te
 .tool-note{margin:0;padding:0 40px;color:#A49F96}
 @media (max-width:760px){.tool-note{padding:0}}
 a:has(>.cap){text-decoration:none}
+
+/* Home: the board comes apart. src/feel/apart.js sets the numbers, 1 is closed and 0 is
+   apart, and adds .moves. Without it everything rests in the apart position. */
+.asm{margin-top:56px}
+.stick{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;padding:40px}
+.ex-text{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:22px}
+.ex-run{flex:1.35 1 480px;min-width:0}
+.fig{margin:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.ex-draw{position:relative;aspect-ratio:680/740}
+.ex-draw,#view-photo img{width:min(100%,860px,calc((100vh - 170px)*.92));margin:0 auto}
+.ex1{transform:translateY(calc(var(--e1,0)*305px))}
+.ex2{transform:translateY(calc(var(--e2,0)*212px))}
+.ex3{transform:translateY(calc(var(--e3,0)*107px))}
+.whole{transform-origin:308px 530px;transform:translateY(calc(var(--whole,0)*-150px)) scale(calc(1 + var(--whole,0)*.28))}
+.carriage{transform:translateY(calc(var(--car,0)*-90px))}
+.callout{opacity:var(--notes,1)}
+.ex-now{display:none}
+.moves .balloon{transition:background .2s,color .2s}
+.moves:not([data-lift="4"],[data-lift="all"]) .balloon{visibility:hidden}
+.asm[data-lift="1"] .r1,.asm[data-lift="2"] .r2,.asm[data-lift="3"] .r3,.asm[data-lift="4"] .r4{background:#2B1C12}
+.asm .row{transition:background .25s}
+@media (min-width:1041px){
+.moves .scrolly{height:300vh}
+.moves .stick{position:sticky;top:0;box-sizing:border-box;min-height:100vh;padding-block:24px}
+}
+@media (max-width:1040px){
+.stick{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:22px;padding-block:32px}
+.scrolly .cap{font-size:14px}
+.ex-text{display:contents}
+.ex-text>[aria-label="Parts list"]{order:2}
+.ex-run{flex:none;order:1}
+.ex-draw,#view-photo img{width:min(100%,560px,calc((100vh - 200px)*.92));width:min(100%,560px,calc((100svh - 200px)*.92))}
+.moves .ex-run{height:260vh;height:260svh}
+.moves .fig{position:sticky;top:0;height:100vh;height:100svh}
+.moves .ex-now{display:grid;justify-items:center;max-width:none;margin:8px 0 0;text-align:center;font-size:18px;font-weight:600;color:#F0894A}
+.ex-now span{grid-area:1/1;opacity:0;transition:opacity .2s}
+[data-lift="0"] .n0,[data-lift="1"] .n1,[data-lift="2"] .n2,[data-lift="3"] .n3,[data-lift="4"] .n4{opacity:1}
+}
+@media (max-width:760px){.stick{padding-inline:0}}

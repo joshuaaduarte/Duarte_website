@@ -91,7 +91,6 @@
 
 /* ---- home on a phone: things you swipe instead of a long column ---- */
 @media (max-width:760px){
-#asm{margin-top:56px!important}
 #hardware,#software,#workshop{padding-top:64px!important}
 #toolbox{margin-top:64px!important}
 #toolbox section{padding-top:0!important}

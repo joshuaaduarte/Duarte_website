@@ -8,7 +8,6 @@ import gambit from '../../public/media/images/projects/gambitAssembly.jpg';
 import treadmill from '../../public/media/images/projects/treadmill.jpg';
 import visionPro from '../../public/media/images/projects/rough assembly v2.png';
 import gimbal from '../../public/media/images/projects/gimbal.JPG';
-import scissor from '../../public/media/images/projects/scissorLift.jpg';
 import aucosto from '../../public/media/images/projects/aucosto.png';
 import chair from '../../public/media/images/crafting/woodenChair.jpeg';
 import ringBox from '../../public/media/images/crafting/engagementBox.jpeg';
@@ -82,7 +81,7 @@ try {
 <p style="margin: 0; max-width: 603px">I’m a Senior Mechanical Engineer on the Drive Unit team at Lucid Motors, where I lead sustaining engineering across the Air, Gravity and Sapphire programs. When something goes wrong in production or in the field, I reproduce it on the bench, trace it to the root cause, and drive the fix through validation and into production.</p>
 <p style="margin: 0; max-width: 603px">The cause is not always the part. Often it is the process around it: what a supplier can hold, how much an assembly varies, how a feature gets inspected, or how a technician services it. I fix whichever one is actually failing.</p>
 <p style="margin: 0; max-width: 603px">I studied mechanical engineering at Texas A&amp;M and UC Berkeley, and interned at Northrop Grumman, ExxonMobil and Boeing, where I built debris shields for the 777X flight-test fleet.</p>
-<p style="margin: 0; max-width: 603px">Outside work I build things end to end: a chessboard that moves its own pieces, a walnut chair cut by hand, and the software I run my days on. I also care about community. I grew Texas A&amp;M’s SHPE chapter past 400 members, and today I lead Lucid’s HOLA employee resource group.</p>
+<p style="margin: 0; max-width: 603px">Outside work I build things end to end: a chessboard that moves its own pieces, a walnut chair cut by hand, and the software I run my days on. I also care about community. I grew Texas A&amp;M’s SHPE chapter past 400 members, and today I am President of HOLA, an employee resource group at Lucid.</p>
 </div>
 <div class="rise" style="display: flex; flex-wrap: wrap; gap: 14px; animation-delay: 320ms">
 <a href="/media/documents/Duarte-Joshua.pdf" class="mono" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; background: #F2EFE8; color: #121110; font-size: 16px; text-decoration: none">Résumé (PDF)</a>
@@ -101,10 +100,10 @@ try {
 </div>
 </section>
 
-<div class="asm" id="asm" style="margin-top: 96px">
-<section class="scrolly" aria-label="How I work" style="height: 1500px">
-<div class="stick" style="position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 24px 40px; align-items: center; padding: 40px 40px 32px">
-<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<div class="asm" id="asm">
+<section class="scrolly" aria-label="How I work">
+<div class="stick">
+<div class="ex-text">
 <h2 class="cond" style="margin: 0; font-weight: 600; font-size: clamp(52px, 6.4vw, 96px); line-height: 0.92; color: #F2EFE8">Take it <span style="color: #F0894A">apart</span>.</h2>
 <p style="margin: 0; max-width: 520px">Gambit is a chessboard I built that moves its own pieces. It took woodworking, electronics and code, so every layer leads to more of my work. Pick a layer to see where it goes.</p>
 <div aria-label="Parts list" style="margin-top: 4px">
@@ -115,15 +114,17 @@ try {
 </div>
 </div>
 
-<figure class="fig" style="flex: 1.25 1 480px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 8px">
+<div class="ex-run">
+<figure class="fig">
 <div id="view-iso">
-<div style="position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 680 / 740">
+<div class="ex-draw">
 <svg viewBox="0 0 680 740" role="img" aria-label="Exploded isometric drawing of the Gambit chessboard: playing surface, sensor grid, gantry and enclosure" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
 <defs>
 <pattern id="chk" x="45" y="35" width="45" height="45" patternUnits="userSpaceOnUse"><rect width="22.5" height="22.5" style="fill: #DCD7CD"></rect><rect x="22.5" y="22.5" width="22.5" height="22.5" style="fill: #DCD7CD"></rect></pattern>
 <pattern id="grd" x="45" y="35" width="22.5" height="22.5" patternUnits="userSpaceOnUse"><path d="M22.5 0H0V22.5" style="fill: none; stroke: #6E6961; stroke-width: 0.6"></path><circle cx="11.25" cy="11.25" r="2.4" style="fill: #DCD7CD"></circle></pattern>
 <marker id="arr" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1.5 10 5 0 8.5z" style="fill: #DCD7CD"></path></marker>
 </defs>
+<g class="whole">
 <g class="callout" style="stroke: #6E6961; stroke-width: 0.8; stroke-dasharray: 12 3 2 3; fill: none">
 <path d="M83.5 165V510"></path><path d="M533.8 175V520"></path><path d="M317.3 300V645"></path>
 </g>
@@ -172,6 +173,7 @@ try {
 <text x="440" y="660" transform="rotate(-30 440 660)" style="text-anchor: middle">25.0</text>
 <text x="570" y="537">2.5</text>
 </g>
+</g>
 </svg>
 <button type="button" class="balloon callout b1" aria-label="Item 1, playing surface: workshop" aria-pressed="false" data-pin="1" style="left: 92.94%; top: 20.27%">1</button>
 <button type="button" class="balloon callout b2" aria-label="Item 2, sensor grid and chess engine: software" aria-pressed="false" data-pin="2" style="left: 92.94%; top: 37.16%">2</button>
@@ -180,14 +182,16 @@ try {
 </div>
 </div>
 <div id="view-photo" hidden>
-<Image src={gambit} alt="Render of Gambit with the playing surface lifted off the gantry and enclosure" width={1100} style="display: block; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 680 / 740; object-fit: cover; " />
+<Image src={gambit} alt="Render of Gambit with the playing surface lifted off the gantry and enclosure" width={1100} style="display: block; width: 100%; margin: 0 auto; aspect-ratio: 680 / 740; object-fit: cover" />
 </div>
+<p class="ex-now" aria-hidden="true"><span class="n0">Keep scrolling to take it apart</span><span class="n1">1 · Playing surface</span><span class="n2">2 · Sensor grid and engine</span><span class="n3">3 · CoreXY gantry</span><span class="n4">4 · Enclosure</span></p>
 <figcaption class="cap" style="text-align: center">Gambit, current version. Dimensions in inches.</figcaption>
 <div role="group" aria-label="View" style="display: flex; justify-content: center">
 <button type="button" class="seg on" aria-pressed="true" data-view="iso">Drawing</button>
 <button type="button" class="seg" aria-pressed="false" data-view="photo" style="border-left: 0">Render</button>
 </div>
 </figure>
+</div>
 </div>
 </section>
 </div>
@@ -225,11 +229,6 @@ try {
 <Image class="detail" src={gimbal} alt="Webcam mounted on a three-axis slider and gimbal" width={480} style="display: block; width: 100%; height: 220px; object-fit: cover; margin-bottom: 6px" />
 <span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1.05; color: #F2EFE8">Webcam gimbal</span>
 <span style="max-width: 300px">Three axes and 20 in of travel, from parts on hand.</span>
-</a>
-<a href="/work/scissor-lift/" style="display: flex; flex-direction: column; gap: 10px; color: #D8D3CA; text-decoration: none">
-<Image class="detail" src={scissor} alt="Scissor lift with a printed green base, crossed aluminum arms and a machined aluminum top" width={480} style="display: block; width: 100%; height: 220px; object-fit: cover; margin-bottom: 6px" />
-<span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1.05; color: #F2EFE8">Scissor lift</span>
-<span style="max-width: 300px">Lifts 9 kg, with 208 mm of travel, from one rod, one bar and one plate.</span>
 </a>
 <div style="display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 28px; background: #1B1A18">
 <span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1.1; color: #F2EFE8">Lucid drive units</span>
@@ -351,6 +350,7 @@ try {
 
 <script>
   import '../dc/H-Tools.js';
+  import '../feel/apart.js';
 
   // Links to sections of the previous home page land on the matching section here.
   const moved: Record<string, string> = { aboutMeSection: 'about', projectSection: 'hardware', experienceSection: 'experience', recognitionSection: 'experience' };

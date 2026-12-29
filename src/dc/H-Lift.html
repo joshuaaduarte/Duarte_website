@@ -9,7 +9,7 @@
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
-<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 660px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">One rod, one bar and one plate of aluminum. Make a lift that folds under 50 mm, rises 200 mm and carries 9 kg.</p>
+<p class="cond" style="flex: 1 1 460px; margin: 0; max-width: 660px; font-weight: 500; font-size: 38px; line-height: 1.1; color: #F2EFE8">One rod, one bar and one plate of aluminum. Make a lift that folds under 50 mm and rises 200 mm.</p>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 14px">
 <p style="margin: 0; max-width: 603px">A term project for the materials and manufacturing lab. We designed it from scratch: the top plate cut on the bandsaw, bent and slotted on the mill, four arms cut from the bar, a 3D-printed base, and the threaded rod down the middle as a lead screw. Turn the rod and a printed block pulls the arm ends together.</p>
 <p style="margin: 0; max-width: 603px"><a href="/media/documents/projectDocs/Scissorlift%20Report.pdf">Read the report (PDF) →</a></p>
@@ -22,11 +22,9 @@
 <div class="zh"><span>D1</span><h2>Inspection report</h2><i></i></div>
 <div style="border: 1px solid #5A564F; border-bottom: 0">
 <div class="zrow hd"><span>Requirement</span><span>Asked for</span><span>Measured</span><span style="text-align: right">Result</span></div>
-<div class="zrow"><span>Carry the test weight, 6 × 8 in footprint</span><span>9 kg</span><span>Lifted it</span><span class="ok">Accept</span></div>
 <div class="zrow"><span>Vertical travel</span><span>200 mm or more</span><span>208.17 mm</span><span class="ok">Accept</span></div>
 <div class="zrow"><span>Height when closed</span><span>Under 50 mm</span><span>47.43 mm</span><span class="ok">Accept</span></div>
 <div class="zrow"><span>Raised and lowered by hand</span><span>Yes</span><span>Lead screw, 20 threads per inch</span><span class="ok">Accept</span></div>
-<div class="zrow"><span>Deflection under load</span><span>As low as possible</span><span>4.41 mm</span><span class="ok" style="color: #A49F96">Recorded</span></div>
 <div class="zrow"><span>Weight of the lift</span><span>As low as possible</span><span>957 g</span><span class="ok" style="color: #A49F96">Recorded</span></div>
 </div>
 
@@ -43,7 +41,7 @@
 <div class="ztile"><span>Travel</span><span>{{ travel }}</span><span>mm of 208.17</span></div>
 <div class="ztile"><span>Arm angle</span><span>{{ ang }}</span><span>degrees from flat</span></div>
 <div class="ztile"><span>Turns of the rod so far</span><span>{{ turns }}</span><span>at 1.27 mm per turn</span></div>
-<div class="ztile hot"><span>Push needed from the screw</span><span>{{ force }}</span><span>N, to hold 9 kg here</span></div>
+<div class="ztile hot"><span>Push needed from the screw</span><span>{{ force }}</span><span>times the weight on top</span></div>
 </div>
 <p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">{{ liftNote }}</p>
 </div>
@@ -74,7 +72,7 @@
 </div>
 <div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
 <div class="zh"><span>D5</span><h2>What we would change</h2><i></i></div>
-<p style="margin: 0; max-width: 603px">A small groove at the end of each slot, so the arms cannot slide back when the weight goes on. That is where the 4.41 mm came from. Less infill and a grid of holes to take weight out. And a motor on the rod, because the fine thread made it slow to raise by hand.</p>
+<p style="margin: 0; max-width: 603px">A small groove at the end of each slot, so the arms cannot slide back when the weight goes on. Less infill and a grid of holes to take weight out. And a motor on the rod, because the fine thread made it slow to raise by hand.</p>
 </div>
 </div>
 

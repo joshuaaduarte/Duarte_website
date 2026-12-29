@@ -184,7 +184,7 @@
     "cat": "hardware",
     "img": "images/projects/scissorLift.jpg",
     "alt": "Manufactured scissor lift",
-    "desc": "A scissor lift built to practice additive and subtractive manufacturing, including 3D printing, lathe, and mill operations. It lifted 9 kg and traveled 208 mm.",
+    "desc": "A scissor lift built to practice additive and subtractive manufacturing, including 3D printing, lathe, and mill operations.",
     "link": "/work/scissor-lift/",
     "linkKind": "Case study"
   },
