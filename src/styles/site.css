@@ -254,7 +254,7 @@ a:has(>.cap){text-decoration:none}
 .ex2{transform:translateY(calc(var(--e2,0)*212px))}
 .ex3{transform:translateY(calc(var(--e3,0)*107px))}
 .whole{transform-origin:308px 530px;transform:translateY(calc(var(--whole,0)*-150px)) scale(calc(1 + var(--whole,0)*.28))}
-.carriage{transform:translateY(calc(var(--car,0)*-90px))}
+.carriage{transform:translateY(calc(var(--car,0)*-85px))}
 .callout{opacity:var(--notes,1)}
 .ex-now{display:none}
 .moves .balloon{transition:background .2s,color .2s}
