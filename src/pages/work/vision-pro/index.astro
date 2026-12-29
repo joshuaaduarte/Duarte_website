@@ -1,15 +1,234 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import Piece from '../../../components/Piece.astro';
+
+// The steps follow Josh's 2023 unboxing animation. `at` is the picture each one rests on, out
+// of the 145 in public/img/vision-pro/unbox (every fourth frame of the original).
+const steps = [
+  { at: 13, name: 'The lid', text: 'I wanted the glass front to be the main feature, so it gets the top face. The name goes on the front and back, the logo on the sides. The lid should slide off slowly, the way every Apple box does.' },
+  { at: 48, name: 'Paper first', text: 'I wanted the headset facing up, which leaves the glass exposed. So the first thing you lift out is the documentation packet. It doubles as a cover.' },
+  { at: 72, name: 'The reveal', text: 'The headset rests on a ledge that supports its aluminum frame. The rim around it is wide enough to get your fingers in and lift.' },
+  { at: 97, name: 'The hidden handle', text: 'How do you get the tray out? The power cable is coiled in the space inside the light blocker. Lift it by its paper wrap and the whole tray comes with it.' },
+  { at: 115, name: 'Everything it needs', text: 'The battery sits beside two boxes for the bands. I expected several band styles, and a box is easy to swap on the packing line.' },
+  { at: 127, name: 'Under the boxes', text: 'The 30 W adapter and the 1 m cable wait underneath, each in its own pocket.' },
+  { at: 144, name: 'All of it, laid out', text: 'Every part of the package in one view. This was the first animation I made in Fusion 360.' },
+];
+const src = (n: number, size: 'l' | 's' = 'l') => `/img/vision-pro/unbox/${size}/${String(n).padStart(3, '0')}.webp`;
+
+const parts = [
+  { name: 'Outer box', from: 'sketch-box', to: 'part-box', fromAlt: 'Line sketch of the box with the headset on top and the name on the front', toAlt: 'Render of the finished white box', text: 'Drawn on day four, rendered on day seven. The headset on top, the name in front, the logo on the side.' },
+  { name: 'Headset tray', from: 'sketch-tray', to: 'part-tray', fromAlt: 'Sketch of the headset tray from above and in section, with notes on where the frame rests', toAlt: 'CAD model of the pulp tray, with the coiled cable sitting in the middle', text: 'The idea comes from the AirPods box: hold the product by its shape and leave a gap for fingers.' },
+  { name: 'Accessory tray', from: 'sketch-accessories', to: 'part-accessories', fromAlt: 'Eight color-coded layouts for the accessories, with the chosen one circled', toAlt: 'CAD model of the accessory tray with the battery and two band boxes in place', text: 'I drew eight layouts and circled one. It is the most symmetrical, and the logo on the battery reads upright.' },
+];
+
+const layers = [
+  ['Lid and base', 'Fiberboard with a white embossed wrap', 'The wrap goes on by hand. It is the one part that can’t be recycled.'],
+  ['Documentation', 'Cardstock', 'Covers the glass.'],
+  ['Both trays', 'Molded pulp', 'The same family as egg cartons, pressed wet in a mold. The corners are rounded because the press can’t hold a sharp edge.'],
+  ['Band boxes and cable wraps', 'Cardstock', 'Die cut and glued.'],
+  ['Battery and adapter wraps', 'Glassine', 'Foggy, like the wraps in other Apple boxes.'],
+  ['Support', 'Folded cardboard', 'Touches the accessory tray where it would otherwise float.'],
+];
 ---
-<Base title="Vision Pro packaging · Joshua Duarte" description="Seven days to design the box for a headset that had not shipped yet: research, concepts, CAD, tolerance stack-up and a stacking check.">
-<Piece name="H-Pack" minHeight="2600px" fallback="This page needs JavaScript. The original write-up is at /blog/visionPro.html." />
+<Base title="Vision Pro packaging · Joshua Duarte" description="Apple had announced the Vision Pro but not shipped it, so I gave myself seven days to design the box. Scroll to unbox it.">
+<div class="vp">
+
+<header class="vp-head">
+  <div>
+    <h1 class="cond">Vision Pro packaging</h1>
+    <p class="cond vp-lead">Apple had announced the headset but not shipped it. I gave myself seven days to design the box.</p>
+  </div>
+  <div class="vp-intro">
+    <p>I had just finished my master’s at Berkeley and wanted to try product design on something with no answer key. Nobody outside Apple had seen the real package.</p>
+    <p class="vp-quiet">Personal project, summer 2023. A concept, not made for or with Apple.</p>
+  </div>
+</header>
+
+<section class="vp-unbox" id="unbox" aria-labelledby="unbox-h">
+  <h2 class="cond" id="unbox-h">Unbox it</h2>
+  <div class="vp-film">
+    <div class="vp-stage"><div><img src={src(13)} alt="Render of the white Vision Pro box I designed, with the headset on the lid" width="1080" height="864" /><canvas width="1080" height="864" role="img" aria-label="The box opening as you scroll"></canvas></div></div>
+    <ol class="vp-steps">
+      {steps.map((s) => (
+        <li data-at={s.at}>
+          <img src={src(s.at)} alt="" width="1080" height="864" loading="lazy" />
+          <div>
+            <h3 class="cond">{s.name}</h3>
+            <p>{s.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<section class="vp-sec" aria-labelledby="sketch-h">
+  <h2 class="cond" id="sketch-h">From sketch to part</h2>
+  <div class="vp-pairs">
+    {parts.map((p) => (
+      <article>
+        <div class="vp-pair">
+          <img src={`/img/vision-pro/${p.from}.webp`} alt={p.fromAlt} width="1200" height="900" loading="lazy" />
+          <img src={`/img/vision-pro/${p.to}.webp`} alt={p.toAlt} width="1200" height="900" loading="lazy" />
+        </div>
+        <h3 class="cond">{p.name}</h3>
+        <p>{p.text}</p>
+      </article>
+    ))}
+  </div>
+</section>
+
+<section class="vp-sec" aria-labelledby="made-h">
+  <h2 class="cond" id="made-h">What it’s made of</h2>
+  <div class="vp-made">
+    <img src="/img/vision-pro/exploded.webp" alt="Exploded render of the package, from the lid at the top to the base at the bottom" width="500" height="1040" loading="lazy" />
+    <dl>
+      {layers.map(([a, b, c]) => <div><dt class="cond">{a}</dt><dd><b>{b}.</b> {c}</dd></div>)}
+    </dl>
+  </div>
+</section>
+
+<section class="vp-sec" aria-labelledby="stack-h">
+  <h2 class="cond" id="stack-h">Will the bottom box survive?</h2>
+  <div class="vp-load" id="stack">
+    <div class="vp-pile" aria-hidden="true">
+      <div class="vp-limit"><span>180 cm, a full cargo stack</span></div>
+      <div class="vp-boxes">{Array.from({ length: 12 }, (_, i) => <i class={i < 10 ? 'on' : ''}></i>)}</div>
+    </div>
+    <div class="vp-say">
+      <p>Boxes fly stacked. Air cargo goes up to about 180 cm, which is ten of these. The one at the bottom carries the rest.</p>
+      <label for="pile-n">Boxes in the stack: <output for="pile-n" id="pile-out">10</output></label>
+      <input id="pile-n" type="range" min="1" max="12" value="10" />
+      <p class="cond vp-big" id="pile-big" aria-live="polite">21 kg on the bottom lid</p>
+      <p id="pile-note">This is the case I designed for: 207 N, with a safety factor of 1.5, so 311 N. By hand calculation it holds.</p>
+    </div>
+  </div>
+</section>
+
+<section class="vp-sec vp-two">
+  <div>
+    <h2 class="cond">What I had to guess</h2>
+    <p>The headset’s size came from the AR file on Apple’s site, scaled up until the front measured 158 mm. Its weight, 454 g, was a rumor. I couldn’t find what pulp Apple uses, so I used a published one. That put the finished box at 308 × 248 × 168 mm and about 2.3 kg.</p>
+  </div>
+  <div>
+    <h2 class="cond">What I would redo</h2>
+    <p>Drawings for every part, a simulation of the stacking load instead of a hand calculation, and a statistical look at which fits would fail first. I would also model the embossed wrap.</p>
+    <p><a href="/blog/visionPro.html">Read the original day-by-day write-up →</a></p>
+  </div>
+</section>
+</div>
+
 <nav aria-label="More" class="pg-next">
   <a href="/work/gimbal/"><span class="mono">Next →</span><span class="cond">Webcam gimbal</span></a>
   <a href="/work/treadmill/"><span class="mono">Read →</span><span class="cond">Omni-directional treadmill</span></a>
   <a href="/work/"><span class="mono">See →</span><span class="cond">All work</span></a>
 </nav>
 </Base>
+
 <script>
-  import '../../../dc/H-Pack.js';
+  import '../../../feel/unbox.js';
+
+  // The stack: 2.346 kg a box, 168 mm tall, 9.81 m/s².
+  const range = document.getElementById('pile-n') as HTMLInputElement;
+  const boxes = document.querySelectorAll('.vp-boxes i');
+  const put = (id: string, text: string) => { document.getElementById(id)!.textContent = text; };
+  const show = () => {
+    const n = Number(range.value);
+    const kg = (n - 1) * 2.346;
+    const newtons = kg * 9.81;
+    boxes.forEach((b, i) => b.classList.toggle('on', i < n));
+    document.getElementById('stack')!.classList.toggle('over', n > 10);
+    put('pile-out', String(n));
+    put('pile-big', n === 1 ? 'Nothing on the lid yet' : `${kg < 10 ? kg.toFixed(1) : Math.round(kg)} kg on the bottom lid`);
+    put('pile-note', n === 1 ? 'Add boxes to load it.'
+      : n < 10 ? `${Math.round(newtons)} N, under the 311 N I designed for.`
+      : n === 10 ? 'This is the case I designed for: 207 N, with a safety factor of 1.5, so 311 N. By hand calculation it holds.'
+      : `${(n * 16.8).toFixed(0)} cm is taller than the cargo stack. The lid would see ${Math.round(newtons)} N, still under the 311 N I designed for.`);
+  };
+  range.addEventListener('input', show);
+  show();
 </script>
+
+<style is:global>
+.vp{font-size:18px;line-height:1.6;color:#D8D3CA}
+.vp p{margin:0;max-width:33em}
+.vp h2{margin:0;font-weight:600;font-size:clamp(40px,4.4vw,60px);line-height:1;color:#F2EFE8}
+.vp h3{margin:0;font-weight:600;font-size:30px;line-height:1.1;color:#F2EFE8}
+.vp-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:24px 56px;padding:48px 40px 32px}
+.vp-head>div{display:flex;flex-direction:column;gap:20px}
+.vp-head>div:first-child{flex:1.5 1 520px;min-width:0}
+.vp-intro{flex:1 1 340px;min-width:0}
+.vp-head h1{margin:0;font-weight:700;font-size:clamp(52px,6.4vw,88px);line-height:.95;color:#F2EFE8}
+.vp-lead{font-weight:500;font-size:clamp(26px,2.6vw,36px);line-height:1.14;color:#F2EFE8}
+.vp-quiet{font-size:16px;color:#A49F96}
+.vp-sec{padding:112px 40px 0;display:flex;flex-direction:column;gap:36px}
+
+.vp-unbox{padding:0 40px}
+.vp #unbox-h{font-size:26px!important;color:#F0894A}
+.vp-stage{display:none}
+.vp-steps{list-style:none;margin:36px 0 0;padding:0;display:grid;gap:56px 32px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.vp-steps li>div{display:flex;flex-direction:column;gap:12px;padding-top:16px}
+.vp-steps img{display:block;width:100%;height:auto}
+.moves .vp-film{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);gap:0 56px;align-items:start}
+.moves .vp-film{margin-top:24px}
+.moves .vp-stage{display:block;position:sticky;top:var(--mid,4vh)}
+.moves .vp-stage>div{position:relative;width:min(100%,calc(92vh*1.25));aspect-ratio:5/4}
+.vp-stage img,.vp-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.moves .vp-steps{display:block;margin:0}
+.moves .vp-steps img{display:none}
+.moves .vp-steps li{min-height:80vh;display:flex;align-items:center}
+.moves .vp-steps li>div{padding:0;opacity:.35;transition:opacity .3s}
+.moves .vp-steps li.now>div{opacity:1}
+.moves .vp-steps h3{font-size:clamp(36px,3.6vw,52px)}
+
+.vp-pairs{display:flex;flex-direction:column;gap:64px}
+.vp-pairs article{display:flex;flex-direction:column;gap:12px}
+.vp-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+.vp-pair img{display:block;width:100%;height:auto}
+
+.vp-made{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:40px 64px;align-items:center}
+.vp-made img{display:block;width:100%;height:auto}
+.vp-made dl{margin:0;display:flex;flex-direction:column}
+.vp-made dl>div{padding:20px 0;border-bottom:1px solid #2C2A27}
+.vp-made dt{font-weight:600;font-size:28px;line-height:1.1;color:#F2EFE8}
+.vp-made dd{margin:6px 0 0;max-width:33em}
+.vp-made b{font-weight:500;color:#F2EFE8}
+
+.vp-load{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:40px 64px;align-items:center}
+.vp-pile{--u:2.2px;position:relative;height:calc(var(--u)*212);background:#1B1A18}
+.vp-boxes{position:absolute;left:66%;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column-reverse}
+.vp-boxes i{box-sizing:border-box;display:block;width:calc(var(--u)*30.8);height:calc(var(--u)*16.8);background:#E9E6E0;border-top:1px solid #A49F96;opacity:0;transform:translateY(-22px);transition:opacity .2s,transform .28s cubic-bezier(.2,.7,.2,1)}
+.vp-boxes i.on{opacity:1;transform:none}
+.vp-boxes i:first-child{background:#E8763A}
+.vp-limit{position:absolute;left:0;right:0;bottom:calc(var(--u)*180);border-top:1px dashed #A49F96;z-index:1}
+.vp-limit span{position:absolute;left:14px;bottom:6px;font-size:14px;line-height:1.2;color:#D8D3CA;background:#1B1A18}
+.vp-load.over .vp-limit{border-color:#F0894A}
+.vp-load.over .vp-limit span{color:#F0894A}
+.vp-say{display:flex;flex-direction:column;gap:16px}
+.vp-say label{margin-top:8px;font-weight:500;color:#F2EFE8}
+.vp-say input{width:100%;max-width:520px;height:44px;margin:0;accent-color:#F0894A;cursor:pointer}
+.vp .vp-big{font-weight:600;font-size:clamp(34px,3.6vw,48px);line-height:1.05;color:#F2EFE8}
+#pile-note{min-height:4.8em}
+
+.vp-two{flex-direction:row;flex-wrap:wrap;gap:56px 64px;padding-bottom:80px}
+.vp-two>div{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:20px}
+
+@media (max-width:860px){
+.vp-head{padding:32px 20px 28px}
+.vp-sec{padding:80px 20px 0}
+.vp-unbox{padding:0 20px}
+.vp-two{padding-bottom:64px}
+.moves .vp-film{display:block;margin:20px -20px 0}
+.moves .vp-stage{top:0;z-index:1;background:#121110}
+.moves .vp-stage>div{width:100%}
+.moves .vp-steps{padding:0 20px}
+.moves .vp-steps li{min-height:62vh;min-height:62svh}
+.moves .vp-steps li:last-child{min-height:50vh;min-height:50svh}
+.vp-pair{grid-template-columns:1fr}
+.vp-made,.vp-load{grid-template-columns:minmax(0,1fr)}
+.vp-made img{max-width:320px;margin:0 auto}
+.vp-pile{--u:1.5px}
+#pile-note{min-height:6.4em}
+}
+@media (max-width:1000px) and (max-height:480px){.moves .vp-stage{position:static}}
+@media (prefers-reduced-motion:reduce){.vp-boxes i{transition:none}}
+</style>
