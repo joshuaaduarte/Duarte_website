@@ -1,18 +1,18 @@
 .hq .qseg{display:flex;flex-wrap:wrap;border:1.5px solid #5A564F;width:max-content;max-width:100%}
-.hq .qbtn{min-height:52px;padding:0 22px;border:0;border-right:1px solid #5A564F;background:transparent;color:#D8D3CA;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.hq .qbtn{min-height:52px;padding:0 22px;border:0;border-right:1px solid #5A564F;background:transparent;color:#D8D3CA;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:15px;cursor:pointer;font-weight:500}
 .hq .qbtn:last-child{border-right:0}
 .hq .qbtn:hover{color:#F0894A}
 .hq .qbtn.on{background:#F2EFE8;color:#121110}
 .hq .qop{display:grid;grid-template-columns:64px minmax(0,1fr) 110px;gap:14px;padding:16px 18px;border-bottom:1px solid #2C2A27;align-items:baseline;text-decoration:none;color:#D8D3CA}
 .hq a.qop:hover{background:#1B1A18;color:#D8D3CA}
-.hq .qop .op{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;color:#A49F96}
+.hq .qop .op{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96}
 .hq .qop b{display:block;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:26px;line-height:1.1;color:#F2EFE8}
 .hq a.qop:hover b{color:#F0894A}
-.hq .qop .tm{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96;text-align:right}
+.hq .qop .tm{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96;text-align:right}
 .hq .qsec{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;padding:9px 14px;border-bottom:1px solid #2C2A27;font-size:16px;align-items:baseline}
 .hq .qsec.off{color:#5A564F}
-.hq .qsec .n{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;color:#A49F96}
-.hq .qsec .st{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#A49F96}
+.hq .qsec .n{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96}
+.hq .qsec .st{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96}
 .hq .qsec.top .st{color:#F0894A}
 @keyframes qin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:no-preference){.hq .qfade{animation:qin .3s ease-out both}}

@@ -28,7 +28,7 @@ this.hist.push(Math.hypot(p.x, p.y)); if (this.hist.length > 480) this.hist.shif
 cells() { const p = this.p, fx = 2 * p.x / A, fy = 2 * p.y / A; return [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(c => 25 * (1 + c[0] * fx) * (1 + c[1] * fy)); }
 paint() {
 const p = this.p, s = 150 / (A / 2), X = 200 + p.x * s, Y = 200 + p.y * s, c = this.cells();
-if (this.pel) { let o = '<svg viewBox="0 0 400 400" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="JetBrains Mono, monospace" font-size="11">';
+if (this.pel) { let o = '<svg viewBox="0 0 400 400" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="Barlow, sans-serif" font-size="11">';
 o += '<rect x="50" y="50" width="300" height="300" stroke="#D8D3CA" stroke-width="1.5" fill="#1B1A18"/>';
 o += '<path d="M200 40v320M40 200h320" stroke="#5A564F" stroke-dasharray="10 4 2 4"/><circle cx="200" cy="200" r="30" stroke="#5A564F" stroke-dasharray="3 4"/>';
 [[50, 50], [350, 50], [50, 350], [350, 350]].forEach((q, i) => { const r = 6 + c[i] * 0.28; o += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + r.toFixed(1) + '" fill="#161514" stroke="#F2EFE8" stroke-width="1.5"/><text x="' + q[0] + '" y="' + (q[1] < 200 ? q[1] - r - 6 : q[1] + r + 15) + '" fill="#A49F96" text-anchor="middle">' + c[i].toFixed(0) + '%</text>'; });
@@ -36,7 +36,7 @@ const sp = Math.hypot(p.vx, p.vy); if (sp > 0.02) { const ax = X + p.vx / sp * M
 o += '<circle cx="' + X.toFixed(1) + '" cy="' + Y.toFixed(1) + '" r="13" fill="#2B1C12" stroke="#F0894A" stroke-width="2"/><circle cx="' + X.toFixed(1) + '" cy="' + Y.toFixed(1) + '" r="2.5" fill="#F0894A"/>';
 o += '<text x="200" y="392" fill="#A49F96" text-anchor="middle">TOP VIEW \u00B7 CORNERS SHOW SHARE OF WEIGHT</text></svg>'; this.pel.innerHTML = o; }
 if (this.tel) { const h = this.hist, W = 480, H = 90; let d = ''; h.forEach((v, i) => { d += (i ? 'L' : 'M') + (i / 479 * W).toFixed(1) + ' ' + (H - 8 - Math.min(1, v / 0.6) * (H - 16)).toFixed(1); });
-this.tel.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="JetBrains Mono, monospace" font-size="9"><path d="M0 ' + (H - 8) + 'H' + W + '" stroke="#5A564F"/>' + (d ? '<path d="' + d + '" stroke="#F0894A" stroke-width="1.6"/>' : '') + '<text x="6" y="13" fill="#A49F96">DISTANCE FROM CENTER \u00B7 LAST 8 S</text></svg>'; }
+this.tel.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;height:auto;border:1px solid #5A564F;background:#161514" fill="none" font-family="Barlow, sans-serif" font-size="9"><path d="M0 ' + (H - 8) + 'H' + W + '" stroke="#5A564F"/>' + (d ? '<path d="' + d + '" stroke="#F0894A" stroke-width="1.6"/>' : '') + '<text x="6" y="13" fill="#A49F96">DISTANCE FROM CENTER \u00B7 LAST 8 S</text></svg>'; }
 }
 renderVals() {
 const s = this.state, p = this.p, z = 1 / (2 * Math.sqrt(this.k * TAU));

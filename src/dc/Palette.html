@@ -12,9 +12,9 @@
 <sc-if value="{{ r.isHead }}"><div class="mono pal-head">{{ r.title }}</div></sc-if>
 <sc-if value="{{ r.isCmd }}">
 <button type="button" role="option" aria-selected="{{ r.on }}" class="{{ r.cls }}" onClick="{{ r.run }}">
-<span class="mono" style="font-size: 12px; color: #F0894A">{{ r.code }}</span>
+<span class="mono" style="font-size: 14px; color: #F0894A">{{ r.code }}</span>
 <span>{{ r.label }}</span>
-<span class="mono" style="font-size: 11px; color: #A49F96">{{ r.hint }}</span>
+<span class="mono" style="font-size: 14px; color: #A49F96">{{ r.hint }}</span>
 </button>
 </sc-if>
 </sc-for>
@@ -35,7 +35,7 @@
 <div style="white-space: pre-wrap; color: {{ l.color }}">{{ l.text }}</div>
 </sc-for>
 <div style="display: flex; align-items: center; gap: 10px">
-<label for="tq" style="color: #F0894A; white-space: nowrap">jd@sheet-01 ~ $</label>
+<label for="tq" style="color: #F0894A; white-space: nowrap">jd@home ~ $</label>
 <input id="tq" class="pal-tq" type="text" value="{{ cmd }}" onChange="{{ setCmd }}" onKeyDown="{{ termKey }}" autocomplete="off" autocapitalize="off" spellcheck="false">
 </div>
 </div>

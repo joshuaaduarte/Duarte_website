@@ -35,17 +35,17 @@ class Component extends DCLogic {
         pick: () => this.setCat(c)
       })),
       cards: list.map(i => ({
-        n: i.n, img: i.img, alt: i.alt, meta: i.no + ' · ' + i.c,
+        n: i.n, img: i.img, alt: i.alt, meta: i.c,
         cls: 'mcard' + (i.k === sel ? ' on' : ''), on: i.k === sel ? 'true' : 'false',
         pick: () => this.setState({ sel: i.k })
       })),
       sel: {
-        n: cur.n, img: cur.img, alt: cur.alt, meta: cur.no + ' · ' + cur.c,
+        n: cur.n, img: cur.img, alt: cur.alt, meta: cur.c,
         t: cur.t, mat: cur.mat, tools: cur.tools,
         tb: cur.tb, tbn: cur.tbn, hasTb: !!cur.tb
       },
       pos: (list.findIndex(x => x.k === sel) + 1) + ' of ' + list.length,
-      prev: () => this.move(-1), next: () => this.move(1)
+      only: list.length < 2, prev: () => this.move(-1), next: () => this.move(1)
     };
   }
 }

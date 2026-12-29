@@ -42,7 +42,7 @@ const over = s.solved || left === 0;
 const tests = this.T.map((t) => {
 const done = s.ran.indexOf(t.id) >= 0;
 const dis = done || s.solved || t.h > left;
-return { label: t.label, hrs: done ? 'Done' : t.h + ' h', cls: 'test' + (done ? ' done' : ''), disabled: dis, run: () => this.setState((st) => ({ ran: st.ran.concat([t.id]) })) };
+return { label: t.label, hrs: done ? 'Done' : t.h + ' h', cls: 'test' + (done ? ' done' : ''), disabled: dis, finding: done ? t.finding : '', run: () => this.setState((st) => ({ ran: st.ran.concat([t.id]) })) };
 });
 const calls = this.B.map((b) => {
 const wrong = s.wrong.indexOf(b.id) >= 0, right = s.solved && b.id === 'rods';

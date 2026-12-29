@@ -1,17 +1,4 @@
----
-const built = new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
----
 <footer id="contact" class="site-footer">
-  <div class="notes">
-    <div class="mono" style="font-size: 12px; color: #F2EFE8">Notes, unless otherwise specified</div>
-    <ol class="mono">
-      <li>All work shown is my own. Team projects say so.</li>
-      <li>Dimensions are in inches.</li>
-      <li>Do not scale drawing.</li>
-      <li>Break all sharp edges.</li>
-      <li>Se habla español.</li>
-    </ol>
-  </div>
   <div class="write">
     <h2 class="cond">Building something? Write to me.</h2>
     <div class="btns">
@@ -19,24 +6,16 @@ const built = new Date().toLocaleDateString('en-US', { month: 'short', year: 'nu
       <a href="https://www.linkedin.com/in/joshua-duarte/" class="cta line" rel="noopener">LinkedIn</a>
       <a href="https://github.com/joshuaaduarte" class="cta line" rel="noopener">GitHub</a>
     </div>
-    <nav aria-label="More pages" class="mono more">
-      <a href="/start/">Where to start</a>
-      <a href="/work/">All work</a>
-      <a href="/log/">Logbook: 60 days</a><a href="/work/workshop/">Workshop</a><a href="/bench/">On the bench</a><a href="/people/">People</a><a href="/reports/">Reports</a><a href="/lab/">Lab</a><a href="/blog/blog.html">Original blog</a>
-      <a href="/tools/">Maker toolbox</a>
-      <a href="/archive/">Previous site</a><a href="/revisions/">Site revisions</a><a href="/colophon/">Notes on this drawing</a>
-    </nav>
-    <div class="mono paper-pick" role="group" aria-label="Paper" data-paper-pick>
-      <span>Paper</span><button type="button" data-paper="" aria-pressed="true">Black line</button><button type="button" data-paper="vellum" aria-pressed="false">Vellum</button><button type="button" data-paper="blueprint" aria-pressed="false">Blueprint</button>
+  </div>
+  <nav id="more" aria-label="More pages" class="more">
+    <div><h3>Work</h3><a href="/work/">All work</a><a href="/work/workshop/">Workshop</a><a href="/bench/">On the bench</a><a href="/reports/">Reports</a></div>
+    <div><h3>Try</h3><a href="/play/">Play Gambit</a><a href="/lab/">Lab</a><a href="/tools/">Toolbox</a></div>
+    <div><h3>About</h3><a href="/start/">Where to start</a><a href="/people/">People</a><a href="/media/documents/Duarte-Joshua.pdf">Résumé</a></div>
+    <div><h3>Archive</h3><a href="/log/">Logbook</a><a href="/blog/blog.html">Original blog</a><a href="/archive/">Previous site</a><a href="/revisions/">Site revisions</a><a href="/colophon/">About this site</a></div>
+  </nav>
+  <div class="mono paper-pick" role="group" aria-label="Colors" data-paper-pick>
+      <span>Colors</span><button type="button" data-paper="" aria-pressed="true">Dark</button><button type="button" data-paper="vellum" aria-pressed="false">Vellum</button><button type="button" data-paper="blueprint" aria-pressed="false">Blueprint</button>
     </div>
-  </div>
-  <div class="mono titleblock">
-    <div><span>Drawn</span><b>J. Duarte</b></div>
-    <div><span>Date</span><b>{built}</b></div>
-    <div><span>Scale</span><b>1 : 1</b></div>
-    <div><span>Rev</span><b>A</b></div>
-    <div class="wide"><span>Title</span><b class="cond">joshuaduarte.com</b></div>
-  </div>
 </footer>
 <script>
   // The colors themselves come from scripts/paper.mjs at build time.

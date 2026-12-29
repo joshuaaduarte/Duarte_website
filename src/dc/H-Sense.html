@@ -3,10 +3,9 @@
 <section id="sense" aria-label="How the board sees" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">S</span>
-<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">How the board sees</h1>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">Gambit · sensing grid · summer 2022</span>
+<h1 class="cond" style="margin: 0; font-weight: 700; font-size: clamp(52px, 6.4vw, 88px); line-height: 0.95; color: #F2EFE8">How the board sees</h1>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">Gambit · sensing grid · summer 2022</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
@@ -27,7 +26,7 @@
 </div>
 <div style="flex: 1.1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <p style="margin: 0; max-width: 560px">Drag the piece. Each dot is a sensor, and it grows with the field it feels. Slide it between two squares and watch what the board can and cannot tell.</p>
-<label class="mono" for="hz-z" style="font-size: 11px; color: #A49F96">Acrylic thickness · {{ zTxt }} in</label>
+<label class="mono" for="hz-z" style="font-size: 14px; color: #A49F96">Acrylic thickness · {{ zTxt }} in</label>
 <input id="hz-z" class="zsl" type="range" min="5" max="45" step="1" value="{{ zRaw }}" onInput="{{ setZ }}" onChange="{{ setZ }}">
 <div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
 <div class="ztile"><span>Strongest sensor</span><span>{{ sq }}</span><span>{{ sqNote }}</span></div>
@@ -44,17 +43,17 @@
 <div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
 <div style="flex: 1 1 420px; min-width: 0; max-width: 620px; display: flex; flex-direction: column; gap: 14px">
 <p class="cond" style="margin: 0; font-weight: 500; font-size: 28px; line-height: 1.18; color: #F2EFE8">&ldquo;The first two columns seemed to be fine, but as one progressed further into the far side of the matrix, the wires and hall effect sensors did not seem to be anywhere near where they were supposed to be.&rdquo;</p>
-<p class="mono" style="margin: 0; font-size: 11px; color: #A49F96">Day 57 · they were 0.25 to 0.5 in off, on a board about 18 in across</p>
+<p class="mono" style="margin: 0; font-size: 14px; color: #A49F96">Day 57 · they were 0.25 to 0.5 in off, on a board about 18 in across</p>
 <p style="margin: 0; max-width: 603px">I had soldered the grid using a printed template that covered two squares by two, moved along for each new section. Every move added a little error, and each section was placed from the one before it, so the error stacked. I knew it would. I did not expect how much.</p>
 <p style="margin: 0; max-width: 603px">It is the same lesson as dimensioning a drawing: measure everything from one edge and errors stay small, chain each feature off the last and they add up.</p>
 </div>
 <div style="flex: 1.1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 <div ref="{{ stackRef }}" role="img" aria-label="Eight sensor columns, where they should be and where they ended up"></div>
-<p class="mono" style="margin: -6px 0 0; font-size: 10px; color: #A49F96">Dashed: where the acrylic is cut · Solid: where the sensors landed · Not to scale</p>
+<p class="mono" style="margin: -6px 0 0; font-size: 14px; color: #A49F96">Dashed: where the acrylic is cut · Solid: where the sensors landed · Not to scale</p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px">
 <sc-for list="{{ ways }}" as="b" hint-placeholder-count="2"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.label }}</button></sc-for>
 </div>
-<label class="mono" for="hz-e" style="font-size: 11px; color: #A49F96">Error each time the template is placed · {{ eTxt }} in</label>
+<label class="mono" for="hz-e" style="font-size: 14px; color: #A49F96">Error each time the template is placed · {{ eTxt }} in</label>
 <input id="hz-e" class="zsl" type="range" min="0" max="20" step="1" value="{{ eRaw }}" onInput="{{ setE }}" onChange="{{ setE }}">
 <div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <div class="ztile hot"><span>Far column is off by</span><span>{{ far }}</span><span>in</span></div>

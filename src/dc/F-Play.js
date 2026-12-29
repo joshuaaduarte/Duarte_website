@@ -333,7 +333,7 @@ const hist = st.hist.concat([this.snapshot(st)]);
 this.setState({ hist, log: st.log.concat([{ n: st.log.length + 1, w: this.note(p, m), b: '…' }]), last: { f, t }, plies: st.plies.concat([this.name(f) + this.name(t) + m.promo]) });
 this.play(m, 'w', (np, reps) => {
 const over = this.ending(np, 'b', reps);
-if (over) { const log = this.state.log.slice(); log[log.length - 1] = Object.assign({}, log[log.length - 1], { b: '' }); this.setState({ over, log, busy: false, mover: '' }); if (/You win/.test(over)) window.dispatchEvent(new CustomEvent('gambit:won', { detail: { plies: this.state.plies, undos: this.state.undos } })); return; }
+if (over) { const log = this.state.log.slice(); log[log.length - 1] = Object.assign({}, log[log.length - 1], { b: '' }); this.setState({ over, log, busy: false, mover: '', carriage: 'Homed, magnet off' }); if (/You win/.test(over)) window.dispatchEvent(new CustomEvent('gambit:won', { detail: { plies: this.state.plies, undos: this.state.undos } })); return; }
 this.setState({ mover: 'think' });
 this.timer = setTimeout(() => this.blackMove(), 450);
 });
@@ -365,7 +365,7 @@ click: () => this.click(i)
 };
 });
 const pieces = st.pz.map((q) => ({
-cls: 'pz ' + q.c + (q.lift ? ' lift' : ''), d: S[q.t].d, det: S[q.t].det,
+cls: 'pz ' + q.c + (q.lift ? ' lift' : '') + (q.x < -1 || q.x > 8 ? ' off' : ''), d: S[q.t].d, det: S[q.t].det,
 tx: (q.x * 100).toFixed(1) + '%', ty: (q.y * 100).toFixed(1) + '%',
 sc: q.sc.toFixed(3), z: String(q.z)
 }));
@@ -390,7 +390,7 @@ rootCls: this.props.embed ? 'emb' : '',
 squares, pieces,
 trail: st.trail,
 xray: st.xray,
-xrayCls: 'btn' + (st.xray ? ' on' : ''), xrayOn: st.xray ? 'true' : 'false',
+xrayLabel: st.xray ? 'Bigger board' : 'Show the gantry', rigCls: 'rig' + (st.xray ? '' : ' bare'),
 toggleXray: () => this.setState({ xray: !this.state.xray }),
 gridCls: st.xray ? 'xr' : '',
 carCls: 'car' + (st.mag ? ' on' : ''),
@@ -404,10 +404,10 @@ rotA: (A * DEG).toFixed(1), rotB: (B * DEG).toFixed(1), gearS: gear(0.15, 0.18),
 },
 mA: { dir: dirTxt(spin.a), steps: Math.round(A * STEPS).toLocaleString('en-US'), on: spin.a !== 0 ? 'true' : '' }, mB: { dir: dirTxt(spin.b), steps: Math.round(B * STEPS).toLocaleString('en-US'), on: spin.b !== 0 ? 'true' : '' },
 rd: { xy: X.toFixed(2) + ', ' + Y.toFixed(2), a: fmt(A) + ' sq of belt', b: fmt(B) + ' sq of belt', mag: st.mag ? 'On' : 'Off', magColor: st.mag ? '#F0894A' : '#A49F96' },
-log: st.log, noMoves: st.log.length === 0,
+log: st.log.slice().reverse(), noMoves: st.log.length === 0,
 status: st.over || (st.promo ? 'Pick a piece to promote to' : st.mover === 'w' ? 'You’re moving' : st.mover === 'think' ? 'Gambit is thinking…' : st.mover === 'b' ? 'Gambit is moving' : check ? 'Check. Your move.' : st.sel >= 0 ? 'Pick a square' : 'Your move'),
 carriage: st.carriage,
-locked: st.busy,
+locked: st.busy ? 'true' : 'false',
 noUndo: st.hist.length === 0 || st.busy,
 undo: () => {
 const hh = this.state.hist; if (!hh.length || this.state.busy) return;

@@ -3,10 +3,9 @@
 <section id="pack" aria-label="Vision Pro packaging" style="padding: 56px 40px 64px; display: flex; flex-direction: column; gap: 40px">
 
 <div style="display: flex; align-items: center; gap: 18px">
-<span class="mono" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid #5A564F; font-size: 18px; color: #F2EFE8">B</span>
-<h1 class="cond" style="margin: 0; font-weight: 600; font-size: 52px; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; color: #F2EFE8">Vision Pro packaging</h1>
-<span style="flex: 1; border-bottom: 1px solid #5A564F"></span>
-<span class="mono" style="font-size: 12px; color: #A49F96">Detail B · June to July 2023 · personal project</span>
+<h1 class="cond" style="margin: 0; font-weight: 700; font-size: clamp(52px, 6.4vw, 88px); line-height: 0.95; color: #F2EFE8">Vision Pro packaging</h1>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 14px; color: #A49F96">June to July 2023 · personal project</span>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 24px 56px; align-items: flex-start">
@@ -33,7 +32,7 @@
 <sc-for list="{{ layers }}" as="l" hint-placeholder-count="6"><button type="button" class="{{ l.cls }}" aria-pressed="{{ l.on }}" onClick="{{ l.go }}"><span>{{ l.no }}</span><span><b>{{ l.name }}</b> · {{ l.mat }}</span></button></sc-for>
 </div>
 <div style="border-left: 2px solid #F0894A; padding: 4px 0 4px 20px; min-height: 150px">
-<div class="mono" style="font-size: 11px; color: #F0894A; padding-bottom: 8px">{{ layHead }}</div>
+<div class="mono" style="font-size: 14px; color: #F0894A; padding-bottom: 8px">{{ layHead }}</div>
 <p class="cond" style="margin: 0; max-width: 720px; font-weight: 500; font-size: 27px; line-height: 1.18; color: #F2EFE8">{{ layText }}</p>
 </div>
 </div>
@@ -56,7 +55,7 @@
 <div style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
 <div style="flex: 1 1 420px; min-width: 0; max-width: 600px; display: flex; flex-direction: column; gap: 14px">
 <p style="margin: 0; max-width: 603px">Cargo on a freight aircraft stacks to about 180 cm, so I assumed ten packages in a column: nine sitting on the one at the bottom. I treated the load as spread evenly over the lid and asked for a factor of safety of 1.5.</p>
-<label class="mono" for="hz-n" style="font-size: 11px; color: #A49F96">Packages in the column</label>
+<label class="mono" for="hz-n" style="font-size: 14px; color: #A49F96">Packages in the column</label>
 <input id="hz-n" class="zsl" type="range" min="1" max="12" step="1" value="{{ nRaw }}" onInput="{{ setN }}" onChange="{{ setN }}">
 <p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">{{ stackNote }}</p>
 </div>

@@ -1,0 +1,43 @@
+---
+// The menu. The page you are on tilts back and becomes the top layer of a stack,
+// and the rest of the site comes apart underneath it. src/feel/sheets.js moves it.
+import { sheets, loose } from '../data/sheets';
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+const isHere = (s: (typeof sheets)[number]) => here === s.href;
+const inside = sheets.find((s) => s.under.some((u) => here.startsWith(u)));
+const current = sheets.find(isHere);
+const others = sheets.filter((s) => s !== current);
+---
+<div class="set" id="set" role="dialog" aria-modal="true" aria-label="Site menu" hidden>
+  <div class="set-bar">
+    <button type="button" class="kbtn" data-set-search>Search <span class="set-key">⌘K</span></button>
+    <button type="button" class="kbtn" data-set-close>Close</button>
+  </div>
+  <div class="plate base" data-plate aria-hidden="true"><i class="s1"></i><i class="s2"></i></div>
+  {[...others].map((s, i) => (
+    <a class="plate" data-plate={i + 1} href={s.href} tabindex="-1" aria-hidden="true">
+      <i class="s1"></i><i class="s2"></i>
+      <span class="face">
+        <svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet">
+          {s.id === 'home' && <><rect x="98" y="16" width="46" height="62" /><path d="M16 22H70M16 34H70M16 54H84M16 62H84M16 70H64" /></>}
+          {s.id === 'work' && [0, 1, 2].flatMap((r) => [0, 1, 2, 3].map((c) => (r === 1 && c === 2 ? <circle class="hot" cx={c * 34 + 29} cy={r * 27 + 23} r="11" /> : <rect x={c * 34 + 15} y={r * 27 + 13} width="28" height="20" />)))}
+          {s.id === 'play' && <><rect x="40" y="10" width="80" height="80" />{Array.from({ length: 64 }, (_, k) => k).filter((k) => ((k >> 3) + k) % 2).map((k) => <rect class="sq" x={40 + (k % 8) * 10} y={10 + (k >> 3) * 10} width="10" height="10" />)}</>}
+          {s.id === 'tools' && <><circle cx="80" cy="50" r="38" /><circle class="dash" cx="80" cy="50" r="27" /><circle cx="80" cy="50" r="12" />{[0, 1, 2, 3, 4, 5].map((k) => <circle class={k === 0 ? 'hot' : ''} cx={(80 + 27 * Math.cos((k * Math.PI) / 3)).toFixed(2)} cy={(50 + 27 * Math.sin((k * Math.PI) / 3)).toFixed(2)} r="4.5" />)}</>}
+          {s.id === 'log' && Array.from({ length: 60 }, (_, k) => <circle class="dot" cx={17 + (k % 10) * 14} cy={15 + Math.floor(k / 10) * 14} r="2.6" />)}
+        </svg>
+      </span>
+    </a>
+  ))}
+  <nav aria-label="Site">
+    <ul class="set-list">
+      <li data-label="0"><button type="button" data-set-close><span class="cond n">You are here</span><span class="d">Back to this page</span></button></li>
+      {others.map((s, i) => <li data-label={i + 1}><a href={s.href}><span class="cond n">{s.name}</span><span class="d">{s === inside ? 'You are in this section' : s.note}</span></a></li>)}
+    </ul>
+    <ul class="set-loose mono">
+      {loose.map((l) => <li><a href={l.href}>{l.name}</a></li>)}
+    </ul>
+  </nav>
+</div>
+<script>
+  import '../feel/sheets.js';
+</script>
