@@ -248,6 +248,7 @@ a:has(>.cap){text-decoration:none}
 .ex-run{flex:1.35 1 480px;min-width:0}
 .fig{margin:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .ex-draw{position:relative;aspect-ratio:680/740}
+#view-photo img{height:auto}
 .ex-draw,#view-photo img{width:min(100%,860px,calc((100vh - 170px)*.92));margin:0 auto}
 .ex1{transform:translateY(calc(var(--e1,0)*305px))}
 .ex2{transform:translateY(calc(var(--e2,0)*212px))}
