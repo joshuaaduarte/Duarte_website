@@ -273,8 +273,8 @@
     var n = i + 1;
     stackFields.push({ id: 'n' + n, label: 'Name of row ' + n, kind: 'text', value: d[0], nolabel: true, placeholder: 'unused' });
     stackFields.push({ id: 'd' + n, label: 'Direction of row ' + n, value: d[1], options: [['+', '+'], ['-', '−']], nolabel: true });
-    stackFields.push({ id: 'v' + n, label: 'Nominal of row ' + n, value: d[2], step: 'any', nolabel: true });
-    stackFields.push({ id: 't' + n, label: 'Tolerance of row ' + n, value: d[3], step: 'any', nolabel: true });
+    stackFields.push({ id: 'v' + n, label: 'Nominal of row ' + n, value: d[2], as: 'mm', nolabel: true });
+    stackFields.push({ id: 't' + n, label: 'Tolerance of row ' + n, value: d[3], as: 'mm', nolabel: true });
   });
   TOOLS.push({
     id: 'stack', cat: 'Design', name: 'Tolerance stack',
@@ -321,14 +321,14 @@
     id: 'beam', cat: 'Design', name: 'Beam deflection',
     blurb: 'How far a bar, tube or printed arm sags under load, and how close it is to yielding.',
     fields: [
-      { id: 'kind', label: 'Support and load', value: 'cant-point', options: [['cant-point', 'Cantilever, load at the tip'], ['cant-udl', 'Cantilever, load spread evenly'], ['ss-point', 'Supported both ends, load at centre'], ['ss-udl', 'Supported both ends, load spread evenly']] },
+      { id: 'kind', label: 'Support and load', value: 'cant-point', options: [['cant-point', 'Cantilever, load at the tip'], ['cant-udl', 'Cantilever, load spread evenly'], ['ss-point', 'Supported both ends, load at centre'], ['ss-udl', 'Supported both ends, load spread evenly'], ['ff-point', 'Fixed both ends, load at centre'], ['ff-udl', 'Fixed both ends, load spread evenly']] },
       { id: 'len', label: 'Length', unit: 'mm', value: 300, step: 'any' },
       { id: 'load', label: 'Total load', value: 2, step: 'any' },
       { id: 'lu', label: 'Load unit', value: 'kgf', options: [['N', 'N'], ['kgf', 'kg'], ['lbf', 'lb']] },
       { id: 'mat', label: 'Material', value: 'al', options: Object.keys(MATERIALS).map(function (k) { return [k, MATERIALS[k][0]]; }) },
-      { id: 'sec', label: 'Section', value: 'rect', options: [['rect', 'Solid rectangle'], ['round', 'Solid round'], ['tube', 'Round tube'], ['rtube', 'Square tube']] },
-      { id: 'a', label: 'Width', unit: 'mm', value: 20, step: 'any', labelFn: function (v) { return { rect: 'Width', round: 'Diameter', tube: 'Outer diameter', rtube: 'Outer side' }[v.sec]; } },
-      { id: 'b', label: 'Height', unit: 'mm', value: 5, step: 'any', show: function (v) { return v.sec !== 'round'; }, labelFn: function (v) { return { rect: 'Height (in load direction)', tube: 'Inner diameter', rtube: 'Wall thickness' }[v.sec] || 'Height'; } }
+      { id: 'sec', label: 'Section', value: 'rect', options: [['rect', 'Solid rectangle'], ['round', 'Solid round'], ['tube', 'Round tube'], ['rtube', 'Square tube'], ['own', 'Known section, from a datasheet']] },
+      { id: 'a', label: 'Width', unit: 'mm', value: 20, step: 'any', labelFn: function (v) { return { rect: 'Width', round: 'Diameter', tube: 'Outer diameter', rtube: 'Outer side', own: 'Depth (in load direction)' }[v.sec]; } },
+      { id: 'b', label: 'Height', unit: 'mm', unitFn: function (v) { return v.sec === 'own' ? 'cm⁴' : 'mm'; }, value: 5, step: 'any', show: function (v) { return v.sec !== 'round'; }, labelFn: function (v) { return { own: 'Second moment I', rect: 'Height (in load direction)', tube: 'Inner diameter', rtube: 'Wall thickness' }[v.sec] || 'Height'; } }
     ],
     run: function (v) {
       if (!(v.len > 0)) return { error: 'Enter a length above zero.' };
@@ -341,12 +341,13 @@
       var r = C.beam(v.kind, P, v.len, mat[1] * 1000, s.I), stress = r.moment * s.c / s.I, ratio = Math.abs(stress) / mat[2];
       var tone = ratio < 0.5 ? 'good' : ratio < 1 ? 'warn' : 'bad';
       return {
+        deflection: r.deflection,
         status: [ratio < 0.5 ? 'Stress under half of yield' : ratio < 1 ? 'Stress above half of yield' : 'Stress above yield, expect it to bend or break', tone],
         tiles: [
           { k: 'Max deflection', v: sig(r.deflection, 3), u: 'mm', key: true, s: 'span / ' + (r.deflection ? fx(Math.abs(v.len / r.deflection), 0) : '∞') + (v.kind.indexOf('cant') === 0 ? ', at the tip' : ', at mid-span') },
           { k: 'Max bending stress', v: sig(stress, 3), u: 'MPa', s: fx(ratio * 100, 0) + ' % of ' + mat[2] + ' MPa' },
-          { k: 'Max moment', v: sig(r.moment / 1000, 3), u: 'N·m', s: v.kind.indexOf('cant') === 0 ? 'at the fixed end' : 'at mid-span' },
-          { k: 'Second moment I', v: sig(s.I, 4), u: 'mm⁴', s: 'area ' + sig(s.area, 3) + ' mm²' },
+          { k: 'Max moment', v: sig(r.moment / 1000, 3), u: 'N·m', s: v.kind.indexOf('cant') === 0 ? 'at the fixed end' : v.kind === 'ff-point' ? 'at mid-span and at both ends' : v.kind === 'ff-udl' ? 'at both ends' : 'at mid-span' },
+          { k: 'Second moment I', v: sig(s.I, 4), u: 'mm⁴', s: isFinite(s.area) ? 'area ' + sig(s.area, 3) + ' mm²' : 'as you typed it' },
           { k: 'Load', v: sig(P, 3), u: 'N', s: mat[0] + ', E = ' + mat[1] + ' GPa' }
         ],
         
@@ -1969,6 +1970,7 @@
   /* In Node there is no page: hand the tools to the test suite and stop here. */
   /* The reference tables, for the working shown under each tool. */
   TOOLS.data = { C: C, MATERIALS: MATERIALS, CUT: CUT, SOLIDS: SOLIDS, WIRE: WIRE, CTE: CTE, INCH: INCH, SHEET: SHEET };
+  (typeof window === 'undefined' ? require('./deep.js') : window.Deep).attach(TOOLS);
   if (typeof document === 'undefined') { module.exports = TOOLS; return; }
 
   /* ================================================================== UI */
@@ -1998,6 +2000,7 @@
     el.textContent = text; el.className = cls;
   }
 
+  var isSlider = function (el) { return el.hasAttribute('data-slide'); };
   function fieldsOf(tool) {
     var out = [];
     (tool.groups || [{ fields: tool.fields }]).forEach(function (g) { g.fields.forEach(function (f) { if (f.id) out.push(f); }); });
@@ -2015,25 +2018,53 @@
     if (f.options || f.groups) control = '<select id="' + id + '"' + aria + '>' + optionsHtml(f) + '</select>';
     else if (f.kind === 'area') control = '<textarea id="' + id + '" spellcheck="false" placeholder="' + esc(f.placeholder || '') + '"' + aria + '></textarea>';
     else if (f.kind === 'text') control = '<input id="' + id + '" type="text" autocomplete="off" placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
-    else control = '<input id="' + id + '" type="number" inputmode="decimal" step="' + (f.step || 'any') + '" placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
+    else control = '<input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" data-num placeholder="' + esc(f.placeholder || '') + '"' + aria + '>';
     var unit = f.unit ? '<span class="unit">' + esc(f.unit) + '</span>' : '';
     var sl = Pics.SLIDES[tool.id + '.' + f.id];
     if (sl) unit += '</span><input type="range" data-slide="' + id + '" min="' + sl[0] + '" max="' + sl[1] + '" step="' + sl[2] + '" aria-label="' + esc(f.label) + ', slider" tabindex="-1">';
-    var inner = (sl ? '<span class="box">' : '') + '<span class="control">' + control + unit + '</span>' + (SHOP_FIELDS[tool.id + '.' + f.id] ? '<small class="origin" id="' + id + '-from"></small>' : '');
+    var inner = (sl ? '<span class="box">' : '') + '<span class="control">' + control + unit + '</span>' + (f.kind || f.options || f.groups ? '' : '<span class="under"><small class="echo" id="' + id + '-is"></small>' + (SHOP_FIELDS[tool.id + '.' + f.id] ? '<small class="origin" id="' + id + '-from"></small>' : '') + '</span>');
     return f.nolabel ? '<div class="field" data-f="' + id + '">' + inner + '</div>'
       : '<label class="field" data-f="' + id + '"><span>' + esc(f.label) + '</span>' + inner + '</label>';
   }
+  /* The unit a box is in. Some follow a choice made elsewhere in the tool. */
+  var unitOf = function (f, v) { return f.unitFn ? f.unitFn(v) : f.unit || f.as || (v.u === 'in' || v.u === 'mm' ? v.u : ''); };
+  var PLAIN = /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i;
+  /* Number boxes take plain numbers, sums, fractions and other units. What was understood is written under the box. */
   function read(tool) {
-    var v = {};
-    fieldsOf(tool).forEach(function (f) {
-      var raw = $(tool.id + '-' + f.id).value;
-      v[f.id] = f.options || f.groups || f.kind ? raw : (raw.trim() === '' ? NaN : parseFloat(raw));
+    var v = {}, all = fieldsOf(tool), isNum = function (f) { return !(f.options || f.groups || f.kind); };
+    all.forEach(function (f) { if (!isNum(f)) v[f.id] = $(tool.id + '-' + f.id).value; });
+    all.filter(isNum).forEach(function (f) {
+      var id = tool.id + '-' + f.id, raw = $(id).value, unit = unitOf(f, v), echo = $(id + '-is');
+      v[f.id] = C.parseEntry(raw, unit);
+      var odd = raw.trim() !== '' && !PLAIN.test(raw);
+      echo.textContent = !odd ? '' : num(v[f.id]) ? '= ' + sig(v[f.id], 6) + (f.nolabel ? '' : ' ' + unit) : f.nolabel ? 'not a number' : 'Not a number yet';
+      echo.className = 'echo' + (odd && !num(v[f.id]) ? ' bad' : '');
     });
     return v;
   }
-  function tileHtml(t) {
-    return '<div class="tile' + (t.key ? ' key' : '') + (t.wide ? ' wide' : '') + '"><span class="k">' + esc(t.k) + '</span><span class="v">' + esc(t.v) +
-      (t.u ? '<small>' + esc(t.u) + '</small>' : '') + '</span>' + (t.s ? '<span class="s">' + esc(t.s) + '</span>' : '') + '</div>';
+  var firstNum = function (x) { var m = /[-−]?\d[\d.]*(e[-−+]?\d+)?/.exec(String(x)); return m ? parseFloat(m[0].replace(/−/g, '-')) : NaN; };
+  /* What a tile said when the answers were held, and how far it has moved since. */
+  function wasHtml(t, i, held) {
+    if (!held) return '';
+    var o = held.tiles.filter(function (x) { return x.k === t.k; })[0] || (held.tiles.length === held.count ? held.tiles[i] : null);
+    if (!o || !!o.deep !== !!t.deep) return '';
+    if (String(o.v) === String(t.v) && o.u === t.u) return '<span class="was same">no change</span>';
+    var a = firstNum(o.v), b = firstNum(t.v), pct = !t.words && o.u === t.u && !/ to /.test(o.v + t.v) && a && isFinite(b) ? (b - a) / Math.abs(a) * 100 : NaN;
+    return '<span class="was">was ' + esc(o.v) + (o.u ? ' ' + esc(o.u) : '') + (isFinite(pct) ? ', ' + (Math.abs(pct) >= 1000 ? 'now ' + sig(b / a, 2) + ' times' : signed(pct, Math.abs(pct) < 10 ? 1 : 0) + ' %') : '') + '</span>';
+  }
+  /* Which inputs differ from when the answers were held. */
+  function changedText(tool) {
+    var list = fieldsOf(tool).filter(function (f) { return $(tool.id + '-' + f.id).value !== tool.held.raw[f.id]; }).map(function (f) {
+      var el = $(tool.id + '-' + f.id), wrap = document.querySelector('[data-f="' + el.id + '"]'), name = f.nolabel || f.kind === 'area' ? f.label : wrap.querySelector('span').textContent;
+      if (f.kind === 'area') return name;
+      var word = function (x) { if (el.tagName !== 'SELECT') return x === '' ? 'blank' : x; var o = Array.prototype.filter.call(el.options, function (q) { return q.value === x; })[0]; return o ? o.text : x; };
+      return name + ' ' + word(tool.held.raw[f.id]) + ' → ' + word(el.value);
+    });
+    return list.length ? 'Changed: ' + list.slice(0, 3).join(', ') + (list.length > 3 ? ' and ' + (list.length - 3) + ' more' : '') : 'Answers held. Change a number to see the difference.';
+  }
+  function tileHtml(t, was) {
+    return '<div class="tile' + (t.key ? ' key' : '') + (t.wide ? ' wide' : '') + (t.words ? ' words' : '') + '"><span class="k">' + esc(t.k) + '</span><span class="v">' + esc(t.v) +
+      (t.u ? '<small>' + esc(t.u) + '</small>' : '') + '</span>' + (typeof was === 'string' ? was : '') + (t.s ? '<span class="s">' + esc(t.s) + '</span>' : '') + '</div>';
   }
   function render(tool) {
     var v = read(tool);
@@ -2041,6 +2072,7 @@
     fieldsOf(tool).forEach(function (f) {
       var wrap = document.querySelector('[data-f="' + tool.id + '-' + f.id + '"]');
       if (f.show) wrap.hidden = !f.show(v);
+      if (f.unitFn) wrap.querySelector('.unit').textContent = f.unitFn(v);
       if (f.labelFn) wrap.querySelector('span').textContent = f.labelFn(v);
       markOrigin(tool, f);
     });
@@ -2049,8 +2081,12 @@
     if (r.error) html = '<p class="error">' + esc(r.error) + '</p>';
     else {
       if (r.status) html += '<div class="status ' + r.status[1] + '">' + esc(r.status[0]) + '</div>';
-      html += '<div class="tiles">' + r.tiles.map(tileHtml).join('') + '</div>';
+      var held = tool.held, tile = function (t) { var i = r.tiles.indexOf(t); if (held) held.count = r.tiles.length; return tileHtml(t, wasHtml(t, i, held)); }, deep = r.tiles.filter(function (t) { return t.deep; });
+      if (held) html += '<p class="held">' + esc(changedText(tool)) + '</p>';
+      html += '<div class="tiles">' + r.tiles.filter(function (t) { return !t.deep; }).map(tile).join('') + '</div>';
+      html += '<div class="actions hold">' + (held ? '<button type="button" class="link" data-hold>Hold these instead</button><button type="button" class="link" data-unhold>Stop comparing</button>' : '<button type="button" class="link" data-hold>Hold these to compare</button>') + '</div>';
       html += '<div data-more></div>';
+      if (deep.length) html += '<h2 class="deeper">' + esc(tool.deep.title) + '</h2><div class="tiles deep">' + deep.map(tile).join('') + '</div>';
       if (r.table) html += '<div class="tablewrap">' + r.table + '</div>';
       if (r.copy || r.save) html += '<div class="actions">';
       if (r.copy) html += '<button type="button" class="link" data-copytext>' + esc(r.copy.label) + '</button>' + (canDownload && r.copy.file ? '<button type="button" class="link" data-download>Download ' + esc(r.copy.file) + '</button>' : '');
@@ -2110,10 +2146,31 @@
       if (!Object.prototype.hasOwnProperty.call(values, f.id)) return;
       var el = $(tool.id + '-' + f.id);
       el.value = values[f.id];
+      if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.value = f.value;
       if (save) saved[el.id] = el.value;
     });
+    openExtra(tool);
     if (save) persist();
     render(tool);
+  }
+  /* The folded inputs open by themselves when one of them holds something other than its starting value. */
+  function openExtra(tool) {
+    var box = document.querySelector('#tool-' + tool.id + ' details.extra');
+    if (box && tool.deep.fields.some(function (f) { return $(tool.id + '-' + f.id).value !== String(f.value); })) box.open = true;
+  }
+  /* A link that opens this tool with these numbers. Inside another page the address is not a useful one, so it points at the site. */
+  function linkFor(tool) {
+    var q = fieldsOf(tool).filter(function (f) { return $(tool.id + '-' + f.id).value !== String(f.value) || SHOP_FIELDS[tool.id + '.' + f.id]; }).map(function (f) { return f.id + '=' + encodeURIComponent($(tool.id + '-' + f.id).value); }).join('&');
+    var home = window.top === window && /^http/.test(location.protocol) ? location.origin + location.pathname : 'https://www.joshuaduarte.com/tools/';
+    return home + '#' + tool.id + (q ? '?' + q : '');
+  }
+  function openLink(tool, query) {
+    var set = {}, got = {};
+    fieldsOf(tool).forEach(function (f) { set[f.id] = f.value; });
+    query.split('&').forEach(function (p) { var i = p.indexOf('='), k = p.slice(0, i); if (i > 0 && Object.prototype.hasOwnProperty.call(set, k)) try { got[k] = decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' ')); } catch (e) { /* damaged link */ } });
+    for (var k in got) set[k] = got[k];
+    setValues(tool, set, true);
+    try { history.replaceState(null, '', '#' + tool.id); } catch (e) { /* the address stays long */ }
   }
   /* Plain-text summary of a tool's inputs and results, for pasting into notes or an email. */
   function summary(tool) {
@@ -2123,7 +2180,7 @@
       if (wrap.hidden || el.value === '') return;
       var shown = el.tagName === 'SELECT' ? el.options[el.selectedIndex].text : el.value.replace(/\s+/g, ' ');
       var label = f.nolabel ? f.label : wrap.querySelector('span').textContent;
-      lines.push(label + ': ' + shown + (f.unit ? ' ' + f.unit : ''));
+      lines.push(label + ': ' + shown + (f.unit ? ' ' + (f.unitFn ? f.unitFn(v) : f.unit) : ''));
     });
     lines.push('');
     if (!r || r.error) lines.push(r ? r.error : '');
@@ -2200,7 +2257,8 @@
     if (!tool.part && tool.cat !== lastCat) { nav.insertAdjacentHTML('beforeend', '<li class="cat">' + esc(tool.cat) + '</li>'); lastCat = tool.cat; }
     if (!tool.part) nav.insertAdjacentHTML('beforeend', '<li><a href="#' + tool.id + '" id="nav-' + tool.id + '"><span class="name">' + esc(tool.name) + '</span></a></li>');
     var groups = (tool.groups || [{ fields: tool.fields }]).map(function (g) {
-      return '<div class="group' + (g.cls ? ' ' + g.cls : '') + '">' + g.fields.map(function (f) { return fieldHtml(tool, f); }).join('') + '</div>';
+      var inner = '<div class="group' + (g.cls ? ' ' + g.cls : '') + '">' + g.fields.map(function (f) { return fieldHtml(tool, f); }).join('') + '</div>';
+      return g.more ? '<details class="extra"><summary>' + esc(g.more) + '</summary>' + inner + '</details>' : inner;
     }).join('');
     var presets = tool.presets ? '<div class="presets"><span class="label">Presets</span>' + tool.presets.map(function (p, n) {
       return '<button type="button" data-preset="' + n + '">' + esc(p[0]) + '</button>';
@@ -2208,7 +2266,7 @@
     main.insertAdjacentHTML('beforeend',
       '<section class="tool" id="tool-' + tool.id + '" hidden>' +
       '<div class="tool-head"><div class="grow"><h1>' + esc(mainOf(tool).name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
-      '<div class="actions"><button type="button" data-pin aria-pressed="false">Pin</button><button type="button" data-copy>Copy results</button><button type="button" data-reset>Reset</button></div></div>' + tabsHtml(tool) + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
+      '<div class="actions"><button type="button" data-pin aria-pressed="false">Pin</button><button type="button" data-copy>Copy results</button><button type="button" data-share>Copy link</button><button type="button" data-reset>Reset</button></div></div>' + tabsHtml(tool) + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
       '<div class="work"><div class="pic" id="' + tool.id + '-pic"></div><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
       proofHtml(tool) + '</section>');
     var section = $('tool-' + tool.id);
@@ -2217,8 +2275,16 @@
       el.value = Object.prototype.hasOwnProperty.call(saved, el.id) ? saved[el.id] : startValue(tool, f);
     });
     section.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); });
+    openExtra(tool);
     var onEdit = function (e) {
       if (e.target.hasAttribute('data-pick')) return;
+      /* Leaving the box swaps a sum or another unit for the number it means. */
+      if (e.type === 'change' && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !isSlider(e.target)) {
+        var f0 = fieldsOf(tool).filter(function (f) { return tool.id + '-' + f.id === e.target.id; })[0], is = f0 && e.target.hasAttribute('data-num') && !PLAIN.test(e.target.value) ? read(tool)[f0.id] : NaN;
+        if (num(is)) { e.target.value = String(is); read(tool); markOrigin(tool, f0); }
+        saved[e.target.id] = e.target.value; persist();
+        return; /* typing already drew the answer, and drawing it again here would swallow a tap on a button in the results */
+      }
       var to = e.target.getAttribute('data-slide');
       tool.edited = (to || e.target.id).slice(tool.id.length + 1); /* a tapped slider does not take focus on a phone */
       if (to) { $(to).value = e.target.value; saved[to] = e.target.value; persist(); render(tool); return; }
@@ -2232,6 +2298,9 @@
       if (!b) return;
       if (b.hasAttribute('data-view')) { saved[tool.id + '~view'] = b.getAttribute('data-view'); persist(); drawPic(tool); section.querySelector('[data-view="' + b.getAttribute('data-view') + '"]').focus(); }
       else if (b.hasAttribute('data-copy')) copyText(summary(tool), b);
+      else if (b.hasAttribute('data-share')) copyText(linkFor(tool), b);
+      else if (b.hasAttribute('data-hold')) { var raw = {}; fieldsOf(tool).forEach(function (f) { raw[f.id] = $(tool.id + '-' + f.id).value; }); tool.held = { tiles: tool.last.tiles, raw: raw }; render(tool); section.querySelector('[data-hold]').focus({ preventScroll: true }); }
+      else if (b.hasAttribute('data-unhold')) { tool.held = null; render(tool); section.querySelector('[data-hold]').focus({ preventScroll: true }); }
       else if (b.hasAttribute('data-copytext') && tool.last && tool.last.copy) copyText(tool.last.copy.text, b);
       else if (b.hasAttribute('data-link') && tool.last && tool.last.link) {
         var go = [].concat(tool.last.link)[+b.getAttribute('data-link')], target = TOOLS.filter(function (t) { return t.id === go.tool; })[0];
@@ -2401,6 +2470,37 @@
     setTimeout(function () { el.removeEventListener('mouseup', keep); }, 500);
   });
 
+  /* Up and down arrows still nudge a number by its last digit, ten times that with Shift. */
+  main.addEventListener('keydown', function (e) {
+    var el = e.target;
+    if (!el.hasAttribute || !el.hasAttribute('data-num') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !PLAIN.test(el.value) || /e/i.test(el.value)) return;
+    e.preventDefault();
+    var dp = (el.value.trim().split('.')[1] || '').length;
+    el.value = (parseFloat(el.value) + (e.key === 'ArrowUp' ? 1 : -1) * Math.pow(10, -dp) * (e.shiftKey ? 10 : 1)).toFixed(dp);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  /* A phone's number pad has no minus, slash or letters, so those keys sit just above it. */
+  var pad = document.createElement('div'), keysFor = null;
+  pad.className = 'keys'; pad.hidden = true; pad.setAttribute('role', 'group'); pad.setAttribute('aria-label', 'Extra keys'); document.body.appendChild(pad);
+  var MATES = { mm: ['in', 'mm', 'cm'], 'in': ['in', 'mm'], 'µm': ['µm', 'thou', 'mm'], '°C': ['°C', '°F'], N: ['N', 'kg', 'lb'], MPa: ['MPa', 'psi', 'ksi'], 'mm/min': ['mm/min', 'in/min'], 'm/min': ['m/min', 'ft/min'] };
+  main.addEventListener('focusin', function (e) {
+    if (!window.matchMedia('(pointer: coarse)').matches || !e.target.hasAttribute('data-num')) return;
+    keysFor = e.target;
+    var tool = TOOLS.filter(function (t) { return keysFor.id.indexOf(t.id + '-') === 0; })[0], f = fieldsOf(tool).filter(function (x) { return tool.id + '-' + x.id === keysFor.id; })[0];
+    pad.innerHTML = ['−', '/', '×', '+', 'space'].concat(MATES[unitOf(f, tool.lastValues)] || []).map(function (k) { return '<button type="button" tabindex="-1" data-key="' + (k === 'space' ? ' ' : /[a-z°µ]/i.test(k) ? ' ' + k : k) + '">' + k + '</button>'; }).join('');
+    pad.hidden = false; document.body.classList.add('typing'); if (placeBar) placeBar();
+  });
+  main.addEventListener('focusout', function (e) { if (e.target === keysFor) { keysFor = null; pad.hidden = true; document.body.classList.remove('typing'); if (placeBar) placeBar(); } });
+  pad.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  pad.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  pad.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || !keysFor) return;
+    keysFor.setRangeText(b.getAttribute('data-key'), keysFor.selectionStart, keysFor.selectionEnd, 'end');
+    keysFor.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
   /* On a narrow screen the answer sits below the inputs, often behind the keyboard. A strip keeps it in view until the results are. */
   (function () {
     var bar = document.createElement('button'), view = window.visualViewport, narrow = window.matchMedia('(max-width: 980px)'), due = 0;
@@ -2409,14 +2509,15 @@
     var bottom = function () { return view ? view.offsetTop + view.height : window.innerHeight; };
     var draw = function () {
       due = 0;
+      pad.style.transform = 'translateY(' + Math.min(0, bottom() - window.innerHeight) + 'px)';
       var tool = current(), r = tool && tool.last, first = tool && $(tool.id + '-out').firstElementChild;
       var show = narrow.matches && first && first.getBoundingClientRect().top + 90 > bottom();
       bar.hidden = !show;
       if (!show) return;
-      var keys = r.error ? [] : r.tiles.filter(function (t) { return t.key; }).concat(r.tiles.filter(function (t) { return !t.key; })).slice(0, 2);
+      var keys = r.error ? [] : r.tiles.filter(function (t) { return t.key; }).concat(r.tiles.filter(function (t) { return !t.key && !t.deep; })).slice(0, 2);
       bar.innerHTML = r.error ? '<span class="bad">' + esc(r.error) + '</span>' : (r.status ? '<i class="' + r.status[1] + '"></i>' : '') + keys.map(function (t) { return '<span><small>' + esc(t.k) + '</small><b>' + esc(t.v) + (t.u ? ' ' + esc(t.u) : '') + '</b></span>'; }).join('') + '<u aria-hidden="true">↓</u>';
       bar.title = 'Go to the results';
-      bar.style.transform = 'translateY(' + Math.min(0, bottom() - window.innerHeight) + 'px)';
+      bar.style.transform = 'translateY(' + (Math.min(0, bottom() - window.innerHeight) - pad.offsetHeight) + 'px)';
     };
     placeBar = function () { if (!due) due = requestAnimationFrame(draw); };
     bar.addEventListener('click', function () { if (document.activeElement) document.activeElement.blur(); $(current().id + '-out').scrollIntoView({ block: 'start' }); });
@@ -2425,7 +2526,7 @@
     /* Keep the box being typed in clear of the strip once the keyboard has opened. */
     main.addEventListener('focusin', function (e) {
       if (!narrow.matches || !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-      setTimeout(function () { var over = e.target.getBoundingClientRect().bottom + 12 - (bottom() - bar.offsetHeight); if (!bar.hidden && over > 0) window.scrollBy(0, over); }, 350);
+      setTimeout(function () { var over = e.target.getBoundingClientRect().bottom + 12 - (bottom() - bar.offsetHeight - pad.offsetHeight); if (over > 0) window.scrollBy(0, over); }, 350);
     });
     placeBar();
   })();
@@ -2493,7 +2594,7 @@
   var index = document.querySelector('.index'), browse = $('browse');
   main.insertAdjacentHTML('afterbegin', '<p class="gone" id="gone" hidden>That tool is no longer in the toolbox. Pick another from the list.</p>');
   function route() {
-    var id = location.hash.slice(1), checks = id === 'checks', mine = id === 'shop', tool = checks || mine ? null : TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
+    var hash = location.hash.slice(1).split('?'), id = hash[0], checks = id === 'checks', mine = id === 'shop', tool = checks || mine ? null : TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
     /* A link to a tool that has been taken out should say so, not quietly open another one. */
     $('gone').hidden = !(id && tool && tool.id !== id);
     $('tool-checks').hidden = !checks;
@@ -2506,7 +2607,7 @@
     MAIN.forEach(function (t) {
       if (tool && t === mainOf(tool)) $('nav-' + t.id).setAttribute('aria-current', 'page'); else $('nav-' + t.id).removeAttribute('aria-current');
     });
-    if (tool) drawPic(tool);
+    if (tool && tool.id === id && hash.length > 1) openLink(tool, hash.slice(1).join('?')); else if (tool) drawPic(tool);
     document.title = (checks ? 'Checks' : mine ? 'My shop' : (tool.part ? tool.tab + ', ' : '') + mainOf(tool).name) + ' · Maker toolbox';
   }
   window.addEventListener('hashchange', function () { route(); window.scrollTo(0, 0); });

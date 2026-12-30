@@ -42,7 +42,7 @@ for (const page of pages) {
   for (const m of html.matchAll(/(?:href|src)="(\/[^"/][^"]*|\/)"/g)) {
     links++;
     if (!resolves(m[1])) problems.push(`broken link on /${page.slice(dist.length + 1)}: ${m[1]}`);
-    const tool = m[1].match(/^\/tools\/#(.+)$/)?.[1];
+    const tool = m[1].match(/^\/tools\/#([^?]+)/)?.[1];
     if (tool && !toolIds.has(tool)) problems.push(`no such tool, linked on /${page.slice(dist.length + 1)}: ${m[1]}`);
   }
 }

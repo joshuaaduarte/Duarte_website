@@ -22,8 +22,12 @@ if (!off && !local) {
   const toolbox = location.pathname.startsWith('/tools/');
   inject({ mode: 'production', basePath: __BASE_PATH__, disableAutoTrack: toolbox }, __CLIENT_CONFIG__);
   if (toolbox) {
+    let last;
     const view = () => {
-      const id = location.hash.slice(1);
+      // An address can carry a tool's numbers after a question mark. Only the tool is counted.
+      const id = location.hash.slice(1).split('?')[0];
+      if (id === last) return;
+      last = id;
       if (/^[a-z0-9-]+$/.test(id)) pageview({ route: '/tools/[tool]', path: `/tools/${id}` });
       else pageview({ route: '/tools/', path: '/tools/' });
     };
