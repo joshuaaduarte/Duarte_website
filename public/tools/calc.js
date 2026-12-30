@@ -215,6 +215,7 @@
   /* Returns second moment of area I (mm^4) and outer fibre distance c (mm). */
   C.section = function (type, a, b) {
     if (type === 'rect') return { I: a * Math.pow(b, 3) / 12, c: b / 2, area: a * b };
+    if (type === 'own') return { I: b * 1e4, c: a / 2, area: NaN }; /* a = overall depth, b = I in cm⁴ from a datasheet */
     if (type === 'round') return { I: Math.PI * Math.pow(a, 4) / 64, c: a / 2, area: Math.PI * a * a / 4 };
     if (type === 'tube') return { I: Math.PI * (Math.pow(a, 4) - Math.pow(b, 4)) / 64, c: a / 2, area: Math.PI * (a * a - b * b) / 4 };
     if (type === 'rtube') { /* square tube: a = outer side, b = wall */
@@ -226,7 +227,7 @@
   /* load in N (total load for distributed cases), length in mm, E in MPa, I in mm^4.
      Returns max deflection in mm and max bending moment in N·mm. */
   C.beam = function (kind, load, length, E, I) {
-    var k = { 'cant-point': [1 / 3, 1], 'cant-udl': [1 / 8, 1 / 2], 'ss-point': [1 / 48, 1 / 4], 'ss-udl': [5 / 384, 1 / 8] }[kind];
+    var k = { 'cant-point': [1 / 3, 1], 'cant-udl': [1 / 8, 1 / 2], 'ss-point': [1 / 48, 1 / 4], 'ss-udl': [5 / 384, 1 / 8], 'ff-point': [1 / 192, 1 / 8], 'ff-udl': [1 / 384, 1 / 12] }[kind];
     if (!k) return null;
     return { deflection: k[0] * load * Math.pow(length, 3) / (E * I), moment: k[1] * load * length };
   };
@@ -681,6 +682,88 @@
     }
     return value * C.UNITS[g][from] / C.UNITS[g][to];
   };
+
+  /* ---------- What a person types into a number box ---------- */
+  /* Plain numbers, sums, fractions and other units: "3/8 in", "1 3/8\"", "25.4/2", "5 ft 2 in"
+     One unit at the end covers the whole sum. Returns the value in the box's own unit, or NaN. */
+  var SAID = { '"': 'in', "''": 'in', inch: 'in', inches: 'in', "'": 'ft', feet: 'ft', foot: 'ft', mil: 'thou', mils: 'thou', um: 'µm', micron: 'µm', microns: 'µm', n: 'N', kn: 'kN', lbs: 'lb', mpa: 'MPa', gpa: 'GPa', c: '°C', f: '°F', nm: 'N·m', 'n·m': 'N·m', 'ft-lb': 'lbf·ft', 'ft lb': 'lbf·ft', 'in-lb': 'lbf·in', 'in lb': 'lbf·in', w: 'W', kw: 'kW', ipm: 'in/min', sfm: 'ft/min', '°c': '°C', '°f': '°F' };
+  C.sum = function (text) {
+    var t = String(text).match(/\d*\.?\d+(?:e[-+]?\d+)?|\d+\.|[-+*\/()]/gi) || [], i = 0;
+    if (t.join('') !== String(text).replace(/\s+/g, '')) return NaN;
+    var atom = function () { var k = t[i++], x; if (k === '-') return -atom(); if (k === '+') return atom(); if (k === '(') { x = add(); return t[i++] === ')' ? x : NaN; } return k === undefined ? NaN : parseFloat(k); };
+    var mul = function () { var x = atom(); while (t[i] === '*' || t[i] === '/') x = t[i++] === '*' ? x * atom() : x / atom(); return x; };
+    var add = function () { var x = mul(); while (t[i] === '+' || t[i] === '-') x = t[i++] === '+' ? x + mul() : x - mul(); return x; };
+    var r = add();
+    return i === t.length && isFinite(r) ? r : NaN;
+  };
+  C.parseEntry = function (text, unit) { var x = C.readEntry(text, unit); return isFinite(x) ? Number(x.toPrecision(12)) : NaN; };
+  C.readEntry = function (text, unit) {
+    var s = String(text == null ? '' : text).trim(), said = '', m, x, g;
+    if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return parseFloat(s);
+    s = s.replace(/[−–]/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/[″“”]/g, '"').replace(/[′‘’]/g, "'").replace(/μ/g, 'µ');
+    s = s.replace(/(\d)?\s*([½¼¾⅛⅜⅝⅞])/g, function (a, d, f) { return (d ? d + ' ' : '') + { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' }[f]; });
+    s = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? s.replace(/,/g, '') : s.replace(/(\d),(\d)/g, '$1.$2');
+    var mixed = function (q, dash) { return q.replace(dash ? /(\d+)[\s-]+(\d+)\s*\/\s*(\d+)/g : /(\d+)\s+(\d+)\s*\/\s*(\d+)/g, '($1+$2/$3)'); };
+    if ((m = /^(-?)\s*([\d.]+)\s*(?:ft|feet|foot|')\s*-?\s*([\d.][\d\s.\/-]*)(?:in|inch|inches|"|'')?$/i.exec(s))) { x = (parseFloat(m[2]) * 12 + C.sum(mixed(m[3], true))) * (m[1] ? -1 : 1); said = 'in'; }
+    else {
+      m = /^(.*?[\d.)])\s*([a-zµ°%"'][^\d()]*)$/i.exec(s);
+      if (m) { s = m[1]; said = m[2].trim(); }
+      said = Object.prototype.hasOwnProperty.call(SAID, said.toLowerCase()) ? SAID[said.toLowerCase()] : said;
+      x = C.sum(mixed(s, said === 'in'));
+    }
+    if (!said || said === unit) return x;
+    if (said === 'cm') { said = 'mm'; x *= 10; }
+    g = C.unitGroup(unit);
+    if (g === 'Force' && (said === 'kg' || said === 'lb')) said += 'f';
+    if (!g && unit && unit.split(' ')[0] === said) return x;
+    return g ? C.convert(x, said, unit) : NaN;
+  };
+
+  /* ---------- Going deeper: joints, wobble, springs, statistics ---------- */
+  /* Stiffness of a bolt and of the parts it squeezes, threads all the way through the grip. l = grip, E = parts, Eb = bolt.
+     The squeezed parts are taken as two 30° cones (Shigley eq. 8-22), head 1.5 d across. */
+  C.jointStiffness = function (d, pitch, l, E, Eb) {
+    var kb = C.stressArea(d, pitch) * Eb / l, km = 0.5774 * Math.PI * E * d / (2 * Math.log(5 * (0.5774 * l + 0.5 * d) / (0.5774 * l + 2.5 * d)));
+    return { kb: kb, km: km, share: kb / (kb + km) };
+  };
+  /* First natural frequency in Hz of a beam with its load as a weight. own = the beam's own mass in kg, load in kg. mm, MPa, mm⁴. */
+  C.beamHz = function (kind, load, own, length, E, I) {
+    var stiff = E * I / Math.pow(length, 3) * 1000; /* N/m */
+    if (/udl/.test(kind)) return { 'cant-udl': 3.5160, 'ss-udl': 9.8696, 'ff-udl': 22.3733 }[kind] / 2 / Math.PI * Math.sqrt(stiff / (load + own));
+    var k = { 'cant-point': [3, 33 / 140], 'ss-point': [48, 17 / 35], 'ff-point': [192, 13 / 35] }[kind];
+    return Math.sqrt(k[0] * stiff / (load + k[1] * own)) / 2 / Math.PI;
+  };
+  /* Combined (von Mises) stress at the bore of a pressed hub, open ends. */
+  C.hubCombined = function (hoop, pressure) { return Math.sqrt(hoop * hoop + hoop * pressure + pressure * pressure); };
+  /* Tensile strength of spring wire, A / d^m, Shigley table 10-4. */
+  C.wireStrength = function (mat, d) {
+    var t = { music: [[6.5, 2211, 0.145]], ss: [[2.5, 1867, 0.146], [5, 2065, 0.263], [10, 2911, 0.478]], bronze: [[0.6, 1000, 0], [2, 913, 0.028], [7.5, 932, 0.064]] }[mat];
+    var r = t.filter(function (x) { return d <= x[0]; })[0];
+    return r ? r[1] / Math.pow(d, r[2]) : NaN;
+  };
+  /* How far a spring can be squeezed before it bows sideways (Shigley eq. 10-10). Infinity = never. */
+  C.springBuckle = function (free, meanDia, end, E, G) {
+    var lam = end * free / meanDia, c1 = E / (2 * (E - G)), c2 = 2 * Math.PI * Math.PI * (E - G) / (2 * G + E), q = 1 - c2 / (lam * lam);
+    return q < 0 ? Infinity : free * c1 * (1 - Math.sqrt(q));
+  };
+  /* Cutting force per area, Kienzle: kc1 × chip^-m, in N/mm². Average chip for a straight cutter taking width ae. */
+  C.milling = function (dia, ae, ap, fz, feed, kc1, m) {
+    var x = Math.min(1, ae / dia), arc = Math.acos(1 - 2 * x), avg = 2 * fz * x / arc, peak = x < 0.5 ? 2 * fz * Math.sqrt(x * (1 - x)) : fz, kc = kc1 * Math.pow(avg, -m), q = ap * ae * feed;
+    return { chip: avg, peak: peak, kc: kc, removal: q / 1000, power: q * kc / 60000 };
+  };
+  C.normInv = function (p) { var lo = -9, hi = 9; for (var i = 0; i < 70; i++) { var z = (lo + hi) / 2; if (1 - C.normTail(z) < p) lo = z; else hi = z; } return (lo + hi) / 2; };
+  /* The capability you can be 95 % sure of, after Bissell. */
+  C.cpkFloor = function (cpk, n) { return cpk - 1.6449 * Math.sqrt(1 / (9 * n) + cpk * cpk / (2 * (n - 1))); };
+  /* Anderson-Darling test for a normal shape, mean and spread estimated from the data. */
+  C.andersonDarling = function (data) {
+    var a = data.slice().sort(function (x, y) { return x - y; }), n = a.length, q = C.describe(a), s = 0;
+    a.forEach(function (x, i) { var F = Math.min(1 - 1e-12, Math.max(1e-12, 1 - C.normTail((x - q.mean) / q.sd))), H = Math.min(1 - 1e-12, Math.max(1e-12, C.normTail((a[n - 1 - i] - q.mean) / q.sd))); s += (2 * i + 1) * (Math.log(F) + Math.log(H)); });
+    var A = (-n - s / n) * (1 + 0.75 / n + 2.25 / n / n);
+    var p = A >= 0.6 ? Math.exp(1.2937 - 5.709 * A + 0.0186 * A * A) : A > 0.34 ? Math.exp(0.9177 - 4.279 * A - 1.38 * A * A) : A > 0.2 ? 1 - Math.exp(-8.318 + 42.796 * A - 59.938 * A * A) : 1 - Math.exp(-13.436 + 101.14 * A - 223.73 * A * A);
+    return { A: A, p: Math.max(0, Math.min(1, p)) };
+  };
+  /* Force to air-bend a sheet, N. Rm = tensile strength, V = die opening. */
+  C.bendForce = function (Rm, t, length, V) { return 1.42 * Rm * t * t * length / V; };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = C;
   else root.Calc = C;

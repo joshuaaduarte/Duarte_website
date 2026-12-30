@@ -31,6 +31,7 @@
     return parseFloat(String(t.v).replace(/−/g, '-').replace(/^[^\d-]+/, ''));
   }
   var list = [];
+  function sqrt2ln(u) { return Math.sqrt(-2 * Math.log(u)); }
   function check(tool, kind, name, source, got, want, tol) { list.push({ tool: tool, kind: kind, name: name, source: source, got: got, want: want, tol: tol == null ? 1e-9 : tol }); }
 
   /* ---- fits ---- */
@@ -390,24 +391,67 @@
     return bad;
   }, 0);
 
+  /* ---- going deeper: each answer below was worked out in Python with a different method from the one in the tool ---- */
+  var PY = function (how) { return 'Worked out in Python, 30 Dec 2026, ' + how; };
+  var J1 = { size: 'M8', cls: '8.8', part: 'al', grip: 20, pull: 3000 }, TUBE = { kind: 'cant-point', len: 400, load: 5, lu: 'kgf', mat: 'al', sec: 'rtube', a: 20, b: 2 };
+  check('torque', 'hand', 'Share of an outside pull an M8 bolt feels, 20 mm of aluminium (%)', PY('by integrating the squeezed cones'), function () { return tool('torque', J1, 'Share of the pull'); }, 40.333, 0.06);
+  check('torque', 'hand', 'Pull that opens the same joint (kN)', PY('from the integrated stiffness'), function () { return tool('torque', J1, 'Pull that opens'); }, 26.689, 0.06);
+  check('torque', 'hand', 'Sideways load before it slides, 3 kN pull on (kN)', PY('from the integrated stiffness'), function () { return tool('torque', J1, 'Sideways load'); }, 1.523, 0.006);
+  check('beam', 'hand', 'Sag of the same tube fixed at both ends, 5 kg at centre (mm)', PY('F L³ / (192 E I)'), function () { return tool('beam', { kind: 'ff-point', len: 400, load: 5, lu: 'kgf', mat: 'al', sec: 'rtube', a: 20, b: 2 }, 'Max deflection'); }, 0.030091, 0.0001);
+  [['cant-point', 11.316, 86.04], ['cant-udl', 22.704, 113.72], ['ss-point', 45.090, 285.95], ['ss-udl', 63.732, 319.21], ['ff-point', 90.337, 616.01], ['ff-udl', 144.474, 723.60]].forEach(function (k) {
+    [5, 0.05].forEach(function (kg, i) {
+      check('beam', 'hand', 'Wobble of a 400 mm aluminium tube, ' + k[0].replace('cant', 'cantilever').replace('ss', 'resting on both ends').replace('ff', 'fixed at both ends').replace('-point', ', one weight').replace('-udl', ', weight spread out') + ', ' + kg + ' kg (Hz)', PY('with a 60 element finite element model'), function () { return tool('beam', { kind: k[0], len: 400, load: kg, lu: 'kgf', mat: 'al', sec: 'rtube', a: 20, b: 2 }, 'Wobbles at'); }, k[i + 1], k[i + 1] * 0.012);
+    });
+  });
+  check('beam', 'hand', 'Load that brings the tube to its limit (kg)', PY('stress × I / (length × half depth)'), function () { return tool('beam', TUBE, 'Load that reaches'); }, 55.388, 0.06);
+  check('spring', 'ref', 'Strength of 2.5 mm music wire (MPa)', 'Worked solution using Shigley table 10-4, confirmed by web search on 30 Dec 2026', function () { return C.wireStrength('music', 2.5); }, 1936, 1);
+  check('spring', 'hand', 'Margin of a 1.5 mm music wire spring, 14 mm outside, 8 mm squeeze (×)', PY('Wahl stress against 45 % of strength'), function () { return tool('spring', { wire: 1.5, od: 14, coils: 6, free: 35, defl: 8, mat: 'music' }, 'Margin when'); }, 2.4689, 0.006);
+  check('spring', 'hand', 'The same spring made 120 mm long bows after (mm)', PY('Shigley equation 10-10'), function () { return tool('spring', { wire: 1.5, od: 14, coils: 6, free: 120, defl: 8, mat: 'music' }, 'Bows sideways'); }, 15.694, 0.06);
+  check('press', 'hand', 'Combined stress at the bore of an aluminium hub, 35 µm (MPa)', PY('from the full stress tensor'), function () { return tool('press', { d: 20, od: 40, bore: 0, len: 15, imin: 14, imax: 35, hub: 'al', shaft: 'steel', mu: 0.12 }, 'Hub stress, combined'); }, 125.69, 0.6);
+  check('press', 'hand', 'Torque the aluminium hub still holds at 40 °C (N·m)', PY('Lamé equations with the interference that is left'), function () { return tool('press', { d: 20, od: 40, bore: 0, len: 15, imin: 14, imax: 35, hub: 'al', shaft: 'steel', mu: 0.12, temp: 40 }, 'Torque held at'); }, 16.084, 0.06);
+  check('fits', 'hand', 'H7/g6 at 25 mm, aluminium hole and steel shaft at 60 °C, tightest (µm)', '7 + (23.6 − 11.7) × 0.025 × 40', function () { return tool('fits', { temp: 60, hm: 'al', sm: 'steel' }, 'Tightest at'); }, 19, 0.5);
+  check('holes', 'ref', 'M8 blind hole for 16 mm of thread, spiral flute tap (mm)', 'A machinist\'s example of about 20 mm, found by web search on 30 Dec 2026', function () { return tool('holes', { size: 'M8', deep: 16, tap: '3' }, 'Drill this deep'); }, 19.8, 0.06);
+  check('feeds', 'ref', 'Power for 80 wide × 2 deep at 280 mm/min and 1800 N/mm², 80 % efficient (kW)', 'Mitsubishi Materials worked example, found by web search on 30 Dec 2026', function () { return C.milling(200, 80, 2, 0.2, 280, 1800, 0).power / 1000 / 0.8; }, 1.68, 0.001);
+  check('feeds', 'hand', 'Power for a 10 mm, 4 flute cutter in steel, 2 mm wide, 5 mm deep, 0.06 mm chips (W)', PY('by integrating the chip along the arc'), function () { return tool('feeds', { mat: 'steel', tool: 'carbide', dia: 10, flutes: 4, max: '', fz: 0.06, ae: 2, ap: 5 }, 'Power at'); }, 647.6, 0.6);
+  check('cpk', 'prop', 'The bell-shape test rejects about 1 in 20 truly normal samples of 30 (%)', 'Must be 5 %. 20 000 random samples in Python gave 5.2 %; 2 000 here', function () {
+    var seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, bad = 0;
+    for (var i = 0; i < 2000; i++) { for (var a = [], j = 0; j < 30; j++) a.push(sqrt2ln(rnd()) * Math.cos(2 * Math.PI * rnd())); if (C.andersonDarling(a).p < 0.05) bad++; }
+    return bad / 20;
+  }, 5, 1.2);
+  check('cpk', 'hand', 'Bell-shape statistic of a lopsided sample of 12', 'Same data through SciPy, with the small-sample correction', function () { return C.andersonDarling([1.2, 0.3, 2.5, 0.8, 0.1, 3.9, 0.6, 1.7, 0.4, 0.9, 5.2, 0.2]).A; }, 1.01296, 0.0001);
+  check('cpk', 'hand', 'What a measured 1.33 proves with 50 parts', PY('Bissell\'s formula. In 40 000 simulated samples it held 97 % of the time'), function () { return C.cpkFloor(1.33, 50); }, 1.0958, 0.0005);
+  check('compare', 'hand', 'Smallest shift the example would catch', PY('normal curve from SciPy'), function () { return tool('compare', {}, 'Smallest shift'); }, 0.06055, 0.0006);
+  check('compare', 'hand', 'Parts in each group to catch a shift of 0.05', PY('normal curve from SciPy'), function () { return tool('compare', { care: 0.05 }, 'Parts needed'); }, 17, 0);
+  check('thermal', 'hand', 'Stress in steel held rigid through 100 °C (MPa)', '200 GPa × 11.7 × 100 / 1000', function () { return tool('thermal', { a: 'steel', t0: 0, t1: 100 }, 'Stress if held'); }, 234, 0.1);
+  check('bend', 'ref', '2 mm mild steel in a 16 mm die, one metre long (kN)', 'A tooling chart gives 16.3 tonnes, 160 kN, for its steel. Found by web search on 30 Dec 2026. The formula here gives 142 at 400 MPa', function () { return tool('bend', { t: 2, die: 16, wide: 1000 }, 'Force to bend'); }, 160, 20);
+  check('bend', 'ref', 'Shortest leg on a 16 mm die (mm)', 'The same chart gives 12.4 mm', function () { return tool('bend', { t: 2, die: 16 }, 'Shortest leg'); }, 12.4, 1.2);
+  check('oring', 'hand', '2 mm ring at its loosest, depth 1.6 ± 0.05 (% squeeze)', PY('constant rubber volume'), function () { return tool('oring', { type: 'radial', cs: 2, id: 20, seat: 20.4, depth: 1.6, width: 2.7 }, 'Squeeze at the'); }, 13.282, 0.06);
+  check('stack', 'hand', 'Drift allowance on the example stack, lower end (mm)', '0.75 − 1.5 × √(0.05² + 0.06² + 0.03² + 0.05² + 0.03²)', function () { return tool('stack', {}, 'With parts drifting'); }, 0.75 - 1.5 * Math.sqrt(0.0104), 0.0006);
+
+  /* ---- typing into a number box ---- */
+  [['3/8 in', 'mm', 9.525], ['1 3/8"', 'mm', 34.925], ['1-3/8 in', 'mm', 34.925], ['25.4/2', 'mm', 12.7], ['5\' 2"', 'in', 62], ['2,5', 'mm', 2.5], ['1,000', 'rpm', 1000], ['70 F', '°C', 21.1111], ['10 thou', 'µm', 254], ['5 lb', 'N', 22.2411], ['(2+3)*4', 'mm', 20], ['1½', 'in', 1.5], ['−3', 'mm', -3], ['5 cm', 'mm', 50]].forEach(function (x) {
+    check('all', 'hand', 'Typing ' + x[0] + ' into a box in ' + x[1], 'Unit conversion by hand', function () { return C.parseEntry(x[0], x[1]); }, x[2], 0.0001);
+  });
+  check('all', 'prop', 'Nonsense in a number box is refused, not guessed (count accepted)', 'abc, 5/0, 3 kg in a mm box, 2(3), 4 5, 1..2', function () { return ['abc', '5/0', '3 kg', '2(3)', '4 5', '1..2', '', '-', '3/'].filter(function (x) { return isFinite(C.parseEntry(x, 'mm')); }).length; }, 0);
+
   /* Where each tool's numbers come from, and what still needs checking.
      status: 'ok' = confirmed against a published source, 'memory' = typed from memory and not yet confirmed,
              'bench' = depends on your machine or material, so it has to be measured. */
   var DATA = {
-    fits: [['ok', 'g6, k6, m6, n6 and p6 match published tables in every band from 3 to 500 mm. d9, e8, f7, r6 and s6 confirmed at the sizes listed above.'], ['memory', 'r and s deviations above 65 mm, and everything at or below 3 mm, were typed from memory.']],
-    torque: [['ok', 'Proof strengths match ISO 898-1. Nut factors 0.30, 0.20, 0.18 and 0.16 match Shigley table 8-15 as quoted online; 0.12 for anti-seize comes from the SolidWorks help page.'], ['ok', 'Bolt strengths match ISO 898-1, and bearing pressures for steel and aluminium match a published fastener table.'], ['memory', 'Stainless bolt values, and the strength of brass, stainless and plastic parts, were not confirmed.'], ['memory', 'What gives first ignores uneven threads, bending and prying. Real joints usually give earlier, so treat it as an order and not a promise.'], ['bench', 'The real nut factor of your joint. Published scatter is about ±25 % on clamp load.']],
-    holes: [['ok', 'Clearance holes confirmed for 11 of 13 sizes. Cap screw head heights and key sizes match a published ISO 4762 table for every size.'], ['memory', 'Clearance holes for M2.5 and M6 agree with a CAD library but not a second source.'], ['bench', 'Head diameters are for plain heads. Knurled heads run up to 0.4 mm larger, so allow for that in a counterbore.']],
+    fits: [['ok', 'g6, k6, m6, n6 and p6 match published tables in every band from 3 to 500 mm. d9, e8, f7, r6 and s6 confirmed at the sizes listed above.'], ['memory', 'r and s deviations above 65 mm, and everything at or below 3 mm, were typed from memory.'], ['ok', 'Heat changes use the same expansion values as Thermal growth.']],
+    torque: [['ok', 'Proof strengths match ISO 898-1. Nut factors 0.30, 0.20, 0.18 and 0.16 match Shigley table 8-15 as quoted online; 0.12 for anti-seize comes from the SolidWorks help page.'], ['ok', 'Bolt strengths match ISO 898-1, and bearing pressures for steel and aluminium match a published fastener table.'], ['memory', 'Stainless bolt values, and the strength of brass, stainless and plastic parts, were not confirmed.'], ['memory', 'What gives first ignores uneven threads, bending and prying. Real joints usually give earlier, so treat it as an order and not a promise.'], ['bench', 'The real nut factor of your joint. Published scatter is about ±25 % on clamp load.'], ['memory', 'The 0.15 grip between plain metal parts is a cautious figure with no standard behind it. US steel rules give 0.30 for clean mill-scale steel.']],
+    holes: [['ok', 'Clearance holes confirmed for 11 of 13 sizes. Cap screw head heights and key sizes match a published ISO 4762 table for every size.'], ['memory', 'Clearance holes for M2.5 and M6 agree with a CAD library but not a second source.'], ['bench', 'Head diameters are for plain heads. Knurled heads run up to 0.4 mm larger, so allow for that in a counterbore.'], ['memory', 'Tapered threads per tap type are the usual ranges. Makers differ.']],
     inch: [['ok', 'All 14 tap drills and the clearance drills match published US shop charts.']],
-    feeds: [['ok', 'Surface speeds for the metals and plastics, and chip loads for aluminium, brass, steel and stainless, sit inside published ranges.'], ['ok', 'For carbide in mild steel a university shop guide is more cautious, at 76 m/min against 120 here. Start lower on a light machine.'], ['memory', 'Wood speeds and plastic and wood chip loads were not looked up.'], ['bench', 'Your machine\'s rigidity and the actual cutter decide the real limits.']],
-    beam: [['memory', 'Material stiffness and strength values are typical handbook figures. Printed plastic values are rough.']],
-    press: [['bench', 'Friction coefficient and the interference lost to surface roughness.']],
-    thermal: [['ok', 'Stainless 304, titanium, brass, ABS, copper, cast iron and acrylic sit inside published ranges, and steel and aluminium are close to them.'], ['memory', 'PLA, PETG and nylon were not confirmed.']],
+    feeds: [['ok', 'Surface speeds for the metals and plastics, and chip loads for aluminium, brass, steel and stainless, sit inside published ranges.'], ['ok', 'For carbide in mild steel a university shop guide is more cautious, at 76 m/min against 120 here. Start lower on a light machine.'], ['memory', 'Wood speeds and plastic and wood chip loads were not looked up.'], ['bench', 'Your machine\'s rigidity and the actual cutter decide the real limits.'], ['ok', 'Cutting force values come from published tables, which differ from each other by 20 % or more.']],
+    beam: [['memory', 'Material stiffness and strength values are typical handbook figures. Printed plastic values are rough.'], ['memory', 'Densities used for the wobble and own weight are typical handbook figures.']],
+    press: [['bench', 'Friction coefficient and the interference lost to surface roughness.'], ['memory', 'Hub strengths are typical. Brass and cast iron are rough.']],
+    thermal: [['ok', 'Stainless 304, titanium, brass, ABS, copper, cast iron and acrylic sit inside published ranges, and steel and aluminium are close to them.'], ['memory', 'PLA, PETG and nylon were not confirmed.'], ['memory', 'Stiffness of copper, titanium, ABS and nylon are typical values, not looked up.']],
     wood: [['ok', 'The humidity equation reproduces the Wood Handbook table. Coefficients for all ten species match published copies of table 13-5 (white oak, maple and cherry to two figures).'], ['bench', 'How fast your piece follows the room. Finish and thickness slow it down.']],
     shelf: [['ok', 'Stiffness for all ten species matches published Wood Handbook values. MDF and particleboard use the low end of the published range.'], ['memory', 'The Eurocode creep factors were found on one secondary site only.'], ['bench', 'Sheet goods vary by brand. The maker\'s data sheet beats these numbers.']],
     kerf: [['bench', 'No published kerf figure was found for the xTool D1 Pro 10 W. Kerf is a property of your machine, material and settings, and with a 0.08 × 0.06 mm spot it may differ between X and Y.']],
     coupon: [['bench', 'This tool is the bench test. Nothing in it is assumed.']],
     box: [['ok', 'Joint geometry proven by assembling the panels in software.'], ['memory', 'Sources give the D1 Pro 10 W bed as 430 × 400 mm or 430 × 390 mm. The tool uses the smaller size.'], ['bench', 'Fit depends on measured kerf and sheet thickness. The 0.15 mm default kerf is a placeholder.']],
-    spring: [['ok', 'Shear modulus for all three wires matches published spring tables.']],
+    spring: [['ok', 'Shear modulus for all three wires matches published spring tables.'], ['ok', 'Strength of music wire and of stainless up to 2.5 mm, and the 45 % and 35 % limits, match published copies of Shigley tables 10-4 and 10-6.'], ['memory', 'Strength of stainless above 2.5 mm and of phosphor bronze was not found in a second source.']],
     flap: [['ok', 'The 28BYJ-48 gear teeth and the 0.76 mm, 54 × 42.8 mm flaps are published figures.'], ['bench', 'Steps per turn of your motor, its current, and whether the hanging flaps clear the frame.']],
     bookcase: [['ok', 'Shelf spacing, depth and span guidance comes from a published shelf design guide.'], ['ok', 'The 22 lb per foot of books used for the sag check sits inside a published range of 20 to 25 lb. Heavy books run to 40 lb.'], ['bench', 'Measure your sheet. Plywood sold as 3/4 in is usually thinner.']],
     table: [['ok', 'Wood movement uses the confirmed Wood Handbook coefficients.'], ['bench', 'The real humidity swing in your room.']],
@@ -417,10 +461,10 @@
     rail: [['ok', 'The screw formula reproduces its published example.'], ['memory', 'Stud density of 0.42 is a typical value for spruce, pine and fir, not looked up.'], ['bench', 'Bowl size under the rim, and that every screw is in a stud.']],
     ktest: [['ok', 'The formula reproduces a published test bend. Two published calculators use the same formula.'], ['bench', 'The result is only as good as your measurements. The tool shows how much a 0.1 mm error matters.']],
     joint: [['ok', 'The 1:6 and 1:8 slopes and their angles are published conventions.'], ['bench', 'The real width of your cutter, and whether the joint is tight. Test on scrap.']],
-    bend: [['bench', 'K-factor depends on your material and tooling. Bend a test strip.']],
+    bend: [['bench', 'K-factor depends on your material and tooling. Bend a test strip.'], ['ok', 'Force formula and the 8 × thickness die rule are published, and agree with a tooling chart to about 12 %.'], ['memory', 'Sheet strengths, and the radius for aluminium and stainless as a share of the die, are typical values.']],
     stitch: [['bench', 'Thread use varies with how hard you pull and the thread size. Check against one real seam.']],
     grr: [['ok', 'K1, K2 and K3 for the 10 part, 3 person, 3 trial study confirmed.'], ['ok', 'K2 and K3 for the other study sizes match a published table (confirmed 25 Dec 2026).'], ['memory', 'K1 of 0.8862 for two trials was not looked up.']],
-    oring: [['ok', 'Fill and stretch limits as quoted from the Parker handbook.'], ['memory', 'Squeeze ranges come from secondary design guides that differ by a few percent.'], ['bench', 'Swell in your fluid and temperature. Ask the seal maker.']],
+    oring: [['ok', 'Fill and stretch limits as quoted from the Parker handbook.'], ['memory', 'Squeeze ranges come from secondary design guides that differ by a few percent.'], ['bench', 'Swell in your fluid and temperature. Ask the seal maker.'], ['ok', 'Section tolerances match published AS568 tables.']],
     hinge: [['ok', 'The strip count reproduces a published example.'], ['bench', 'Whether your sheet survives the bend. Nothing here predicts strength.']]
   };
 

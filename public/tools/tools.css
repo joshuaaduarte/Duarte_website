@@ -260,7 +260,8 @@ legend { padding: 0 0 8px; color: var(--accent); font: 500 14px/1.35 var(--body)
 .group:not(.rows4):not(.full) { row-gap: 0; }
 .group:not(.rows4):not(.full) > .field:not([hidden]) { grid-row: span 3; grid-template-rows: subgrid; gap: 0; margin-bottom: 14px; align-content: stretch; }
 .group:not(.rows4):not(.full) > .field > span:first-child:not(.control) { align-self: end; padding-bottom: 6px; }
-.group:not(.rows4):not(.full) > .field > .origin { padding-top: 6px; }
+.group:not(.rows4):not(.full) > .field > .under { padding-top: 6px; }
+.under { display: grid; gap: 2px; min-width: 0; } .under:not(:has(:not(:empty))) { display: none; }
 
 /* the answer, kept in view on narrow screens */
 .answerbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 18px; width: 100%; min-height: 58px; padding: 8px 16px; padding-bottom: max(8px, env(safe-area-inset-bottom)); text-align: left; background: var(--panel); border: 0; border-top: 1px solid var(--accent); color: var(--ink); }
@@ -431,3 +432,19 @@ button, .shop-link, .checks-link { min-height: 44px; border-color: var(--edge); 
 figure { --panel: #1b1a18; --line: #2c2a27; --ink: #f2efe8; --dim: #a49f96; --accent: #f0894a; --good: #86bd8f; --bad: #e5705f; --warn: #e3b552; }
 .shop-link { margin-left: auto; } .shop-link, .checks-link { gap: 6px; }
 @media (max-width: 760px) { .site-links { display: none; } }
+
+/* what a number box understood, the folded extra inputs, held answers, and the extra phone keys */
+.echo { font: 400 15px/1.3 var(--body); color: var(--accent); overflow-wrap: anywhere; } .echo:empty { display: none; } .echo.bad { color: var(--bad); }
+input[data-num] { font-variant-numeric: tabular-nums; }
+details.extra { border-top: 1px solid var(--line); margin-top: 6px; }
+details.extra > summary { min-height: 48px; padding: 14px 0; color: var(--ink); }
+details.extra > summary:hover { color: var(--accent); }
+.deeper { margin: 22px 0 10px; font: 600 22px/1.1 var(--display); color: var(--ink); }
+.tile.words .v { font: 500 18px/1.3 var(--body); }
+.tile .was { font: 500 15px/1.35 var(--body); color: var(--accent); overflow-wrap: anywhere; }
+.held { margin: 0 0 10px; font: 400 16px/1.4 var(--body); color: var(--ink); overflow-wrap: anywhere; }
+.actions.hold { margin: 8px 0 0; }
+.keys { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; gap: 4px; padding: 5px; background: var(--panel); border-top: 1px solid var(--line); }
+.keys[hidden] { display: none; }
+.tile .was.same { color: var(--dim); }
+.keys button { display: grid; place-items: center; text-align: center; flex: 1 1 auto; min-width: 34px; min-height: 44px; padding: 0 2px; font: 500 16px/1 var(--body); }

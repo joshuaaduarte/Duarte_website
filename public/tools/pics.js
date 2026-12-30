@@ -201,14 +201,15 @@
   /* ------------------------------------------------------------------ beam */
   PICS.beam = {
     draw: function (v, r, D, W) {
-      var k = v.kind, cant = k.indexOf('cant') === 0, udl = k.indexOf('udl') > 0, wide = W > 500, p = new Pic(W, wide ? 250 : 196), mat = D.MATERIALS[v.mat], F = C.convert(v.load, v.lu, 'N');
+      var k = v.kind, cant = k.indexOf('cant') === 0, fixed = k.indexOf('ff') === 0, udl = k.indexOf('udl') > 0, wide = W > 500, p = new Pic(W, wide ? 250 : 196), mat = D.MATERIALS[v.mat], F = C.convert(v.load, v.lu, 'N');
       var s = C.section(v.sec, v.a, v.b), b = C.beam(k, F, v.len, mat[1] * 1000, s.I), ratio = Math.abs(b.moment * s.c / s.I) / mat[2], up = F < 0 ? -1 : 1;
       var x0 = 40, x1 = wide ? 440 : 246, y0 = wide ? 92 : 78, L = x1 - x0, real = Math.abs(b.deflection) / v.len * L, amp = clamp(real, wide ? 44 : 32, wide ? 96 : 66) * up * (b.deflection ? 1 : 0), th = clamp(L * (v.sec === 'rect' ? v.b : v.a) / v.len, 7, 26);
-      var shape = function (t) { if (k === 'cant-point') return t * t * (3 - t) / 2; if (k === 'cant-udl') return t * t * (6 - 4 * t + t * t) / 3; if (k === 'ss-point') { var u = t <= 0.5 ? t : 1 - t; return u * (3 - 4 * u * u); } return 16 / 5 * t * (1 - 2 * t * t + t * t * t); };
-      var mom = function (t) { return k === 'cant-point' ? 1 - t : k === 'cant-udl' ? (1 - t) * (1 - t) : k === 'ss-point' ? 1 - Math.abs(2 * t - 1) : 4 * t * (1 - t); };
+      var shape = function (t) { if (k === 'cant-point') return t * t * (3 - t) / 2; if (k === 'cant-udl') return t * t * (6 - 4 * t + t * t) / 3; var u = t <= 0.5 ? t : 1 - t; if (k === 'ss-point') return u * (3 - 4 * u * u); if (k === 'ff-point') return 4 * u * u * (3 - 4 * u); if (k === 'ff-udl') return 16 * t * t * (1 - t) * (1 - t); return 16 / 5 * t * (1 - 2 * t * t + t * t * t); };
+      var mom = function (t) { return k === 'cant-point' ? 1 - t : k === 'cant-udl' ? (1 - t) * (1 - t) : k === 'ss-point' ? 1 - Math.abs(2 * t - 1) : k === 'ff-point' ? Math.abs(1 - 4 * Math.min(t, 1 - t)) : k === 'ff-udl' ? Math.abs(1 - 6 * t * (1 - t)) : 4 * t * (1 - t); };
       var Y = function (t) { return y0 + amp * shape(t); }, X = function (t) { return x0 + L * t; }, n = 24;
       p.line(x0, y0, x1, y0, 'dimline', 'stroke-dasharray="4 4"');
       if (cant) p.rect(x0 - 22, y0 - 42, 22, 96, 'p-a');
+      else if (fixed) p.rect(x0 - 22, y0 - 42, 22, 96, 'p-a').rect(x1, y0 - 42, 22, 96, 'p-a');
       else [x0, x1].forEach(function (x) { p.poly([[x, y0 + th / 2 + 1], [x - 11, y0 + th / 2 + 20], [x + 11, y0 + th / 2 + 20]], 'p-a'); });
       for (var i = 0; i < n; i++) { var a = i / n, c = (i + 1) / n + 0.004, q = [[X(a), Y(a) - th / 2], [X(c), Y(Math.min(1, c)) - th / 2], [X(c), Y(Math.min(1, c)) + th / 2], [X(a), Y(a) + th / 2]]; p.poly(q, 'f-part').poly(q, 'f-bad', 'opacity="' + clamp(ratio * mom((i + 0.5) / n), 0, 1).toFixed(2) + '"'); }
       var arr = function (t, l) { var y = Y(t) - up * (th / 2 + 2); p.arrow(X(t), y - up * l, X(t), y, 'ink', 2); };
@@ -220,8 +221,9 @@
       /* the section, to scale with itself */
       var cx = wide ? 560 : 312, cy = y0 + 6, z = (wide ? 70 : 52) / Math.max(v.a, v.sec === 'rect' ? v.b : 0), w = v.a * z, h = (v.sec === 'rect' ? v.b : v.a) * z;
       if (v.sec === 'round' || v.sec === 'tube') { p.circ(cx, cy, w / 2, 'p-b'); if (v.sec === 'tube') p.circ(cx, cy, v.b * z / 2, 'p-void'); }
+      else if (v.sec === 'own') p.rect(cx - w / 2, cy - h / 2, w, h, 'none ink', 'stroke-dasharray="4 4"');
       else { p.rect(cx - w / 2, cy - h / 2, w, Math.max(2, h), 'p-b'); if (v.sec === 'rtube') p.rect(cx - w / 2 + v.b * z, cy - w / 2 + v.b * z, w - 2 * v.b * z, w - 2 * v.b * z, 'p-void'); }
-      p.text(cx, cy + Math.max(h / 2, 12) + 20, v.sec === 'rect' ? sig(v.a, 4) + ' × ' + sig(v.b, 4) : 'Ø'.slice(0, v.sec === 'rtube' ? 0 : 1) + sig(v.a, 4) + (v.sec === 'round' ? '' : v.sec === 'tube' ? ' / ' + sig(v.b, 4) : ' × ' + sig(v.b, 3)), '', 'm').text(cx, cy - Math.max(h / 2, 12) - 10, 'cut through', '', 'm');
+      p.text(cx, cy + Math.max(h / 2, 12) + 20, v.sec === 'own' ? 'I ' + sig(v.b, 3) + ' cm⁴' : v.sec === 'rect' ? sig(v.a, 4) + ' × ' + sig(v.b, 4) : 'Ø'.slice(0, v.sec === 'rtube' ? 0 : 1) + sig(v.a, 4) + (v.sec === 'round' ? '' : v.sec === 'tube' ? ' / ' + sig(v.b, 4) : ' × ' + sig(v.b, 3)), '', 'm').text(cx, cy - Math.max(h / 2, 12) - 10, 'cut through', '', 'm');
       return { svg: p.svg('Beam bending under load, sagging ' + sig(Math.abs(b.deflection), 3) + ' mm, with stress at ' + fx(ratio * 100, 0) + ' percent of its limit'), caption: 'Redder means more stressed: the worst spot is at ' + sig(ratio * 100, 2) + ' % of what the material takes. ' + (Math.abs(amp) > real * 1.2 ? 'The sag is drawn ' + sig(Math.abs(amp) / (real || 1), 2) + ' times bigger than it is.' : Math.abs(amp) < real * 0.8 ? 'The real sag is bigger than drawn, too much for these formulas.' : 'The sag is drawn to scale.') };
     }
   };
