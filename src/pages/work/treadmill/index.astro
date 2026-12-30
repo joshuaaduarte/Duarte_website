@@ -1,15 +1,136 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import Piece from '../../../components/Piece.astro';
 ---
 <Base title="Omni-directional treadmill · Joshua Duarte" description="A treadmill that lets a patient walk in any direction while staying in one spot. UC Berkeley capstone with Blue Goji, ten people, 57% smaller footprint.">
-<Piece name="H-Tread" minHeight="1800px" fallback="This page needs JavaScript. The project brief is at /media/documents/projectDocs/projectBrief.pdf." />
+<div class="tm">
+
+<header class="tm-head">
+  <div>
+    <h1 class="cond">Omni-directional treadmill</h1>
+    <p class="cond tm-lead">Walk in any direction and stay in the same spot.</p>
+    <p>People recovering from a stroke, or living with Parkinson’s or Alzheimer’s, often do walking rehab. The equipment is monotonous. Virtual reality makes it interesting, but walking through VR while your body stands still makes people motion sick. On this floor, you really walk.</p>
+    <p class="tm-quiet">My UC Berkeley master’s capstone, funded by Blue Goji. Ten people, eight months.</p>
+  </div>
+  <img src="/img/treadmill.webp" width="710" height="717" alt="Our team’s illustration: a patient in a VR headset walks on the square treadmill while a therapist watches a screen" />
+</header>
+
+<section class="tm-sec" id="walk" aria-labelledby="walk-h">
+  <h2 class="cond" id="walk-h">Try walking on it</h2>
+  <noscript><style is:inline>.tm-deck,.tm-btns,#tm-note,.tm-say>p:first-child{display:none!important}</style></noscript>
+  <div class="tm-toy">
+    <div class="tm-deck" data-result>
+      <canvas id="tm-floor" width="1100" height="803" tabindex="0" role="application" aria-label="A person walking on the treadmill. Press anywhere on the floor, or use the arrow keys, to change direction. Space stops and starts."></canvas>
+      <p class="tm-count"><b class="cond" id="tm-far">0.0 m walked</b><span id="tm-off">0 cm from the middle</span></p>
+    </div>
+    <div class="tm-say">
+      <p>Press anywhere on the floor to walk that way. Then turn the motors off and see how far you get.</p>
+      <div class="tm-btns">
+        <button type="button" id="tm-walk" aria-pressed="false">Walk</button>
+        <button type="button" id="tm-motor" aria-pressed="true">Motors on</button>
+      </div>
+      <p id="tm-note" aria-live="polite">The floor moves the other way at the speed you walk.</p>
+      <h3 class="cond">One floor, two motors</h3>
+      <p>The floor is a row of beams linked side by side, each wrapped in its own belt. One motor moves the beams. The other turns a shaft that runs every belt along its beam. Together they cover every direction.</p>
+      <p class="tm-quiet">The mechanism is the real one, simplified. Sizes and speeds here are made up.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tm-sec" aria-labelledby="find-h">
+  <h2 class="cond" id="find-h">How the floor finds you</h2>
+  <div class="tm-two">
+    <div>
+      <p>I was one of three people on controls, and my job was tracking the walker in real time.</p>
+      <p>I started with a camera, using computer vision and MediaPipe to get speed, direction and acceleration. It worked. For that year’s prototype the team decided load cells under the treadmill were the better choice.</p>
+      <p>They feel where your weight is (on the floor above, the corner dots glow with it). When you drift off the middle, the controller changes the motor speeds until you are back.</p>
+    </div>
+    <figure>
+      <img src="/img/treadmill/loop.webp" width="1720" height="550" alt="Block diagram: a PID controller sets a target speed, the motor driver moves the treadmill, the load cells measure position and feed it back" loading="lazy" />
+      <figcaption>The control loop, from our project brief</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="tm-sec" aria-labelledby="small-h">
+  <h2 class="cond" id="small-h">57% smaller</h2>
+  <div class="tm-foot">
+    <div class="tm-size" role="img" aria-label="Two squares to scale. The new footprint covers 43% of the old one."><i></i><span>Before</span><b>After</b></div>
+    <div>
+      <p>Our job was to take an earlier prototype and make the next one smaller, quieter and easier to put together.</p>
+      <p>On the design side I worked on the new beam, the chassis, and how the parts fit together. I ran the structural analysis that kept deflection low and the safety factors met while everything around the beams shrank.</p>
+      <p>I was the only person on both the design and controls teams, so I also became project manager and treasurer: the schedule, the budget, the bill of materials.</p>
+      <p>We finished the year with a working prototype, and the next class picked it up from there.</p>
+      <p><a href="/media/documents/projectDocs/projectBrief.pdf">Read the one-page project brief (PDF) →</a></p>
+    </div>
+  </div>
+</section>
+</div>
+
 <nav aria-label="More" class="pg-next">
   <a href="/work/vision-pro/"><span class="mono">Next →</span><span class="cond">Vision Pro packaging</span></a>
   <a href="/work/gimbal/"><span class="mono">Read →</span><span class="cond">Webcam gimbal</span></a>
   <a href="/work/"><span class="mono">See →</span><span class="cond">All work</span></a>
 </nav>
 </Base>
+
 <script>
-  import '../../../dc/H-Tread.js';
+  import '../../../feel/floor.js';
 </script>
+
+<style is:global>
+/* rgb() colors one step off the palette stay put when the page color changes. */
+.tm{font-size:18px;line-height:1.6;color:#D8D3CA}
+.tm p{margin:0;max-width:33em}
+.tm h2{margin:0;font-weight:600;font-size:clamp(40px,4.4vw,60px);line-height:1;color:#F2EFE8}
+.tm h3{margin:12px 0 0;font-weight:600;font-size:30px;line-height:1.1;color:#F2EFE8}
+.tm-head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px 64px;align-items:center;padding:48px 40px 0}
+.tm-head>div{display:flex;flex-direction:column;gap:22px}
+.tm-head h1{margin:0;font-weight:700;font-size:clamp(52px,6.4vw,88px);line-height:.95;color:#F2EFE8}
+.tm-head img{display:block;width:100%;height:auto}
+.tm-lead{font-weight:500;font-size:clamp(26px,2.6vw,36px);line-height:1.14;color:#F2EFE8}
+.tm-quiet{font-size:16px;color:#A49F96}
+.tm-sec{padding:112px 40px 0;display:flex;flex-direction:column;gap:36px}
+.tm-sec:last-child{padding-bottom:80px}
+
+.tm-toy{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);gap:32px 56px;align-items:center}
+.tm-deck{position:relative}
+.tm-deck canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.tm .tm-count{position:absolute;left:24px;top:20px;display:flex;flex-direction:column;pointer-events:none;color:rgb(217 212 203)}
+.tm-count b{font-weight:600;font-size:clamp(30px,3.2vw,44px);line-height:1.05;color:rgb(243 240 233);font-variant-numeric:tabular-nums}
+.tm-count span{font-variant-numeric:tabular-nums}
+.tm-say{display:flex;flex-direction:column;gap:18px}
+.tm-btns{display:flex;gap:12px}
+.tm-btns button{flex:1 1 0;min-height:48px;padding:0 16px;font:500 17px Barlow,sans-serif;color:#F2EFE8;background:none;border:1px solid #5A564F;cursor:pointer}
+.tm-btns button:hover{border-color:#F2EFE8}
+.tm-btns button[aria-pressed=true]{background:#2B1C12;border-color:#F0894A}
+#tm-note{min-height:3.2em;color:#F2EFE8}
+
+.tm-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px 64px;align-items:center}
+.tm-two>div,.tm-foot>div:last-child{display:flex;flex-direction:column;gap:18px}
+.tm figure{margin:0}
+.tm figure img{display:block;width:100%;height:auto;box-sizing:border-box;padding:28px;background:rgb(255 255 255)}
+.tm figcaption{margin-top:10px;font-size:16px;color:#A49F96}
+.tm-foot{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:40px 64px;align-items:center}
+.tm-size{position:relative;aspect-ratio:1;border:1px dashed #A49F96}
+.tm-size i{position:absolute;left:0;bottom:0;width:65.6%;height:65.6%;background:#F0894A}
+.tm-size span,.tm-size b{position:absolute;left:18px;font-weight:500;font-size:18px;line-height:1}
+.tm-size span{top:18px;color:#D8D3CA}
+.tm-size b{bottom:18px;color:#121110}
+
+@media (max-width:860px){
+.tm-head{grid-template-columns:minmax(0,1fr);padding:32px 20px 0}
+.tm-sec{padding:80px 20px 0}
+.tm-sec:last-child{padding-bottom:64px}
+.tm-toy,.tm-two,.tm-foot{grid-template-columns:minmax(0,1fr)}
+.tm-deck{margin:0 -20px}
+.tm .tm-count{left:20px;top:14px}
+.tm figure{margin:0 -20px}
+.tm figcaption{padding:0 20px}
+.tm figure img{padding:16px 12px}
+.tm-size{max-width:300px;width:100%}
+}
+@media (max-width:1000px) and (max-height:480px){
+.tm-toy{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.tm-deck{margin:0}
+}
+</style>

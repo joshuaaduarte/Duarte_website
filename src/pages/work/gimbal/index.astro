@@ -1,15 +1,211 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import Piece from '../../../components/Piece.astro';
+
+const motors = [
+  { clip: 'slide', name: 'It slides', text: 'The first motor pulls the carriage along the rail with a belt, 20 inches end to end.', alt: 'The webcam sliding along its rail and back' },
+  { clip: 'turn', name: 'It turns', text: 'The second sits under the head and swings the webcam left and right.', alt: 'The webcam head turning to one side and back' },
+  { clip: 'tilt', name: 'It tilts', text: 'The third tips the webcam up and down. I skipped roll, because I never take a call in portrait.', alt: 'The webcam tipping up and back down' },
+];
+const story = [
+  { img: 'sketch', w: 1200, h: 899, name: 'The sketch', text: 'June 2022. It started as a slider for a camera I owned, already with three motors.', alt: 'My sketch of the slider on a wooden board, with motors one, two and three labeled in red' },
+  { img: 'model', w: 1200, h: 729, name: 'The first model', text: 'A piece of scrap wood set the length. Then the project sat for months.', alt: 'CAD model of a camera and a stepper motor on a wooden board' },
+  { img: 'cad', w: 1263, h: 793, name: 'The redesign', text: 'With interviews coming up at the end of February 2023, I redrew it around a webcam.', alt: 'CAD render of the finished design: a rail with a belt, and the pan and tilt head in the middle' },
+];
 ---
-<Base title="Gimbal · Joshua Duarte" description="A webcam mount that slides, pans and tilts from a joystick and buttons. Nine days from sketch to working prototype, with a version you can drive.">
-<Piece name="H-Gimbal" minHeight="2200px" fallback="The toy needs JavaScript. The rest of the page does not." />
+<Base title="Webcam gimbal · Joshua Duarte" description="A webcam mount that slides, turns and tilts from a joystick. Nine days from sketch to working prototype, with a version you can drive.">
+<div class="gm">
+
+<header class="gm-head">
+  <div>
+    <h1 class="cond">Webcam gimbal</h1>
+    <p class="cond gm-lead">I was always readjusting my webcam. So I gave it a rail, three motors and a joystick.</p>
+  </div>
+  <div class="gm-intro">
+    <p>Sometimes it was my messy bed in the background. Sometimes I wanted to show a project on the other side of the room. Either way, the camera had to move in the middle of a call.</p>
+    <p class="gm-quiet">Personal project, 2023. Nine days of on and off work, from sketch to a prototype that was ready for an interview.</p>
+  </div>
+</header>
+<div class="gm-photo"><img src="/img/gimbal/prototype.webp" width="1200" height="800" alt="The finished prototype: a webcam on a black pan and tilt head, riding two steel rods on my desk" /></div>
+
+<section class="gm-sec" aria-labelledby="motors-h">
+  <h2 class="cond" id="motors-h">Three motors</h2>
+  <div class="gm-clips">
+    {motors.map((m) => (
+      <article>
+        <button type="button" class="gm-clip" aria-label={`Pause or play: ${m.alt}`}>
+          <video muted loop playsinline preload="none" poster={`/img/gimbal/${m.clip}.webp`} width="720" height="406" src={`/img/gimbal/${m.clip}.mp4`}></video>
+          <span aria-hidden="true"></span>
+        </button>
+        <h3 class="cond">{m.name}</h3>
+        <p>{m.text}</p>
+      </article>
+    ))}
+  </div>
+</section>
+
+<section class="gm-sec" id="drive" aria-labelledby="drive-h">
+  <h2 class="cond" id="drive-h">Take the joystick</h2>
+  <noscript><style is:inline>.gm-ask,.gm-rig,.gm-keys,.gm-aim,.gm-clip span{display:none!important}</style></noscript>
+  <div class="gm-toy">
+    <div class="gm-ask" aria-live="polite"><p class="cond" id="gm-ask">Show them the chessboard</p><p id="gm-hint">It’s high on the left. Push the stick that way.</p></div>
+    <div class="gm-view" id="gm-view" data-result role="img" aria-label="What the webcam sees: a room with me at the desk, projects on the wall and a messy bed">
+      <div class="gm-scene"><div class="gm-world" id="gm-world">
+        <div class="gm-wall back"></div><div class="gm-wall left"></div><div class="gm-wall right"></div><div class="gm-wall floor"></div>
+        <div class="gm-thing plank" style="--x:-460px;--y:-92px;--z:-1080px;--w:820px"></div>
+        <img class="gm-thing frame" style="--x:-690px;--y:-226px;--z:-1070px;--w:270px" src="/img/gimbal/wall-board.webp" width="520" height="453" alt="" />
+        <img class="gm-thing frame" style="--x:-150px;--y:-180px;--z:-1070px;--w:190px" src="/img/gimbal/wall-box.webp" width="400" height="319" alt="" />
+        <img class="gm-thing frame" style="--x:640px;--y:-236px;--z:-1090px;--w:240px" src="/img/gimbal/wall-chair.webp" width="400" height="414" alt="" />
+        <svg class="gm-thing" style="--x:765px;--y:272px;--z:-900px;--w:560px" viewBox="0 0 720 380" aria-hidden="true">
+          <path d="M650 40h40v330h-40zM20 190h30v180H20z" fill="#5A3B24" /><path d="M40 270h630v70H40z" fill="#6B472C" />
+          <path d="M44 200q160-26 330-14t290-10v96H44z" fill="#D8D3CA" />
+          <path d="M520 150q20-60 90-50t60 60q-20 40-90 34t-60-44z" fill="#F2EFE8" /><path d="M430 176q-6-60 70-58 74 8 60 56-60 40-130 2z" fill="#E9E6E0" />
+          <path d="M30 330q-10-110 60-140 40-50 100-20 70-60 130-6 80-30 110 40 40 60-10 120-40 40-120 20-60 40-130 4-90 26-140-18z" fill="#4F6480" />
+          <path d="M90 200q60 40 40 130M196 172q-10 60 50 90t40 70M322 170q-40 50 10 80t30 80" fill="none" stroke="#3B4C63" stroke-width="7" stroke-linecap="round" />
+          <path d="M300 128q30-30 70-8l30 40q-50 26-100 4z" fill="#B5622E" />
+        </svg>
+        <img class="gm-thing" style="--x:0px;--y:92px;--z:-520px;--w:300px" src="/img/gimbal/me.webp" width="420" height="677" alt="" />
+        <div class="gm-wall desk"></div>
+      </div></div>
+      <div class="gm-aim" id="gm-aim"><i></i><i></i><i></i><i></i></div>
+      <span class="gm-tag">What the webcam sees</span>
+    </div>
+    <div class="gm-rig" aria-hidden="true"><div id="gm-rig"></div></div>
+    <div class="gm-keys">
+      <div class="gm-pad" id="gm-pad" tabindex="0" role="application" aria-label="Joystick. Drag it, or use the arrow keys, to turn and tilt the webcam."><i id="gm-knob"></i></div>
+      <div class="gm-slide">
+        <span>Slide along the rail</span>
+        <div><button type="button" id="gm-l" aria-label="Slide left">◀</button><button type="button" id="gm-r" aria-label="Slide right">▶</button></div>
+        <button type="button" id="gm-again">Start again</button>
+      </div>
+    </div>
+  </div>
+  <p class="gm-quiet">The room is made up. The chessboard, the ring box and the chair are things I built, and the joystick and buttons do the same jobs as on the real one.</p>
+</section>
+
+<section class="gm-sec" aria-labelledby="story-h">
+  <h2 class="cond" id="story-h">From a sketch to a call</h2>
+  <div class="gm-clips">
+    {story.map((s) => (
+      <article>
+        <img src={`/img/gimbal/${s.img}.webp`} width={s.w} height={s.h} alt={s.alt} loading="lazy" />
+        <h3 class="cond">{s.name}</h3>
+        <p>{s.text}</p>
+      </article>
+    ))}
+  </div>
+  <div class="gm-two">
+    <div>
+      <p>Most of it came from what I had lying around: three stepper motors, some off-the-shelf parts and a few cheap 3D prints. I checked the structure and the tolerances so the camera wouldn’t sag or shake as it moved, and soldered a board for the joystick, the buttons and the motor wiring.</p>
+    </div>
+    <div>
+      <p>After the interview I put a bigger motor at the base, so it could carry a heavier camera. Next I wanted it to follow a face on its own, and to clamp to a monitor instead of taking up the desk.</p>
+      <p><a href="https://github.com/joshuaaduarte/Gimbal">See the project on GitHub →</a></p>
+    </div>
+  </div>
+</section>
+</div>
+
 <nav aria-label="More" class="pg-next">
   <a href="/work/gambit/"><span class="mono">Read →</span><span class="cond">Gambit</span></a>
   <a href="/work/right-left/"><span class="mono">Next →</span><span class="cond">The Right Left</span></a>
   <a href="/work/"><span class="mono">See →</span><span class="cond">All work</span></a>
 </nav>
 </Base>
+
 <script>
-  import '../../../dc/H-Gimbal.js';
+  import '../../../feel/webcam.js';
 </script>
+
+<style is:global>
+/* rgb() colors one step off the palette stay put when the page color changes. */
+.gm{font-size:18px;line-height:1.6;color:#D8D3CA}
+.gm p{margin:0;max-width:33em}
+.gm h2{margin:0;font-weight:600;font-size:clamp(40px,4.4vw,60px);line-height:1;color:#F2EFE8}
+.gm h3{margin:0;font-weight:600;font-size:30px;line-height:1.1;color:#F2EFE8}
+.gm-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:24px 56px;padding:48px 40px 36px}
+.gm-head>div{display:flex;flex-direction:column;gap:20px;min-width:0}
+.gm-head>div:first-child{flex:1.5 1 520px}
+.gm-intro{flex:1 1 340px}
+.gm-head h1{margin:0;font-weight:700;font-size:clamp(52px,6.4vw,88px);line-height:.95;color:#F2EFE8}
+.gm-lead{font-weight:500;font-size:clamp(26px,2.6vw,36px);line-height:1.14;color:#F2EFE8}
+.gm-quiet{font-size:16px;color:#A49F96}
+.gm-photo{padding:0 40px}
+.gm-photo img{display:block;width:100%;height:auto;max-height:86vh;object-fit:cover;object-position:50% 30%}
+.gm-sec{padding:112px 40px 0;display:flex;flex-direction:column;gap:36px}
+.gm-sec:last-child{padding-bottom:80px}
+
+.gm-clips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 32px}
+.gm-clips article{display:flex;flex-direction:column;gap:12px}
+.gm-clips article>img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;margin-bottom:6px}
+.gm-clip{position:relative;display:block;width:100%;padding:0;margin:0 0 6px;border:0;background:none;cursor:pointer}
+.gm-clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.gm-clip span{position:absolute;right:12px;bottom:12px;width:44px;height:44px;background:rgb(19 18 17 / .8)}
+.gm-clip span::before{content:"";position:absolute;inset:14px 13px 14px 17px;background:rgb(243 240 233);clip-path:polygon(0 0,100% 50%,0 100%)}
+.gm-clip.on span::before{inset:14px;clip-path:polygon(0 0,34% 0,34% 100%,66% 100%,66% 0,100% 0,100% 100%,0 100%)}
+.gm-clip.on span{opacity:.6}
+.gm-clip:hover span{opacity:1}
+
+.gm-toy{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"view ask" "view rig" "view keys";gap:20px 40px}
+.gm-ask{grid-area:ask;display:flex;flex-direction:column;gap:6px;min-height:122px}
+.gm .gm-ask .cond{font-weight:600;font-size:34px;line-height:1.05;color:#F2EFE8}
+.gm-view{grid-area:view;align-self:start;position:relative;aspect-ratio:8/5;overflow:hidden;background:rgb(58 48 38);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.gm-view:active{cursor:grabbing}
+.gm-view img{pointer-events:none;-webkit-user-drag:none}
+.gm-scene{position:absolute;left:0;top:0;width:800px;height:500px;transform-origin:0 0;perspective:640px;perspective-origin:50% 50%}
+.gm-world,.gm-world>*{position:absolute;left:50%;top:50%}
+.gm-world{width:0;height:0;transform-style:preserve-3d;transform:translateZ(640px)}
+.gm-wall{backface-visibility:visible}
+.gm-wall.back{width:2200px;height:960px;margin:-540px 0 0 -1100px;transform:translateZ(-1100px);background:radial-gradient(900px 700px at 46% 40%,rgb(196 172 138),rgb(134 112 86))}
+.gm-wall.back::after,.gm-wall.left::after,.gm-wall.right::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:rgb(226 218 202)}
+.gm-wall.left,.gm-wall.right{width:1000px;height:960px;margin:-540px 0 0 -500px;background:linear-gradient(90deg,rgb(92 76 58),rgb(126 105 80))}
+.gm-wall.left{transform:translate3d(-1100px,0,-600px) rotateY(90deg);background:linear-gradient(270deg,rgb(126 105 80),rgb(92 76 58))}
+.gm-wall.right{transform:translate3d(1100px,0,-600px) rotateY(-90deg)}
+.gm-wall.floor{width:2200px;height:1050px;margin:-525px 0 0 -1100px;transform:translate3d(0,420px,-575px) rotateX(90deg);background:repeating-linear-gradient(90deg,rgb(94 64 40) 0 108px,rgb(104 72 46) 108px 220px,rgb(76 51 31) 220px 223px)}
+.gm-wall.desk{width:1500px;height:380px;margin:-190px 0 0 -750px;transform:translate3d(0,222px,-250px) rotateX(90deg);background:repeating-linear-gradient(0deg,rgb(58 40 27) 0 60px,rgb(64 45 30) 60px 122px,rgb(50 34 22) 122px 124px)}
+.gm-thing{width:var(--w);max-width:none;height:auto;transform:translate3d(var(--x),var(--y),var(--z)) translate(-50%,-50%)}
+.gm-thing.frame{box-sizing:border-box;border:9px solid rgb(38 29 21);box-shadow:0 14px 26px rgb(0 0 0 / .35)}
+.gm-thing.plank{height:18px;background:rgb(84 56 34);box-shadow:0 16px 22px rgb(0 0 0 / .3)}
+.gm-aim{position:absolute;inset:22% 28%;pointer-events:none;opacity:.55}
+.gm-aim i{position:absolute;width:26px;height:26px;border:2px solid rgb(243 240 233);border-right:0;border-bottom:0}
+.gm-aim i:nth-child(2){right:0;transform:rotate(90deg)}
+.gm-aim i:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}
+.gm-aim i:nth-child(4){bottom:0;transform:rotate(270deg)}
+.gm-aim.hit{opacity:1}
+.gm-aim.hit i{border-color:rgb(241 138 75);border-width:4px 0 0 4px}
+.gm-tag{position:absolute;left:0;bottom:0;padding:6px 14px;font-size:15px;background:rgb(19 18 17 / .8);color:rgb(243 240 233);pointer-events:none}
+
+.gm-rig{grid-area:rig;perspective:1100px;perspective-origin:50% 71%;position:relative;min-height:170px;overflow:hidden;background:rgb(176 175 173)}
+#gm-rig,#gm-rig *{position:absolute;transform-style:preserve-3d}
+#gm-rig{left:50%;top:71%;width:0;height:0}
+.gm-keys{grid-area:keys;display:flex;align-items:center;gap:28px}
+.gm-pad{flex:none;position:relative;width:148px;height:148px;border-radius:50%;border:1px solid #5A564F;background:#1B1A18;touch-action:none;cursor:grab}
+.gm-pad i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#F0894A;pointer-events:none}
+.gm-slide{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.gm-slide>div{display:flex;gap:10px}
+.gm-slide button{flex:1 1 0;min-height:48px;font:500 17px Barlow,sans-serif;color:#F2EFE8;background:none;border:1px solid #5A564F;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.gm-slide button:hover{border-color:#F2EFE8}
+.gm-slide button:active{background:#2B1C12;border-color:#F0894A}
+.gm-slide #gm-again{flex:none;min-height:44px;border:0;text-align:left;padding:0;color:#F0894A;text-decoration:underline;touch-action:manipulation}
+.gm-two{display:grid;grid-template-columns:1fr 1fr;gap:20px 64px;margin-top:12px}
+.gm-two>div{display:flex;flex-direction:column;gap:18px}
+
+@media (max-width:860px){
+.gm-head{padding:32px 20px 28px}
+.gm-photo{padding:0}
+.gm-sec{padding:80px 20px 0}
+.gm-sec:last-child{padding-bottom:64px}
+.gm-clips,.gm-two{grid-template-columns:minmax(0,1fr)}
+.gm-toy{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"ask" "view" "rig" "keys";gap:16px}
+.gm-view{margin:0 -20px}
+.gm-ask{min-height:104px}
+.gm-rig{min-height:136px;margin:-16px -20px 0}
+}
+@media (max-width:1000px) and (max-height:480px){
+.gm-toy{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"view ask" "view keys";gap:12px 24px}
+.gm-view{margin:0}
+.gm-rig{display:none}
+.gm-ask{min-height:0}
+.gm-keys{gap:16px}
+.gm-pad{width:132px;height:132px}
+}
+</style>
