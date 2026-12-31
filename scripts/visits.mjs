@@ -1,4 +1,5 @@
-// Bundles src/visits.js to /visits.js and adds it to every built page,
+// Bundles src/visits.js (counts visits) and src/offsite.js (links that leave the site
+// open in a new tab) and adds both to every built page,
 // the original blog, the previous site and the toolbox included.
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +18,9 @@ await build({
   },
 });
 
-const TAG = '<script defer src="/visits.js"></script>';
+await build({ entryPoints: ['src/offsite.js'], outfile: 'dist/offsite.js', bundle: true, minify: true });
+
+const TAG = '<script defer src="/visits.js"></script><script defer src="/offsite.js"></script>';
 let count = 0;
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
@@ -27,7 +30,7 @@ const walk = (dir) => {
       const html = readFileSync(file, 'latin1'); // keeps every byte of the old pages as it was
       const at = html.search(/<\/head>/i);
       if (at < 0) {
-        console.warn(`No </head>, visits not counted: ${file}`);
+        console.warn(`No </head>, scripts not added: ${file}`);
         continue;
       }
       writeFileSync(file, html.slice(0, at) + TAG + html.slice(at), 'latin1');
@@ -36,4 +39,4 @@ const walk = (dir) => {
   }
 };
 walk('dist');
-console.log(`Visits counted on ${count} pages.`);
+console.log(`Visit counts and new-tab links added to ${count} pages.`);
