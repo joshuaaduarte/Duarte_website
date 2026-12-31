@@ -1,5 +1,6 @@
 import { DCLogic, mount } from './runtime.js';
 import { setPaper } from '../paper.js';
+import { isOffsite } from '../lib/offsite.js';
 
 // The command menu: Cmd/Ctrl+K or "/" from anywhere, or Search in the site menu.
 const EMAIL = 'joshua.duarte151@gmail.com';
@@ -36,13 +37,13 @@ const COMMANDS = [
   { g: 'Do', code: '↓', label: 'Download résumé', hint: 'PDF', href: RESUME, key: 'resume' },
   { g: 'Do', code: '@', label: 'Copy email address', hint: 'Clipboard', copy: EMAIL },
   { g: 'Do', code: '✉', label: 'Write me an email', hint: 'Mail', href: 'mailto:' + EMAIL },
-  { g: 'Do', code: 'in', label: 'Open LinkedIn', hint: 'New page', href: 'https://www.linkedin.com/in/joshua-duarte/' },
+  { g: 'Do', code: 'in', label: 'Open LinkedIn', hint: 'New tab', href: 'https://www.linkedin.com/in/joshua-duarte/' },
   { g: 'Do', code: '⌀', label: 'Inspect this page', hint: 'It measures itself', inspect: true, key: 'inspect measure contrast' },
   { g: 'Do', code: '□', label: 'Paper: vellum', hint: 'Light', paper: 'vellum', key: 'vellum light theme' },
   { g: 'Do', code: '▦', label: 'Paper: blueprint', hint: 'Blue', paper: 'blueprint', key: 'blueprint blue theme' },
   { g: 'Do', code: '■', label: 'Paper: black line', hint: 'As drawn', paper: '', key: 'dark black theme' },
   { g: 'Do', code: '✎', label: 'Watch the home page draw itself', hint: '2 seconds', href: '/?draw', key: 'draw intro opening' },
-  { g: 'Do', code: '</>', label: 'Open GitHub', hint: 'New page', href: 'https://github.com/joshuaaduarte' },
+  { g: 'Do', code: '</>', label: 'Open GitHub', hint: 'New tab', href: 'https://github.com/joshuaaduarte' },
   { g: 'Hidden', code: '>_', label: 'Terminal mode', hint: 'For the curious', term: true },
 ];
 
@@ -92,7 +93,7 @@ class Component extends DCLogic {
   }
   go(href) {
     this.close();
-    if (/^https?:/.test(href)) window.open(href, '_blank', 'noopener');
+    if (isOffsite(href)) window.open(href, '_blank', 'noopener');
     else window.location.href = href;
   }
   run(c) {
