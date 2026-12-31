@@ -14,7 +14,8 @@
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "astro": "^7.5.2",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@vercel/analytics": "^2.0.1",
