@@ -380,13 +380,13 @@ export function build(canvas) {
   function place() {
     const t = smooth(live.open);
     const tan = Math.tan((camera.fov * Math.PI) / 360);
-    const half = 2.3 + (6.7 - 2.3) * t; const tall = 1.62 + 0.5 * t;
+    const half = 2.3 + (6.7 - 2.3) * t; const tall = 1.62 + 1.05 * t;
     const c = Math.abs(Math.cos(live.yaw)); const s = Math.abs(Math.sin(live.yaw));
     const wide = half * c + 1.25 * s;
     const near = half * s;
     const d = Math.max(tall / tan, wide / (tan * camera.aspect)) + near * 0.62;
     camera.position.set(0, d * Math.sin(live.pitch), d * Math.cos(live.pitch));
-    camera.lookAt(0, 0.2 + 0.25 * t, 0);
+    camera.lookAt(0, 0.2 + 0.05 * t, 0);
     unit.rotation.y = -live.yaw;
   }
 
