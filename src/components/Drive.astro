@@ -18,6 +18,7 @@ const parts = [['inverter', 'Inverter'], ['stator', 'Stator'], ['cooling', 'Oil 
     <div class="du-keys">
       <button type="button" class="du-pedal">Hold to drive</button>
       <label class="du-steer"><span>Turn left</span><input type="range" min="-100" max="100" value="0" aria-label="Steer the car" aria-valuetext="Straight" /><span>Turn right</span></label>
+      <button type="button" class="du-inside">See the outside</button>
       <button type="button" class="du-apart">Take it apart</button>
     </div>
     <p class="du-say" aria-live="polite">Hold the button and watch the middle. The copper lights up, the rotor chases it, and the gears slow it all down for the wheels.</p>
@@ -30,7 +31,7 @@ const parts = [['inverter', 'Inverter'], ['stator', 'Stator'], ['cooling', 'Oil 
       {parts.map(([id, name]) => <button type="button" data-part={id} aria-pressed="false">{name}</button>)}
     </div>
   </div>
-  <p class="du-note">Shown 400 times slower than real life. Drawn for this site from <a href="https://www.prnewswire.com/news-releases/lucid-motors-proprietary-electric-drivetrain-technology-powers-record-setting-performance-and-industry-leading-efficiency-in-the-lucid-air-301122827.html">what Lucid has published</a>. Sizes and tooth counts are made up. The real drawings stay at Lucid.</p>
+  <p class="du-note">Shown 400 times slower than real life. Drawn for this site from <a href="https://www.prnewswire.com/news-releases/lucid-motors-proprietary-electric-drivetrain-technology-powers-record-setting-performance-and-industry-leading-efficiency-in-the-lucid-air-301122827.html">what Lucid has published</a> and photos of a real one on show. Sizes and tooth counts are made up. The real drawings stay at Lucid.</p>
 </section>
 <noscript><style is:inline>.du-keys,.du-parts,.du-nums,.du-say{display:none!important}</style></noscript>
 
@@ -65,8 +66,8 @@ const parts = [['inverter', 'Inverter'], ['stator', 'Stator'], ['cooling', 'Oil 
 .du-keys button{min-height:56px;padding:0 32px;font:600 18px Barlow,sans-serif;cursor:pointer}
 .du-pedal{min-width:240px;border:0;background:#F0894A;color:#121110;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s}
 .du-pedal.down{transform:translateY(3px) scale(.985);background:#FFB27F}
-.du-apart{min-width:190px;border:1px solid #5A564F;background:none;color:#F2EFE8}
-.du-apart:hover{border-color:#F0894A;color:#F0894A}
+:is(.du-apart,.du-inside){min-width:190px;border:1px solid #5A564F;background:none;color:#F2EFE8}
+:is(.du-apart,.du-inside):hover{border-color:#F0894A;color:#F0894A}
 .du-steer{flex:1 1 300px;display:flex;align-items:center;gap:14px;font-size:16px;color:#D8D3CA}
 .du-steer span{flex:none}
 .du-steer input{flex:1;min-width:0;height:44px;margin:0;accent-color:#F0894A;cursor:pointer}
@@ -84,8 +85,9 @@ const parts = [['inverter', 'Inverter'], ['stator', 'Stator'], ['cooling', 'Oil 
 .du-nums{grid-template-columns:repeat(3,minmax(0,1fr))}
 .du-nums dd span{font-size:32px}
 .du-keys{gap:12px}
-.du-pedal,.du-apart{flex:1 1 0;min-width:0;padding:0 12px!important}
-.du-steer{order:3;flex:1 0 100%}
+.du-pedal,.du-apart,.du-inside{flex:1 1 0;min-width:0;padding:0 12px!important}
+.du-pedal{flex-basis:100%}
+.du-pedal{order:-2}.du-steer{order:-1;flex:1 0 100%}
 .du-parts{gap:0 22px}
 }
 </style>

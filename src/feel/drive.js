@@ -19,7 +19,7 @@ const WORDS = {
   rotor: 'A hollow drum full of magnets. Lucid says it can reach 20,000 turns a minute.',
   differential: 'Lets the outside wheel go faster than the inside one in a corner. Lucid put it inside the rotor, before the gears, so it carries less torque and can stay small.',
   gears: 'One set for each wheel. They trade speed for torque: the motor turns seven times for every turn of the wheel.',
-  housing: 'Two castings that hold every part on one line. The whole unit weighs about 74 kg (163 lb) and makes up to 670 horsepower.',
+  housing: 'Cast aluminum that holds every part on one line, with a flat deck on top for the inverter. The whole unit weighs about 74 kg (163 lb) and makes up to 670 horsepower.',
 };
 
 if (box && canvas) {
@@ -27,10 +27,11 @@ if (box && canvas) {
   const pedal = box.querySelector('.du-pedal');
   const steer = box.querySelector('.du-steer input');
   const apart = box.querySelector('.du-apart');
+  const inside = box.querySelector('.du-inside');
   const names = [...box.querySelectorAll('[data-part]')];
   const nums = [...box.querySelectorAll('[data-num]')];
   let model; let asked = false; let seen = false; let raf = 0; let last = 0; let still = 0;
-  let foot = false; let steered = false;
+  let foot = false; let steered = false; let shown = false;
 
   const speak = () => {
     const s = model?.state;
@@ -64,6 +65,17 @@ if (box && canvas) {
     if (model && seen && !raf) { last = 0; raf = requestAnimationFrame(loop); }
   };
 
+  // It arrives whole, as it looks on the bench, then opens up to show what is inside.
+  const cut = (on) => {
+    if (!model) return;
+    shown = true;
+    model.state.cut = on ? 1 : 0;
+    inside.textContent = on ? 'See the outside' : 'See inside';
+    if (!model.state.open) model.state.yaw = on ? -0.62 : -1;
+    wake();
+  };
+  const reveal = () => { if (model && !shown && seen) { shown = true; setTimeout(() => { if (model && !model.state.cut && !model.state.open) cut(true); }, 1600); } };
+
   const choose = (name) => {
     if (!model) return;
     model.state.chosen = model.state.chosen === name ? '' : name;
@@ -78,20 +90,22 @@ if (box && canvas) {
       const { build } = await import('./drive-model.js');
       model = build(canvas);
       model.state.rpm = calm.matches ? 0 : IDLE;
+      Object.assign(model.state, { cut: calm.matches ? 1 : 0, yaw: calm.matches ? -0.62 : -1 });
+      if (!calm.matches) inside.textContent = 'See inside';
       model.tick(0.016);
       canvas.addEventListener('webglcontextlost', () => { model = null; box.classList.remove('live'); box.classList.add('still'); });
       box.classList.add('live');
       new ResizeObserver(() => { if (model) { model.fit(); model.tick(0); wake(); } }).observe(canvas);
-      wake();
+      wake(); reveal();
     } catch { box.classList.add('still'); /* no WebGL here: the picture stays, without its controls */ }
   };
   new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, { rootMargin: '700px' }).observe(stage);
   new IntersectionObserver(([e]) => {
     seen = e.isIntersecting;
-    if (seen) wake(); else { foot = false; pedal.classList.remove('down'); }
+    if (seen) { wake(); reveal(); } else { foot = false; pedal.classList.remove('down'); }
   }).observe(stage);
 
-  const press = (on) => { foot = on; pedal.classList.toggle('down', on); wake(); };
+  const press = (on) => { if (on && model && !model.state.cut && !model.state.open && !shown) cut(true); foot = on; pedal.classList.toggle('down', on); wake(); };
   pedal.addEventListener('pointerdown', (e) => { if (e.button) return; pedal.setPointerCapture(e.pointerId); press(true); });
   ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach((n) => pedal.addEventListener(n, () => press(false)));
   pedal.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -113,11 +127,13 @@ if (box && canvas) {
     if (!model) return;
     const open = !model.state.open;
     model.state.open = open ? 1 : 0;
-    model.state.yaw = open && narrow.matches ? -0.95 : -0.62;
+    inside.hidden = open;
+    model.state.yaw = open ? (narrow.matches ? -0.95 : -0.7) : model.state.cut ? -0.62 : -1;
     steered = false;
     apart.textContent = open ? 'Put it together' : 'Take it apart';
     speak(); wake();
   });
+  inside.addEventListener('click', () => cut(!model?.state.cut));
   names.forEach((b) => b.addEventListener('click', () => choose(b.dataset.part)));
 
   // Drag to look around, tap a part to pick it.
