@@ -877,156 +877,72 @@
   /* Wood species, used by the coffee table planner. */
   var woodOptions = Object.keys(C.WOODS).map(function (k) { return [k, C.WOODS[k][0]]; });
 
-  /* ================================================================== LASER */
+  /* ------------------------------------------------------------------ materials library */
+  var matGroups = function (none) {
+    var gs = []; C.MATERIALS.forEach(function (m) { var g = gs.filter(function (x) { return x.group === m.g; })[0]; if (!g) gs.push(g = { group: m.g, items: [] }); g.items.push([m.id, m.name + (m.c ? ', ' + m.c : '')]); });
+    return none ? [{ group: 'Nothing', items: [['none', 'Leave empty']] }].concat(gs) : gs;
+  };
+  var MATJOBS = [['bendstiff', 'Beam that must not flex'], ['bendstrong', 'Beam that must not bend for good'], ['platestiff', 'Panel that must not flex'], ['platestrong', 'Panel that must not bend for good'], ['pullstiff', 'Tie rod that must not stretch'], ['pullstrong', 'Tie rod that must not yield']];
   TOOLS.push({
-    id: 'kerf', cat: 'Laser', tab: 'Kerf and slots', name: 'Kerf and slot fit',
-    blurb: 'Measure your laser\'s kerf from one test cut, then get the size to draw so slots and tabs come out right.',
-    groups: [
-      { fields: [
-        { id: 'drawn', label: 'Square as drawn', unit: 'mm', value: 20 },
-        { id: 'part', label: 'Cut-out piece measures', unit: 'mm', value: 19.86 },
-        { id: 'hole', label: 'Hole it left measures', unit: 'mm', value: 20.15, placeholder: 'optional' }
-      ] },
-      { fields: [
-        { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3.05 },
-        { id: 'fit', label: 'Fit wanted', value: '0.05', options: [['-0.1', 'Loose, slides freely (+0.10)'], ['0', 'Size for size'], ['0.05', 'Snug press, plywood (−0.05)'], ['0.1', 'Tight press, plywood or MDF (−0.10)']] },
-        { id: 'want', label: 'Part size wanted', unit: 'mm', value: 50 }
-      ] }
-    ],
-    run: function (v) {
-      if (!(v.drawn > 0) || !num(v.part)) return { error: 'Enter the size you drew and what the cut piece measures.' };
-      var kPart = v.drawn - v.part, kerf = num(v.hole) ? (v.hole - v.part) / 2 : kPart;
-      if (!(kerf > 0 && kerf < 2)) return { error: 'That gives a kerf of ' + fx(kerf, 2) + ' mm, which is not believable. Check the measurements.' };
-      var disagree = num(v.hole) && Math.abs(kPart - (v.hole - v.drawn)) > 0.06;
-      var tiles = [
-        { k: 'Kerf', v: fx(kerf, 3), u: 'mm', key: true, s: 'offset the path by ' + fx(kerf / 2, 3) + ' mm' },
-        { k: 'From the piece alone', v: fx(kPart, 3), u: 'mm', s: num(v.hole) ? 'from the hole alone: ' + fx(v.hole - v.drawn, 3) + ' mm' : 'measure the hole too for a cross-check' }
-      ];
-      if (v.t > 0) {
-        var tight = +v.fit, slot = v.t - kerf - tight;
-        tiles.push({ k: 'Draw slots', v: fx(slot, 2), u: 'mm wide', key: true, s: 'cuts to ' + fx(slot + kerf, 2) + ' mm for a ' + fx(v.t, 2) + ' mm sheet' });
-        tiles.push({ k: 'Draw tabs', v: '+' + fx(kerf, 2), u: 'mm wider', s: 'than the width you want. Tab length needs no change, draw it ' + fx(v.t, 2) + ' mm to finish flush.' });
-      }
-      if (v.want > 0) tiles.push({ k: 'For a ' + sig(v.want, 5) + ' mm part', v: 'draw ' + fx(v.want + kerf, 2), u: 'mm', s: 'and draw ' + fx(v.want - kerf, 2) + ' mm for a ' + sig(v.want, 5) + ' mm hole' });
-      return { save: { label: 'Save this kerf to My shop', kind: 'sheet', set: v.t > 0 ? { t: v.t, kerf: +kerf.toFixed(3) } : { kerf: +kerf.toFixed(3) } }, status: disagree ? ['Piece and hole disagree by more than 0.06 mm. The edge is probably tapered, measure both faces.', 'warn'] : null, tiles: tiles };
-    },
-    notes: [
-      'The beam removes a strip of material, so a cut-out piece comes out one kerf smaller than drawn and the hole one kerf larger. <code>kerf = (hole − piece) / 2</code>.',
-      'Kerf changes with material, thickness, power, speed, focus and the number of passes. I found no published kerf figure for the xTool D1 Pro 10 W, so the example numbers here are placeholders. Measure your own for each material and write it on the offcut.',
-      'The D1 Pro\'s spot is not round (0.08 × 0.06 mm), so kerf can differ between cuts running along X and along Y. Measure the test square in both directions, and if they differ, use the larger value for slots.',
-      'A blue diode laser passes straight through clear and blue acrylic. It cuts opaque acrylic, with black working best.',
-      'Plywood crushes a little, so press fits can be 0.05 to 0.1 mm tight. Acrylic does not give and cracks: use size for size or looser.',
-      'Sheet thickness varies by a few tenths between batches. Measure the actual sheet with calipers every time.'
-    ]
-  });
-
-  /* Josh's laser: xTool D1 Pro 10 W diode. Bed taken as the smaller of the two published sizes. */
-  var BED = [430, 390];
-  var svgDoc = function (w, h, body) {
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + fx(w, 2) + 'mm" height="' + fx(h, 2) + 'mm" viewBox="0 0 ' + +w.toFixed(3) + ' ' + +h.toFixed(3) + '">\n' + body + '</svg>\n';
-  };
-  var cutPath = function (pts, dx, dy) {
-    return '<path d="M' + pts.map(function (p) { return +(p[0] + dx).toFixed(3) + ' ' + +(p[1] + dy).toFixed(3); }).join('L') + 'Z" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n';
-  };
-  /* Inline preview of a generated drawing, restyled for the dark page. */
-  var preview = function (svg, w, h) {
-    return svg.replace(/^<svg[^>]*>/, '<svg viewBox="-2 -2 ' + (w + 4) + ' ' + (h + 4) + '" role="img" aria-label="Preview of the drawing">')
-      .replace(/stroke="#ff0000" stroke-width="0.1"/g, 'class="acc" stroke-width="' + Math.max(0.3, w / 500).toFixed(2) + '"')
-      .replace(/fill="#0000ff"/g, 'class="f-dim" style="font-size:' + '3px"');
-  };
-
-  TOOLS.push({
-    id: 'coupon', cat: 'Laser', part: 'kerf', tab: 'Cut a test comb', name: 'Fit test comb',
-    blurb: 'Generates a small test comb with slots in steps around your sheet thickness. Cut it once per material and read the best fit straight off the labels.',
+    id: 'materials', cat: 'Design', name: 'Materials library',
+    blurb: 'Lay stress-strain curves over each other, see what your stress does to each material, and look up common properties.',
     fields: [
-      { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3.0 },
-      { id: 'step', label: 'Step between slots', unit: 'mm', value: 0.05 },
-      { id: 'n', label: 'Slots', value: 7, step: 1 },
-      { id: 'start', label: 'Narrowest slot, below thickness by', unit: 'mm', value: 0.3 }
+      { id: 'm1', label: 'Material 1', value: '6061', groups: matGroups() },
+      { id: 'm2', label: 'Material 2', value: 'a36', groups: matGroups(true) },
+      { id: 'm3', label: 'Material 3', value: '7075', groups: matGroups(true) },
+      { id: 'm4', label: 'Material 4', value: '304', groups: matGroups(true) },
+      { id: 'stress', label: 'Stress in your part', unit: 'MPa', value: 200, placeholder: 'optional' },
+      { id: 'job', label: 'Compare weight for a', value: 'bendstiff', options: MATJOBS },
+      { id: 'show', label: 'List below shows', value: 'all', options: [['all', 'Everything'], ['metal', 'Metals'], ['Plastics', 'Plastics']] },
+      { id: 'by', label: 'Sorted by', value: 'group', options: [['group', 'Kind'], ['job', 'Lightest for that job'], ['sy', 'Strongest (yield)'], ['E', 'Stiffest'], ['rho', 'Lightest'], ['el', 'Stretches most'], ['k', 'Carries heat best']] }
     ],
+    presets: [['Common metals', { m1: '6061', m2: 'a36', m3: '7075', m4: '304', stress: 200 }], ['Steels', { m1: 'a36', m2: '1018', m3: '4130', m4: '4140', stress: 300 }], ['Light and strong', { m1: '6061', m2: '7075', m3: 'ti64', m4: 'az91', stress: 140 }], ['Plastics', { m1: 'pom', m2: 'pc', m3: 'abs', m4: 'pa66w', stress: 20 }], ['Printed or cut', { m1: 'pla', m2: 'petg', m3: 'abs', m4: 'pmma', stress: 20 }]],
     run: function (v) {
-      var n = Math.round(v.n);
-      if (!(v.t > 0.5 && v.t <= 20)) return { error: 'Enter a sheet thickness between 0.5 and 20 mm.' };
-      if (!(n >= 3 && n <= 15) || !(v.step > 0)) return { error: 'Use 3 to 15 slots and a step above zero.' };
-      var depth = Math.max(8, v.t * 3), gap = Math.max(7, v.t * 2.2), margin = 8, widths = [], x = margin, pts = [[0, 0]], labels = '';
-      for (var i = 0; i < n; i++) widths.push(v.t - (num(v.start) ? v.start : 0.3) + i * v.step);
-      widths.forEach(function (w) {
-        pts.push([x, 0], [x, depth], [x + w, depth], [x + w, 0]);
-        labels += '<text x="' + +(x + w / 2).toFixed(2) + '" y="' + +(depth + 5).toFixed(2) + '" font-size="2.6" font-family="sans-serif" text-anchor="middle" fill="#0000ff">' + w.toFixed(2) + '</text>\n';
-        x += w + gap;
+      var ids = ['m1', 'm2', 'm3', 'm4'].map(function (k) { return v[k]; }), pick = [], s = v.stress;
+      ids.forEach(function (id, i) { var m = C.material(id); if (m && ids.indexOf(id) === i) pick.push({ m: m, slot: i + 1, q: C.curveOf(m) }); });
+      if (!pick.length) return { error: 'Pick at least one material.' };
+      if (num(s) && s < 0) return { error: 'Enter the stress as a positive number.' };
+      var on = num(s) && s > 0, base = C.jobWeight(pick[0].m, v.job), bent = 0, broke = 0, pct = function (x) { return fx(x * 100, x < 0.0995 ? 2 : 1); };
+      var sign = function (m, key, text) { return text + ((' ' + m.q + ' ').indexOf(' ' + key + ' ') >= 0 ? ' ?' : ''); }, val = function (m, key) { return m[key] == null ? '–' : sign(m, key, String(m[key])); };
+      var tiles = pick.map(function (p) {
+        var m = p.m, top = m.sy || m.su, x, end;
+        if (!on) return { k: m.name, v: String(top), u: 'MPa', key: p === pick[0], s: m.sy ? 'yield' : 'breaks, with no yield first' };
+        x = C.strainAt(m, s);
+        if (s > m.su) { broke++; end = 'breaks'; } else if (m.sy && s >= m.sy) { bent++; end = 'bends for good, stretching ' + pct(x) + ' %'; } else end = 'stretches ' + pct(x) + ' %' + (m.g === 'Plastics' ? ', more over time' : !m.sy ? '' : x - s / m.E / 1000 > 0.0002 ? ', and ' + pct(x - s / m.E / 1000) + ' % of it stays' : ' and springs back');
+        return { k: m.name, v: fx(top / s, 2), u: '× to ' + (m.sy ? 'yield' : 'break'), key: p === pick[0], s: end };
       });
-      var W = x - gap + margin, H = depth + 16;
-      pts.push([W, 0], [W, H], [0, H]);
-      var tab = '<rect x="' + +(W + 4).toFixed(2) + '" y="0" width="20" height="20" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n';
-      var svg = svgDoc(W + 24, Math.max(H, 20), cutPath(pts, 0, 0) + labels + tab);
+      var few = pick.length === 1, status = !on ? null : broke ? [(few ? 'It breaks' : broke + ' of ' + pick.length + ' break') + ' at ' + sig(s, 4) + ' MPa', 'bad'] : bent ? [(few ? 'It bends' : bent + ' of ' + pick.length + ' bend') + ' for good at ' + sig(s, 4) + ' MPa', 'warn'] : [(few ? 'It stays' : pick.length === 2 ? 'Both stay' : 'All ' + pick.length + ' stay') + ' below yield at ' + sig(s, 4) + ' MPa', 'good'];
+      if (on && !broke && !bent && pick.some(function (p) { return !p.m.sy; })) status[0] = (few ? 'It holds' : 'All of them hold') + ' at ' + sig(s, 4) + ' MPa';
+      var row = function (name, f) { return '<tr><td>' + name + '</td>' + pick.map(function (p) { return '<td>' + f(p.m, p) + '</td>'; }).join('') + '</tr>'; };
+      var ksi = function (m, key) { return m[key] == null ? '–' : sign(m, key, m[key] + ' <span class="dim">(' + fx(m[key] / 6.894757, m[key] < 69 ? 1 : 0) + ')</span>'); };
+      var spring = function (m) { return (m.sy || m.su) / m.E / 10; }, side = '<table class="mats"><thead><tr><th>Side by side</th>' + pick.map(function (p) { return '<th><i class="chip c' + p.slot + '">' + p.slot + '</i> ' + p.m.name + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        row('Yield, MPa (ksi)', function (m) { return m.sy ? ksi(m, 'sy') : 'none'; }) + row('Tensile, MPa (ksi)', function (m) { return ksi(m, 'su'); }) + row('Stiffness E, GPa', function (m) { return val(m, 'E'); }) + row('Stretch at break, %', function (m) { return val(m, 'el'); }) +
+        row('Density, g/cm³', function (m) { return val(m, 'rho'); }) + row('Flexes before yield, %', function (m) { return fx(spring(m), 2); }) + row('Expansion, µm/m per °C', function (m) { return val(m, 'cte'); }) + row('Carries heat, W/m·K', function (m) { return val(m, 'k'); }) +
+        row('Weight for the job', function (m) { return fx(C.jobWeight(m, v.job) / base, 2) + ' ×'; }) + '</tbody></table>';
+      var list = C.MATERIALS.filter(function (m) { return v.show === 'all' || (v.show === 'metal' ? m.g !== 'Plastics' : m.g === v.show); }), by = v.by;
+      if (by === 'job') list.sort(function (a, b) { return C.jobWeight(a, v.job) - C.jobWeight(b, v.job); });
+      else if (by === 'rho') list.sort(function (a, b) { return a.rho - b.rho; });
+      else if (by !== 'group') list.sort(function (a, b) { return (b[by] || (by === 'sy' ? b.su : 0)) - (a[by] || (by === 'sy' ? a.su : 0)); });
+      var slot = function (m) { var p = pick.filter(function (x) { return x.m === m; })[0]; return p ? p.slot : 0; };
+      var all = '<table class="mats lib"><thead><tr><th>Tap to chart it</th>' + [['sy', 'Yield'], ['', 'Tensile'], ['E', 'E'], ['el', 'Stretch'], ['rho', 'Density'], ['', 'Expansion'], ['k', 'Heat'], ['job', 'Weight']].map(function (h) { return '<th' + (h[0] && h[0] === by ? ' aria-sort="' + (by === 'rho' || by === 'job' ? 'ascending' : 'descending') + '"' : '') + '>' + (h[0] ? '<button type="button" data-sort="' + h[0] + '">' + h[1] + '</button>' : h[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(function (m) {
+        var n = slot(m); return '<tr><td><button type="button" class="matpick" data-mat="' + m.id + '" aria-pressed="' + !!n + '"><i class="chip c' + n + '">' + (n || '+') + '</i><span>' + m.name + (m.c ? '<small>' + m.c + '</small>' : '') + '</span></button></td><td>' + (m.sy ? val(m, 'sy') : 'none') + '</td><td>' + val(m, 'su') + '</td><td>' + val(m, 'E') + '</td><td>' + val(m, 'el') + '</td><td>' + val(m, 'rho') + '</td><td>' + val(m, 'cte') + '</td><td>' + val(m, 'k') + '</td><td>' + fx(C.jobWeight(m, v.job) / base, 2) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+      var words = pick.filter(function (p) { return p.m.w; }).map(function (p) { return '<li><b>' + p.m.name + '.</b> ' + p.m.w + '</li>'; }).join('');
       return {
-        tiles: [
-          { k: 'Slots', v: fx(widths[0], 2) + ' to ' + fx(widths[n - 1], 2), u: 'mm', key: true, wide: true, s: n + ' slots as drawn, in ' + sig(v.step, 3) + ' mm steps. Each cuts wider than its label by your kerf.' },
-          { k: 'Drawing size', v: fx(W + 24, 0) + ' × ' + fx(Math.max(H, 20), 0), u: 'mm' },
-          { k: 'Also in the file', v: '20 mm square', s: 'measure it for the Kerf and slots tab' }
-        ],
-        figure: preview(svg, W + 24, Math.max(H, 20)),
-        caption: 'Red lines cut, blue numbers engrave. The square beside the comb is the 20 mm kerf test piece.',
-        copy: { label: 'Copy SVG', file: 'comb.svg', text: svg },
-        link: { label: 'Cut it? Work out the kerf', tool: 'kerf', set: { t: v.t } }
+        status: status, tiles: tiles, mats: { pick: pick, s: on ? s : NaN, job: v.job },
+        table: side + '</div><p class="matkey">A ? marks a value I could not confirm, or one where sources disagree. A dash means no source was found. Weight is for the job you chose, against ' + pick[0].m.name + '.</p>' + (words ? '<ul class="matwords">' + words + '</ul>' : '') + '<h2 class="deeper">' + (v.show === 'all' ? 'All ' + list.length + ' materials' : v.show === 'metal' ? 'Metals' : 'Plastics') + '</h2><p class="matkey">Strengths in MPa, E in GPa, stretch at break in %, density in g/cm³, expansion in µm/m per °C, heat in W/m·K. Tap a column name to sort.</p><div class="tablewrap">' + all
       };
     },
     notes: [
-      'Push an offcut of the same sheet into each slot. The label on the slot that grips the way you want is the width to draw from then on, with no kerf sums needed.',
-      'Paste the copied SVG into a text file saved as comb.svg, or straight into Inkscape or LightBurn. Sizes are in millimetres. Check the 20 mm square measures 20 after import, because some programs rescale SVG.',
-      'Results only hold for the same sheet, power, speed and focus. Cut a new comb when any of them changes.'
+      'The curves are approximations drawn from a few published numbers. They are not test data, so use them to compare materials, never to read off a design value.',
+      'Metals use the Ramberg-Osgood curve, <code>strain = S / E + 0.002 × (S / yield)<sup>n</sup></code>, with n set so that the curve passes through the 0.2 % yield point and the tensile strength. Where necking starts is estimated from the yield and tensile strengths, or from a published hardening exponent for 304 and 6061-T6.',
+      'Plastics and brittle materials use one smooth rise that starts at the published stiffness and peaks at the published strength and strain. The dashed part after any peak is a sketch: only its end point, the stretch at break, is published.',
+      'These are typical values at room temperature in simple pulling, except A36, which is a guaranteed minimum. Real stock varies with maker, size and temper. Use the mill certificate for anything that matters.',
+      'Yield is not a safe working stress. Repeated loads crack metal well below it, and a plastic under steady load keeps creeping, so stay far lower. Corrosion, heat and notches are not covered.',
+      'The weight comparison follows Ashby: each part has the same length and job, and the thickness changes to suit the material. Beams keep their shape, panels keep their width.'
     ]
   });
 
-  TOOLS.push({
-    id: 'box', cat: 'Laser', name: 'Finger joint box',
-    blurb: 'Draws the panels of a finger-jointed box from its outside size, sheet thickness and kerf, ready to cut.',
-    fields: [
-      { id: 'w', label: 'Width, outside', unit: 'mm', value: 120 },
-      { id: 'd', label: 'Depth, outside', unit: 'mm', value: 80 },
-      { id: 'h', label: 'Height, outside', unit: 'mm', value: 60 },
-      { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3 },
-      { id: 'finger', label: 'Finger width, about', unit: 'mm', value: 10 },
-      { id: 'kerf', label: 'Kerf', unit: 'mm', value: 0.15 },
-      { id: 'lid', label: 'Top', value: 'open', options: [['open', 'Open top'], ['lid', 'Closed, with a top panel']] }
-    ],
-    run: function (v) {
-      if (!(v.w > 0 && v.d > 0 && v.h > 0 && v.t > 0)) return { error: 'Enter the outside size and the sheet thickness.' };
-      if (!(v.finger > 0)) return { error: 'Enter a finger width.' };
-      if (Math.min(v.w, v.d, v.h) < v.t * 4) return { error: 'Every side must be at least four times the sheet thickness.' };
-      if (Math.max(v.w, v.d, v.h) > 1500) return { error: 'Keep each side under 1500 mm.' };
-      var kerf = num(v.kerf) ? Math.max(0, v.kerf) : 0, lid = v.lid === 'lid', b = C.boxPanels(v.w, v.d, v.h, v.t, v.finger, lid);
-      if (Math.min(b.fingers.w, b.fingers.d, b.fingers.h) <= v.t) return { error: 'The fingers would be narrower than the sheet is thick. Make the box bigger or the sheet thinner.' };
-      var gap = 4, x = gap, y = gap, rowH = 0, body = '', W = 0;
-      b.panels.forEach(function (p) {
-        if (x > gap && x + p.w + gap > BED[0]) { x = gap; y += rowH + gap; rowH = 0; } /* wrap rows to the bed width */
-        body += cutPath(C.offsetRectilinear(p.pts, kerf / 2), x, y) +
-          '<text x="' + +(x + p.w / 2).toFixed(2) + '" y="' + +(y + p.h / 2 + 1.5).toFixed(2) + '" font-size="4" font-family="sans-serif" text-anchor="middle" fill="#0000ff">' + p.name + '</text>\n';
-        x += p.w + gap; rowH = Math.max(rowH, p.h); W = Math.max(W, x);
-      });
-      var H = y + rowH + gap, svg = svgDoc(W, H, body);
-      var area = b.panels.reduce(function (a, p) { return a + C.polygonArea(p.pts); }, 0);
-      return {
-        status: W > BED[0] || H > BED[1] ? ['Layout is ' + fx(W, 0) + ' × ' + fx(H, 0) + ' mm, larger than the ' + BED[0] + ' × ' + BED[1] + ' mm bed. Cut it as two jobs.', 'warn'] : ['Fits the ' + BED[0] + ' × ' + BED[1] + ' mm bed in one job', 'good'],
-        tiles: [
-          { k: 'Inside size', v: fx(v.w - 2 * v.t, 1) + ' × ' + fx(v.d - 2 * v.t, 1) + ' × ' + fx(v.h - (lid ? 2 : 1) * v.t, 1), u: 'mm', key: true, wide: true, s: b.panels.length + ' panels. Fingers ' + fx(b.fingers.w, 1) + ', ' + fx(b.fingers.d, 1) + ' and ' + fx(b.fingers.h, 1) + ' mm along width, depth and height.' },
-          { k: 'Sheet needed', v: fx(W, 0) + ' × ' + fx(H, 0), u: 'mm', s: 'as laid out, 4 mm between panels' },
-          { k: 'Material in the box', v: sig(area / 100, 4), u: 'cm²', s: 'kerf offset ' + fx(kerf / 2, 3) + ' mm per edge' }
-        ],
-        figure: preview(svg, W, H).replace(/font-size:3px/g, 'font-size:' + Math.max(4, W / 60).toFixed(1) + 'px'),
-        caption: 'Red lines cut, blue names engrave (delete them if you do not want them). Outlines are already grown by half the kerf.',
-        copy: { label: 'Copy SVG', file: 'box.svg', text: svg }
-      };
-    },
-    notes: [
-      'Each edge is split into an odd number of equal fingers close to the width you ask for. Front and back keep the corners, the sides fit between them, and the bottom sits inside all four walls.',
-      'Kerf is compensated by growing every outline by half the kerf, so tabs come out at full size and slots at full size. Set kerf slightly high for a tighter press fit, or to 0 to see the nominal geometry.',
-      'The geometry is tested by assembling the panels in software and checking that every point of the shell is filled by exactly one panel. The fit on your machine still depends on your measured kerf and sheet thickness, so cut the <a href="#coupon">test comb</a> first.',
-      'Paste the copied SVG into a file saved as box.svg, or into Inkscape or LightBurn, and confirm one panel measures right after import.'
-    ]
-  });
-
-  /* ------------------------------------------------------------------ gage R&R */
   TOOLS.push({
     id: 'grr', cat: 'Quality', name: 'Gage R&R',
     blurb: 'Is the gauge good enough? Splits the variation in a measurement study into repeatability, reproducibility and real part-to-part difference.',
@@ -1110,63 +1026,6 @@
       'The limits are general guidance: fill and stretch follow the Parker O-ring handbook, squeeze ranges come from several gland design guides. Use the seal maker\'s chart for the final groove.',
       'Run it twice, once with every tolerance at its tightest and once at its loosest. The nominal case alone hides both leaks and over-filled grooves.',
       'Not covered: rubber swelling in fluid, heat, and extrusion at high pressure.'
-    ]
-  });
-
-  /* ------------------------------------------------------------------ living hinge */
-  TOOLS.push({
-    id: 'hinge', cat: 'Laser', name: 'Living hinge',
-    blurb: 'Draws a pattern of staggered slits that lets flat sheet bend round a corner, sized from the bend angle and your kerf.',
-    fields: [
-      { id: 't', label: 'Sheet thickness, measured', unit: 'mm', value: 3 },
-      { id: 'link', label: 'Strip between cuts', unit: 'mm', value: 3 },
-      { id: 'kerf', label: 'Kerf', unit: 'mm', value: 0.15 },
-      { id: 'ang', label: 'Bend angle', unit: '°', value: 90 },
-      { id: 'h', label: 'Hinge height, along the bend', unit: 'mm', value: 80 },
-      { id: 'slit', label: 'Slit length, about', unit: 'mm', value: 30 },
-      { id: 'gap', label: 'Bridge between slits', unit: 'mm', value: 3 }
-    ],
-    run: function (v) {
-      if (!(v.t > 0 && v.link > 0 && v.kerf > 0 && v.h > 0 && v.slit > 0 && v.gap > 0)) return { error: 'Enter every size, all above zero.' };
-      if (!(v.ang > 0 && v.ang <= 180)) return { error: 'Enter a bend angle up to 180°.' };
-      if (v.kerf >= v.link) return { error: 'The strip between cuts must be wider than the kerf.' };
-      if (v.h < v.gap * 4) return { error: 'The hinge must be at least four bridges high.' };
-      var n = C.hingeLinks(v.t, v.link, v.kerf, v.ang);
-      if (!num(n)) return { error: 'This would need more than 2000 strips. Use a wider kerf or a smaller angle.' };
-      if (n > 400) return { error: 'This needs ' + n + ' strips. Use a wider kerf, a thinner sheet or a smaller angle.' };
-      var pitch = v.link, W = n * pitch, R = W / (v.ang * Math.PI / 180), rows = Math.max(1, Math.round((v.h - v.gap) / (v.slit + v.gap))), L = (v.h - v.gap * (rows + 1)) / rows, body = '', cuts = 0, len = 0;
-      if (L <= v.gap) return { error: 'The slits come out shorter than the bridges. Use a longer slit or a smaller bridge.' };
-      var cut = function (x, a, b) {
-        a = Math.max(0, a); b = Math.min(v.h, b);
-        if (b - a < 0.01) return;
-        cuts++; len += b - a;
-        body += '<path d="M' + +x.toFixed(3) + ' ' + +a.toFixed(3) + 'L' + +x.toFixed(3) + ' ' + +b.toFixed(3) + '" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n';
-      };
-      for (var i = 0; i <= n; i++) {
-        var y, k;
-        if (i % 2 === 0) for (k = 0; k < rows; k++) { y = v.gap + k * (L + v.gap); cut(i * pitch, y, y + L); }
-        else for (k = 0; k <= rows; k++) { y = v.gap + (k - 0.5) * (L + v.gap); cut(i * pitch, y, y + L); } /* shifted by half a slit, running out through both edges */
-      }
-      var svg = svgDoc(W, v.h, body), inner = R - v.t / 2;
-      return {
-        status: inner <= 0 ? ['The inside radius comes out below zero, so it cannot fold this tight', 'bad'] : W > BED[0] || v.h > BED[1] ? ['Larger than the ' + BED[0] + ' × ' + BED[1] + ' mm bed', 'warn'] : null,
-        tiles: [
-          { k: 'Strips needed', v: n, key: true, s: 'so the corners clear with one cut each' },
-          { k: 'Hinge width', v: fx(W, 1), u: 'mm', key: true, s: 'flat, before bending' },
-          { k: 'Inside radius', v: fx(inner, 1), u: 'mm', s: 'tightest without the strips touching' },
-          { k: 'Slits', v: cuts, s: fx(L, 1) + ' mm long, ' + sig(v.gap, 3) + ' mm bridges' },
-          { k: 'Cutting distance', v: sig(len / 1000, 3), u: 'm', s: fx(len / 4 / 60, 0) + ' min per pass at 4 mm/s' }
-        ],
-        figure: preview(svg, W, v.h),
-        caption: 'The bend runs top to bottom. Slits are single lines, the laser\'s kerf makes the gap.',
-        copy: { label: 'Copy SVG', file: 'hinge.svg', text: svg }
-      };
-    },
-    notes: [
-      'As the sheet bends, each strip turns a little and its corners need room. The strip count is the fewest that keeps that room inside one kerf: <code>w cos a + t sin a − w ≤ kerf</code>, with a the angle per strip.',
-      'This checks geometry only. Whether the wood survives the twist depends on the sheet, the grain and the slit length, and nothing here predicts that. Longer slits bend more easily and break less.',
-      'Kerf matters a lot here: half the kerf needs about twice the strips. Measure it first. The slits are drawn at true pitch and the kerf comes out of the strips.',
-      'Cut a 30 mm high sample on the same sheet and bend it before committing to the real part. Run the slits along the grain of the outer veneer and across it on two samples, and keep the one that survives.'
     ]
   });
 
@@ -1688,8 +1547,23 @@
     var fig = function (o) { return '<figure>' + o.svg + (o.caption ? '<figcaption>' + esc(o.caption) + '</figcaption>' : '') + '</figure>'; };
     box.innerHTML = (views && views.length > 1 ? '<div class="views" role="group" aria-label="What the picture shows">' + views.map(function (x) { return '<button type="button" data-view="' + x[0] + '" aria-pressed="' + (x[0] === view) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' : '') + fig(out);
     if (more) more.innerHTML = out.more ? fig(out.more) : '';
+    if (out.hover) hoverOn(box, out.hover);
     var high = /viewBox="0 0 (\d+) (\d+)"/.exec(out.svg);
     box.classList.toggle('low', !!high && high[2] / high[1] < 0.66);
+  }
+  /* A line that follows the finger or the mouse over a chart, and a box that reads off every curve there. */
+  function hoverOn(box, hover) {
+    var svg = box.querySelector('svg'), fig = box.querySelector('figure'), tip = document.createElement('div'), line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    tip.className = 'tip'; tip.hidden = true; fig.appendChild(tip); line.setAttribute('class', 'dimline'); line.style.display = 'none'; svg.appendChild(line); svg.style.touchAction = 'pan-y';
+    var off = function () { tip.hidden = true; line.style.display = 'none'; }, move = function (e) {
+      var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, at = hover((e.clientX - r.left) / r.width * vb.width);
+      if (!at) return off();
+      ['x1', 'x2'].forEach(function (k) { line.setAttribute(k, at.x); }); line.setAttribute('y1', at.y0); line.setAttribute('y2', at.y1); line.style.display = '';
+      tip.textContent = ''; [{ text: at.title }].concat(at.rows).forEach(function (q) { var d = document.createElement('div'); if (q.slot) { var i = document.createElement('i'); i.className = 'chip c' + q.slot; i.textContent = q.slot; d.appendChild(i); } var b = document.createElement('b'); b.textContent = q.value || ''; d.appendChild(b); d.appendChild(document.createTextNode(' ' + q.text)); tip.appendChild(d); });
+      tip.hidden = false; var fr = fig.getBoundingClientRect(), px = r.left - fr.left + at.x / vb.width * r.width, left = px + 14; if (left + tip.offsetWidth > fr.width) left = px - 14 - tip.offsetWidth;
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = (r.top - fr.top + 8) + 'px';
+    };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', off);
   }
   /* The sums under the results. Each line that ends in an answer is compared with the tile it belongs to. */
   var placeBar = null;
@@ -1773,7 +1647,7 @@
   }
 
   /* Group the index by kind of work. Order inside a group follows the order tools are defined in. */
-  var CATS = ['Design', 'Quality', 'Shop', 'Laser', 'Motion', 'Craft', 'Projects'];
+  var CATS = ['Design', 'Quality', 'Shop', 'Motion', 'Craft', 'Projects'];
   var REF = TOOLS.data;
   TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
   TOOLS.data = REF;
@@ -1814,14 +1688,10 @@
       ((DATA[tool.id] || []).length || links.length ? '<div class="notes"><h2>Where the numbers come from</h2>' + dataList(DATA[tool.id] || []) + (links.length ? '<p class="links">' + links.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join('') + '</p>' : '') + '</div>' : '') +
       '</div>';
   }
-  /* Laser tools can switch between saved sheets, and the bend tool between saved bends, without leaving the page. */
+  /* The bend tool can switch between saved bends without leaving the page. */
   function usesRow(tool) {
     return ['sheet', 'bend'].filter(function (g) { return Object.keys(Shop.FILLS[g]).some(function (k) { return Shop.FILLS[g][k].some(function (f) { return f.split('.')[0] === tool.id; }); }); })[0] || '';
   }
-  /* The bed size lives in the laser tools. Set after the checks, which use the published figures. */
-  var stockBed = BED.slice();
-  function applyMachine() { BED[0] = shop.bench.bedW || stockBed[0]; BED[1] = shop.bench.bedH || stockBed[1]; }
-  applyMachine();
   var nav = $('nav'), main = $('main'), lastCat = '';
   TOOLS.forEach(function (tool) {
     if (!tool.part && tool.cat !== lastCat) { nav.insertAdjacentHTML('beforeend', '<li class="cat">' + esc(tool.cat) + '</li>'); lastCat = tool.cat; }
@@ -1871,6 +1741,21 @@
       else if (b.hasAttribute('data-share')) copyText(linkFor(tool), b);
       else if (b.hasAttribute('data-hold')) { var raw = {}; fieldsOf(tool).forEach(function (f) { raw[f.id] = $(tool.id + '-' + f.id).value; }); tool.held = { tiles: tool.last.tiles, raw: raw }; render(tool); section.querySelector('[data-hold]').focus({ preventScroll: true }); }
       else if (b.hasAttribute('data-unhold')) { tool.held = null; render(tool); section.querySelector('[data-hold]').focus({ preventScroll: true }); }
+      else if (b.hasAttribute('data-sort')) {
+        /* A second tap on the same column goes back to sorting by kind. */
+        var key = b.getAttribute('data-sort'), x0 = b.closest('.tablewrap').scrollLeft, y0 = b.getBoundingClientRect().top;
+        setValues(tool, { by: $('materials-by').value === key ? 'group' : key }, true);
+        var head = section.querySelector('[data-sort="' + key + '"]'); head.closest('.tablewrap').scrollLeft = x0; head.focus({ preventScroll: true }); window.scrollBy(0, head.getBoundingClientRect().top - y0);
+      }
+      else if (b.hasAttribute('data-mat')) {
+        /* Put a material on the chart, or take it off. Once all four places are full the last one is replaced. */
+        var mid = b.getAttribute('data-mat'), slots = ['m1', 'm2', 'm3', 'm4'], now = slots.map(function (k) { return $('materials-' + k).value; }), had = now.indexOf(mid), to = {};
+        if (had >= 0) { now = now.filter(function (x) { return x !== mid && x !== 'none'; }); if (!now.length) return; slots.forEach(function (k, i) { to[k] = now[i] || 'none'; }); }
+        else to[slots[now.indexOf('none') >= 0 ? now.indexOf('none') : 3]] = mid;
+        var across = b.closest('.tablewrap').scrollLeft, was = b.getBoundingClientRect().top;
+        setValues(tool, to, true);
+        var again = section.querySelector('[data-mat="' + mid + '"]'); again.closest('.tablewrap').scrollLeft = across; again.focus({ preventScroll: true }); window.scrollBy(0, again.getBoundingClientRect().top - was);
+      }
       else if (b.hasAttribute('data-copytext') && tool.last && tool.last.copy) copyText(tool.last.copy.text, b);
       else if (b.hasAttribute('data-link') && tool.last && tool.last.link) {
         var go = [].concat(tool.last.link)[+b.getAttribute('data-link')], target = TOOLS.filter(function (t) { return t.id === go.tool; })[0];
@@ -1894,7 +1779,7 @@
   /* ------------------------------------------------------------------ My shop page */
   var toolById = function (id) { return TOOLS.filter(function (t) { return t.id === id; })[0]; };
   var KINDS = {
-    sheet: { list: 'sheets', spec: Shop.SHEET, title: 'Laser sheets', none: 'No sheets yet. Cut the <a href="#coupon">test comb</a>, measure its 20 mm square in <a href="#kerf">Kerf and slot fit</a>, then save it from there.', name: 'Baltic birch 3 mm', used: 'Fills thickness and kerf in the laser tools. Power, speed and passes are kept here as your record.' },
+    sheet: { list: 'sheets', spec: Shop.SHEET, title: 'Laser sheets', none: 'No sheets yet.', name: 'Baltic birch 3 mm', used: 'Fills thickness and kerf in the laser tools. Power, speed and passes are kept here as your record.' },
     bend: { list: 'bends', spec: Shop.BEND, title: 'Sheet metal bends', none: 'No bends yet. Bend one strip, put it through <a href="#ktest">Find your K-factor</a>, then save it from there.', name: '5052 aluminium, 2 mm, V16 die', used: 'Fills thickness, radius and K-factor in Sheet metal bend.' }
   };
   /* Store the new values, then refresh only the tool fields whose stored value changed. */
@@ -1902,14 +1787,13 @@
     var before = fromShop;
     shop = Shop.clean(next); fromShop = Shop.fills(shop);
     try { localStorage.setItem(SHOP_STORE, JSON.stringify(shop)); } catch (e) { /* the page says so */ }
-    applyMachine();
     TOOLS.forEach(function (tool) {
       var hit = false;
       fieldsOf(tool).forEach(function (f) {
         var k = tool.id + '.' + f.id;
         if (SHOP_FIELDS[k] && before[k] !== fromShop[k]) { $(tool.id + '-' + f.id).value = startValue(tool, f); delete saved[tool.id + '-' + f.id]; hit = true; }
       });
-      if (hit || tool.cat === 'Laser') render(tool);
+      if (hit) render(tool);
     });
     persist(); drawShop(); drawUsing();
   }
@@ -1935,10 +1819,10 @@
     '<section class="tool" id="tool-shop" hidden><div class="tool-head"><div class="grow"><h1>My shop</h1>' +
     '<p>Numbers you measured on your own machines. Save them once and the tools start from them instead of from examples.</p></div></div>' +
     (canStore ? '' : '<p class="error">This browser is not letting the page save anything, so these values will be gone when you close it.</p>') +
-    ['sheet', 'bend'].map(function (k) { return '<div class="shopblock"><h2>' + KINDS[k].title + '</h2><p class="dim">' + KINDS[k].used + '</p><div id="shop-' + k + '"></div><details id="shop-add-' + k + '"><summary>Add or edit</summary>' + formHtml(k) + '</details></div>'; }).join('') +
+    ['sheet', 'bend'].map(function (k) { return '<div class="shopblock"' + (k === 'sheet' && !Shop.CUTS ? ' hidden' : '') + '><h2>' + KINDS[k].title + '</h2><p class="dim">' + KINDS[k].used + '</p><div id="shop-' + k + '"></div><details id="shop-add-' + k + '"><summary>Add or edit</summary>' + formHtml(k) + '</details></div>'; }).join('') +
     '<div class="shopblock"><h2>Machines and workshop</h2><p class="dim">Leave a box empty to keep the tool\'s own starting value.</p><form class="bench" id="shop-bench" novalidate>' +
-    /* The saw stays hidden until a tool uses its kerf. What was saved before is kept. */
-    Shop.BENCH.filter(function (g) { return g[0] !== 'Saw' || Shop.FILLS.bench.sawMm; }).map(function (g) {
+    /* The saw and laser boxes, and the sheet list, stay hidden until something uses them (CUTS in shop.js). What was saved before is kept. */
+    Shop.BENCH.filter(function (g) { return Shop.CUTS || !/Saw|Laser/.test(g[0]); }).map(function (g) {
       return '<fieldset><legend>' + esc(g[0]) + '</legend><div class="group">' + g[1].map(function (f) {
         return '<label class="field"><span>' + esc(f[1]) + '</span><span class="control"><input type="number" step="any" inputmode="decimal" name="' + f[0] + '">' + (f[2] ? '<span class="unit">' + esc(f[2]) + '</span>' : '') + '</span><small class="origin bad"></small></label>';
       }).join('') + '</div></fieldset>';

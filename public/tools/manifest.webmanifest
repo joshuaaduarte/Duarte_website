@@ -1,7 +1,7 @@
 {
   "name": "Maker toolbox",
   "short_name": "Toolbox",
-  "description": "Calculators for mechanical engineering, laser cutting and making.",
+  "description": "Calculators for mechanical engineering and making.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
