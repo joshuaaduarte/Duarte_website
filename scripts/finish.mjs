@@ -35,7 +35,7 @@ writeFileSync('dist/fonts/fonts.css', faces.join('\n') + '\n' + readFileSync('sr
 const count = (readFileSync('dist/tools/tools.js', 'utf8').match(/\bid: '[a-z0-9-]+', cat: '.*/g) || [])
   .filter((l) => !/ part: '/.test(l)).length; // a "part" is a tab inside another tool
 if (count < 10) throw new Error('Could not count the tools');
-const about = `${count} calculators for engineering and making: fits, bolts, tolerance stacks, process capability, speeds and feeds, steppers and laser cutting. Each one is tested.`;
+const about = `${count} calculators for engineering and making: fits, bolts, tolerance stacks, process capability, speeds and feeds, steppers and a library of materials. Each one is tested.`;
 edit('dist/tools/index.html', (s) => {
   s = s.replace(/<link rel="preconnect"[^>]*>\s*/g, '');
   s = swap(s, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis[^>]*>/, '<link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-latin-600-normal.woff2" crossorigin>\n<link rel="stylesheet" href="/fonts/fonts.css">');

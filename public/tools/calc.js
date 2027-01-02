@@ -462,64 +462,6 @@
   };
   /* Change in width for a change in moisture content (in % points). */
   C.woodMove = function (width, coefficient, mcFrom, mcTo) { return width * coefficient * (mcTo - mcFrom); };
-  /* Board feet from thickness and width in inches and length in feet. */
-  /* ---------- Laser ---------- */
-  /* Finger-jointed panel outline. w, h = outer size. Each side is {n, even} where n is the (odd) number of
-     segments and even says whether even-numbered segments keep their material. t = notch depth.
-     Returns the polygon as [[x, y], ...] walking clockwise from the top-left, y down. */
-  C.fingerPanel = function (w, h, t, sides) {
-    function run(side, length) {
-      var out = [], n = side ? side.n : 1;
-      for (var i = 0; i < n; i++) out.push({ a: length * i / n, b: length * (i + 1) / n, inset: side && ((i % 2 === 0) !== side.even) ? t : 0 });
-      return out;
-    }
-    var top = run(sides.top, w), right = run(sides.right, h), bottom = run(sides.bottom, w), left = run(sides.left, h), pts = [];
-    var push = function (x, y) { var l = pts[pts.length - 1]; if (!l || Math.abs(l[0] - x) > 1e-9 || Math.abs(l[1] - y) > 1e-9) pts.push([x, y]); };
-    var i;
-    /* top side, left to right */
-    push(left[0].inset, top[0].inset);
-    for (i = 0; i < top.length; i++) { if (i) { push(top[i].a, top[i - 1].inset); push(top[i].a, top[i].inset); } }
-    push(w - right[0].inset, top[top.length - 1].inset);
-    /* right side, top to bottom */
-    for (i = 1; i < right.length; i++) { push(w - right[i - 1].inset, right[i].a); push(w - right[i].inset, right[i].a); }
-    push(w - right[right.length - 1].inset, h - bottom[bottom.length - 1].inset);
-    /* bottom side, right to left */
-    for (i = bottom.length - 1; i > 0; i--) { push(bottom[i].a, h - bottom[i].inset); push(bottom[i].a, h - bottom[i - 1].inset); }
-    push(left[left.length - 1].inset, h - bottom[0].inset);
-    /* left side, bottom to top */
-    for (i = left.length - 1; i > 0; i--) { push(left[i].inset, left[i].a); push(left[i - 1].inset, left[i].a); }
-    return pts;
-  };
-  C.polygonArea = function (pts) {
-    var a = 0;
-    for (var i = 0; i < pts.length; i++) { var p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; }
-    return Math.abs(a) / 2;
-  };
-  /* Grow an axis-aligned polygon outward by a distance (kerf compensation). */
-  C.offsetRectilinear = function (pts, dist) {
-    var n = pts.length, signed = 0, i;
-    for (i = 0; i < n; i++) { var p = pts[i], q = pts[(i + 1) % n]; signed += p[0] * q[1] - q[0] * p[1]; }
-    var dir = signed > 0 ? 1 : -1, normals = [];
-    for (i = 0; i < n; i++) {
-      var a = pts[i], b = pts[(i + 1) % n], dx = Math.sign(b[0] - a[0]), dy = Math.sign(b[1] - a[1]);
-      normals.push([dy * dir, -dx * dir]);
-    }
-    return pts.map(function (pt, k) { var prev = normals[(k + n - 1) % n], next = normals[k]; return [pt[0] + (prev[0] + next[0]) * dist, pt[1] + (prev[1] + next[1]) * dist]; });
-  };
-  /* The panels of a finger-jointed box. Outer size w x d x h, material thickness t, target finger width. */
-  C.boxPanels = function (w, d, h, t, finger, lid) {
-    var count = function (len) { var n = Math.max(3, Math.round(len / finger)); if (n % 2 === 0) n += 1; while (n > 3 && len / n <= t) n -= 2; return n; };
-    var nw = count(w), nd = count(d), nh = count(h);
-    var keep = function (n) { return { n: n, even: true }; }, give = function (n) { return { n: n, even: false }; };
-    var wall = function (name, len, nlen, vertical) {
-      return { name: name, w: len, h: h, pts: C.fingerPanel(len, h, t, { top: lid ? keep(nlen) : null, bottom: keep(nlen), left: vertical(nh), right: vertical(nh) }) };
-    };
-    var flat = function (name) { return { name: name, w: w, h: d, pts: C.fingerPanel(w, d, t, { top: give(nw), bottom: give(nw), left: give(nd), right: give(nd) }) }; };
-    var panels = [wall('Front', w, nw, keep), wall('Back', w, nw, keep), wall('Left', d, nd, give), wall('Right', d, nd, give), flat('Bottom')];
-    if (lid) panels.push(flat('Lid'));
-    return { panels: panels, fingers: { w: w / nw, d: d / nd, h: h / nh } };
-  };
-
   /* ---------- Gage R&R, average and range method (AIAG) ---------- */
   var GRR_K1 = { 2: 0.8862, 3: 0.5908 }, GRR_K2 = { 2: 0.7071, 3: 0.5231 };
   var GRR_K3 = { 2: 0.7071, 3: 0.5231, 4: 0.4467, 5: 0.4030, 6: 0.3742, 7: 0.3534, 8: 0.3375, 9: 0.3249, 10: 0.3146 };
@@ -547,14 +489,62 @@
     return { stretch: stretch, cs: cs2, squeeze: (cs2 - depth) / cs2, fill: Math.PI * cs2 * cs2 / 4 / (depth * width) };
   };
 
-  /* ---------- Living hinge ---------- */
-  /* Fewest links so that neighbouring link corners clear each other with one laser cut between them.
-     A link of thickness t and width w turned by a needs w cos a + t sin a of room. */
-  C.hingeLinks = function (t, link, kerf, angleDeg) {
-    var th = angleDeg * Math.PI / 180;
-    for (var n = 1; n <= 2000; n++) { var a = th / n; if (a < Math.PI / 4 && link * Math.cos(a) + t * Math.sin(a) - link <= kerf) return n; }
-    return NaN;
+  /* ---------- Materials and their stress-strain curves ---------- */
+  /* Typical room temperature values gathered from published sheets, one source set per row where possible.
+     rho g/cm³, E GPa, sy yield MPa (or null if it breaks first), su tensile MPa, ey % strain at the yield peak (plastics),
+     el % stretch at break, cte 1e-6/°C, k W/m·K, n published strain hardening exponent, q = values not confirmed or where sources disagree. */
+  C.MATERIALS = [
+    { id: 'a36', g: 'Steel', name: 'A36 steel', c: 'hot rolled, minimums', rho: 7.85, E: 200, sy: 250, su: 400, el: 23, cte: 11.7, k: null, q: 'rho', w: 'Guaranteed minimums. Real plate is often nearer 330 MPa yield. The real curve has a flat step at yield that is not drawn.' },
+    { id: '1018', g: 'Steel', name: '1018 steel', c: 'cold drawn', rho: 7.87, E: 205, sy: 370, su: 440, el: 15, cte: 12, k: 51.9, q: 'E', w: 'One summary gives 275 to 375 MPa yield, so this is at the top.' },
+    { id: '4130', g: 'Steel', name: '4130 steel', c: 'normalized', rho: 7.85, E: 205, sy: 435, su: 670, el: 25, cte: null, k: null, q: '', w: '' },
+    { id: '4140', g: 'Steel', name: '4140 steel', c: 'tempered at 540 °C', rho: 7.85, E: 205, sy: 986, su: 1075, el: 15.5, cte: null, k: 42.6, q: 'sy su', w: 'Quenched, tempered at 540 °C, 25 mm bar. Sources for the same temper run from 834 to 986 MPa yield, and a 50 mm bar drops to 800.' },
+    { id: '304', g: 'Stainless', name: '304 stainless', c: 'annealed', rho: 7.93, E: 193, sy: 215, su: 505, el: 50, cte: 17.2, k: 16.2, n: 0.45, q: 'el', w: 'Stretch is given as 40 to 70 % depending on the source.' },
+    { id: '316', g: 'Stainless', name: '316 stainless', c: 'annealed', rho: 7.98, E: 193, sy: 290, su: 580, el: 50, cte: 15.9, k: 16.3, n: 0.45, q: 'n', w: 'The curve borrows the hardening of 304.' },
+    { id: '174', g: 'Stainless', name: '17-4 PH', c: 'H900', rho: 7.75, E: 196, sy: 1170, su: 1310, el: 10, cte: null, k: 17.8, q: 'el', w: 'Stretch is given as 5 % minimum, and 5 to 10 % in general.' },
+    { id: '5052', g: 'Aluminium', name: '5052-H32', c: 'sheet', rho: 2.68, E: 70.3, sy: 193, su: 228, el: 12, cte: 23.8, k: 138, q: '', w: '' },
+    { id: '6061', g: 'Aluminium', name: '6061-T6', c: '', rho: 2.7, E: 68.9, sy: 276, su: 310, el: 12, cte: 23.6, k: 167, n: 0.05, q: '', w: 'Thick bar stretches further, 17 %. A weld takes away much of the strength.' },
+    { id: '2024', g: 'Aluminium', name: '2024-T3', c: 'sheet', rho: 2.78, E: 73.1, sy: 345, su: 483, el: 18, cte: null, k: 121, q: 'el', w: 'Stretch depends on thickness, from 10 to 18 %.' },
+    { id: '7075', g: 'Aluminium', name: '7075-T6', c: '', rho: 2.81, E: 71.7, sy: 503, su: 572, el: 11, cte: 23.6, k: 130, q: 'E', w: '' },
+    { id: 'ti64', g: 'Other metals', name: 'Ti-6Al-4V', c: 'annealed, grade 5', rho: 4.43, E: 113.8, sy: 880, su: 950, el: 14, cte: 8.9, k: 7.1, q: '', w: '' },
+    { id: 'c360', g: 'Other metals', name: 'C360 brass', c: 'half hard', rho: 8.49, E: 100, sy: 310, su: 400, el: 25, cte: 21, k: 120, q: 'rho sy el', w: 'Another database gives only 140 MPa yield and 17 % stretch for the same temper. Ask for the mill sheet.' },
+    { id: 'c110', g: 'Other metals', name: 'C110 copper', c: 'half hard', rho: 8.9, E: 115, sy: 248, su: 290, el: 14, cte: 16.5, k: 390, q: 'E', w: '' },
+    { id: 'az91', g: 'Other metals', name: 'AZ91D magnesium', c: 'die cast', rho: 1.81, E: 45, sy: 150, su: 230, el: 3, cte: 26, k: 72.7, q: 'sy su', w: 'Changes a lot with wall thickness. Sources give 110 to 160 MPa yield.' },
+    { id: 'iron30', g: 'Other metals', name: 'Gray iron', c: 'class 30', rho: 7.15, E: 89, sy: null, su: 207, ey: 0.6, el: 0.6, cte: 13, k: 54, q: 'E el cte k', w: 'Breaks without yielding in tension, but takes about 750 MPa in compression. The stretch at break is a guess.' },
+    { id: 'pom', g: 'Plastics', name: 'Acetal', c: 'Delrin 150', rho: 1.42, E: 3.1, sy: 73, su: 73, ey: 22, el: 40, cte: 100, k: 0.31, q: 'k', w: '' },
+    { id: 'pa66d', g: 'Plastics', name: 'Nylon 6/6, dry', c: 'as molded', rho: 1.14, E: 3.1, sy: 82, su: 82, ey: 4.5, el: null, cte: 90, k: 0.25, q: 'rho', w: 'Only true until it picks up water from the air.' },
+    { id: 'pa66w', g: 'Plastics', name: 'Nylon 6/6, damp', c: 'settled in normal air', rho: 1.14, E: 1.4, sy: 55, su: 55, ey: 25, el: null, cte: 90, k: 0.25, q: 'rho', w: 'What a nylon part becomes in a normal room: less than half as stiff as when dry.' },
+    { id: 'pc', g: 'Plastics', name: 'Polycarbonate', c: 'Makrolon', rho: 1.2, E: 2.4, sy: 65, su: 65, ey: 6, el: 50, cte: null, k: null, q: 'el', w: 'Breaks somewhere past 50 %. Sheet makers quote 110 %.' },
+    { id: 'abs', g: 'Plastics', name: 'ABS', c: 'Terluran GP-22, molded', rho: 1.04, E: 2.3, sy: 45, su: 45, ey: 2.6, el: 10, cte: 80, k: 0.17, q: '', w: 'Molded, not printed.' },
+    { id: 'pmma', g: 'Plastics', name: 'Cast acrylic', c: 'sheet', rho: 1.19, E: 2.8, sy: null, su: 69, ey: 4.2, el: 4.2, cte: 70, k: null, q: 'rho', w: 'Snaps without warning. Other sheets list E up to 3.3 GPa.' },
+    { id: 'peek', g: 'Plastics', name: 'PEEK', c: 'Victrex 450G', rho: 1.3, E: 4, sy: 98, su: 98, ey: 5, el: 25, cte: null, k: 0.27, q: 'ey', w: '' },
+    { id: 'uhmw', g: 'Plastics', name: 'UHMW', c: 'sheet', rho: 0.93, E: 0.75, sy: 21, su: 21, ey: 15, el: 300, cte: null, k: null, q: 'sy E', w: 'It hardens again before it breaks, at about 40 MPa, which is not drawn. Sources give E from 0.55 to 0.83 GPa.' },
+    { id: 'pla', g: 'Plastics', name: 'PLA, printed', c: 'Prusament, one direction', rho: 1.24, E: 2.3, sy: 51, su: 51, ey: 2.9, el: null, cte: null, k: null, q: '', w: 'Pulled along its best direction. Between layers it is usually weaker. It softens at 55 °C.' },
+    { id: 'petg', g: 'Plastics', name: 'PETG, printed', c: 'Prusament, one direction', rho: 1.27, E: 1.5, sy: 47, su: 47, ey: 5.1, el: null, cte: null, k: null, q: 'rho', w: 'Pulled along its best direction. Between layers it is usually weaker.' }
+  ];
+  C.material = function (id) { return C.MATERIALS.filter(function (m) { return m.id === id; })[0]; };
+  /* Strain (a fraction) where a metal starts to neck. From the published exponent if there is one, otherwise the exponent that
+     makes a power-law metal pass through both the yield and the tensile strength (Considere: necking starts at true strain n). */
+  C.neckStrain = function (m) {
+    var n = m.n, e = m.sy / m.E / 1000 + 0.002, lo = e, hi = 1;
+    if (!n) { for (var i = 0; i < 60; i++) { n = (lo + hi) / 2; if (n * (Math.log(n / e) - 1) < Math.log(m.su / m.sy)) lo = n; else hi = n; } }
+    return Math.min(Math.exp(n) - 1, m.el / 100 * (m.el <= 5 ? 1 : 0.9));
   };
+  /* Everything needed to draw one curve. Metals: Ramberg-Osgood through the 0.2 % yield point and the tensile strength.
+     Plastics and brittle materials: one smooth rise (Popovics) with the published slope that peaks at the published strain. */
+  C.curveOf = function (m) {
+    if (m.ey) { var p = m.ey / 100, sec = m.su / p, E = m.E * 1000, r = E / (E - sec); return { peak: p, top: m.su, end: m.el ? m.el / 100 : p, at: function (x) { var z = x / p; return m.su * z * r / (r - 1 + Math.pow(z, r)); } }; }
+    var u = C.neckStrain(m), N = Math.log((u - m.su / m.E / 1000) / 0.002) / Math.log(m.su / m.sy), strain = function (s) { return s / m.E / 1000 + 0.002 * Math.pow(s / m.sy, N); };
+    return { peak: u, top: m.su, end: m.el / 100, n: N, strain: strain, at: function (x) { var a = 0, b = m.su; for (var i = 0; i < 50; i++) { var s = (a + b) / 2; if (strain(s) < x) a = s; else b = s; } return (a + b) / 2; } };
+  };
+  /* Stress at a strain, with the sketched fall after the peak. Zero once it has broken. */
+  C.stressAt = function (m, x) { var q = C.curveOf(m); if (x <= q.peak) return q.at(x); return x > q.end + 1e-12 ? 0 : q.top * (1 - 0.15 * (x - q.peak) / (q.end - q.peak)); };
+  C.strainAt = function (m, s) {
+    var q = C.curveOf(m); if (s > m.su) return NaN; if (q.strain) return q.strain(s);
+    var a = 0, b = q.peak; for (var i = 0; i < 60; i++) { var x = (a + b) / 2; if (q.at(x) < s) a = x; else b = x; } return (a + b) / 2;
+  };
+  /* Weight for the same job (Ashby). Lower is better. */
+  C.JOBS = { bendstiff: [1 / 2, 'E'], bendstrong: [2 / 3, 's'], platestiff: [1 / 3, 'E'], platestrong: [1 / 2, 's'], pullstiff: [1, 'E'], pullstrong: [1, 's'] };
+  C.jobWeight = function (m, job) { var j = C.JOBS[job]; return m.rho / Math.pow(j[1] === 'E' ? m.E : m.sy || m.su, j[0]); };
 
   /* ---------- Units ---------- */
   /* Each unit is a factor to the group's base unit. Temperature is handled separately. */

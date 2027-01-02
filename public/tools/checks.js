@@ -117,37 +117,6 @@
   check('table', 'ref', 'Red oak coefficients, radial and tangential', 'USDA Wood Handbook table 13-5 as quoted by several references, ' + SEARCHED, function () { return C.WOODS.redoak[1] * 1e5 + C.WOODS.redoak[2]; }, 158.00369, 1e-9);
   check('table', 'hand', '12 in flatsawn red oak from 6 to 10 % moisture (in)', '12 × 0.00369 × 4', function () { return C.woodMove(12, 0.00369, 6, 10); }, 0.17712, 1e-9);
 
-  /* ---- laser ---- */
-  function inside(pts, x, y) {
-    var c = false;
-    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) if ((pts[i][1] > y) !== (pts[j][1] > y) && x < (pts[j][0] - pts[i][0]) * (y - pts[i][1]) / (pts[j][1] - pts[i][1]) + pts[i][0]) c = !c;
-    return c;
-  }
-  /* Put the flat panels together in space and count the points that are in no panel, or in more than one. */
-  function assemblyFaults(w, d, h, t, finger, lid) {
-    var P = {}, bad = 0, N = 41;
-    C.boxPanels(w, d, h, t, finger, lid).panels.forEach(function (p) { P[p.name] = p.pts; });
-    var axis = function (len) { var a = [t * 0.31, t * 0.77, len - t * 0.31, len - t * 0.77]; for (var i = 0; i < N; i++) a.push((i + 0.4137) * len / N); return a; };
-    axis(w).forEach(function (x) { axis(d).forEach(function (y) { axis(h).forEach(function (z) {
-      var shell = x < t || x > w - t || y < t || y > d - t || z > h - t || (lid && z < t); /* z runs down from the top edge */
-      if (!shell) return;
-      var n = 0;
-      if (y < t && inside(P.Front, x, z)) n++;
-      if (y > d - t && inside(P.Back, x, z)) n++;
-      if (x < t && inside(P.Left, y, z)) n++;
-      if (x > w - t && inside(P.Right, y, z)) n++;
-      if (z > h - t && inside(P.Bottom, x, y)) n++;
-      if (lid && z < t && inside(P.Lid, x, y)) n++;
-      if (n !== 1) bad++;
-    }); }); });
-    return bad;
-  }
-  [[false, 120, 80, 60, 3], [true, 200, 150, 90, 6], [false, 75, 75, 75, 4.5], [true, 61, 143, 38, 3.2]].forEach(function (b) {
-    check('box', 'prop', 'A ' + b[1] + ' × ' + b[2] + ' × ' + b[3] + ' box' + (b[0] ? ' with lid' : '') + ' goes together with no gap or overlap (faulty points)', 'Panels assembled in software and sampled at more than 20 000 points in the walls. Each must be inside exactly one panel.', function () { return assemblyFaults(b[1], b[2], b[3], b[4], 10, b[0]); }, 0);
-  });
-  check('box', 'prop', 'Kerf offset grows a 10 mm square by 1 mm per side to 144 mm²', 'Offsetting a square outward', function () { return C.polygonArea(C.offsetRectilinear([[0, 0], [10, 0], [10, 10], [0, 10]], 1)); }, 144, 1e-9);
-
-
   /* ---- added with the second round of research ---- */
   [['g', [-4, -5, -6, -9, -10, -12, -14, -15, -17, -18, -20], 'hi'], ['k', [9, 10, 12, 18, 21, 25, 28, 33, 36, 40, 45], 'hi'], ['m', [12, 15, 18, 25, 30, 35, 40, 46, 52, 57, 63], 'hi'],
     ['n', [16, 19, 23, 33, 39, 45, 52, 60, 66, 73, 80], 'hi'], ['p', [20, 24, 29, 42, 51, 59, 68, 79, 88, 98, 108], 'hi']].forEach(function (r) {
@@ -170,14 +139,11 @@
   check('grr', 'hand', 'Distinct categories in the same study', '1.41 × 1.10456 / 0.30575 = 5.09, rounded down', function () { return tool('grr', {}, 'Distinct'); }, 5);
   check('oring', 'ref', 'Squeeze of a 0.103 in ring in a gland 0.081 to 0.083 in deep (%)', 'Published groove chart: 17 to 24 % with tolerances, ' + SEARCHED, function () { return C.oring(2.616, 50, 50, 2.083, 3.62).squeeze * 100; }, 20.5, 3.5);
   check('oring', 'hand', 'Fill of a 0.139 in ring in a 0.112 × 0.1895 in gland (%)', 'π/4 × 0.139² / (0.112 × 0.1895)', function () { return C.oring(0.139, 2, 2, 0.112, 0.1895).fill * 100; }, 71.5, 0.05);
-  check('hinge', 'ref', 'Strips for 3 mm sheet, 3 mm strips, 0.2 mm kerf, 90° bend', 'Published lattice hinge example: 23, ' + SEARCHED, function () { return C.hingeLinks(3, 3, 0.2, 90); }, 23);
 
   /* ---- whole-tool checks for tools that had none ---- */
   check('circle', 'hand', 'Neighbour distance for 6 holes on a 60 mm circle (mm)', 'A hexagon\'s side equals its radius', function () { return tool('circle', { n: 6, pcd: 60 }, 'Hole to hole'); }, 30, 1e-6);
   check('drive', 'hand', 'Power at 0.4 N·m and 300 rpm (W)', '0.4 × 300 × 2π / 60', function () { return tool('drive', { t: 0.4, rpm: 300 }, 'Power'); }, 12.6, 0.05);
   check('drive', 'hand', 'Thrust of an 8 mm lead screw at 0.4 N·m and 35 % (N)', '2π × 0.4 × 0.35 / 0.008', function () { return tool('drive', { t: 0.4, rpm: 300, ratio: 1, lead: 8, eff: 35 }, 'thrust'); }, 110, 0.5);
-  check('kerf', 'hand', 'Kerf from a 19.86 piece and a 20.15 hole (mm)', '(20.15 − 19.86) / 2', function () { return tool('kerf', { drawn: 20, part: 19.86, hole: 20.15 }, 'Kerf'); }, 0.145, 1e-9);
-  check('coupon', 'hand', 'Narrowest slot for 3 mm sheet starting 0.3 below (mm)', '3 − 0.3', function () { return tool('coupon', { t: 3, start: 0.3 }, 'Slots'); }, 2.7, 1e-9);
 
   /* ---- every tool, abused ---- */
   check('all', 'prop', 'Every tool, preset and field survives blank, zero, negative, huge and tiny input (failures)', 'More than 1000 runs. A tool must give a result or a plain message, never a crash, NaN or undefined.', function () {
@@ -236,6 +202,24 @@
   check('bookcase', 'hand', 'Clear height: 60 in tall, 3 in kick, 4 shelves, 0.72 in boards (in)', '(60 − 3 − 6 × 0.72) / 5', function () { return tool('bookcase', {}, 'Clear height'); }, 10.54, 0.005);
   check('table', 'hand', 'Long apron: 44 in top, 1 in overhang, 1.75 in legs, 1 in tenons (in)', '44 − 2 − 3.5 + 2', function () { return C.apronTable(44, 22, 0.875, 17, 1.75, 1, 1).long; }, 40.5);
   check('table', 'hand', 'A 22 in walnut top, 30 to 65 % humidity (in)', '22 × 0.00274 × (12.0 − 6.2)', function () { return tool('table', {}, 'Top moves'); }, 22 * 0.00274 * (12.0 - 6.2), 0.01);
+  check('materials', 'hand', '6061-T6 stretch at 300 MPa, past yield (%)', '300 / 68900 + 0.002 × (300 / 276)^27.13, worked in Python', function () { return 100 * C.strainAt(C.material('6061'), 300); }, 2.3567, 0.001);
+  check('materials', 'hand', '304 stretch at 250 MPa (%)', 'the same curve worked in Python', function () { return 100 * C.strainAt(C.material('304'), 250); }, 0.64957, 0.0005);
+  check('materials', 'hand', 'Polycarbonate stress at 3 % strain (MPa)', 'the rising curve worked in Python', function () { return C.stressAt(C.material('pc'), 0.03); }, 53.589, 0.005);
+  check('materials', 'hand', 'Where 7075-T6 starts to neck (%)', 'Peak load of a power-law metal found by search in Python', function () { var m = C.material('7075'); return 100 * C.neckStrain({ sy: m.sy, su: m.su, E: m.E, el: 99 }); }, 9.958, 0.002);
+  check('materials', 'ref', 'Necking strain estimated for 2024-T3, against the published hardening exponent of 2024-T4 (%)', 'Kalpakjian lists n = 0.16, which gives e^0.16 − 1 = 17.4', function () { var m = C.material('2024'); return 100 * C.neckStrain({ sy: m.sy, su: m.su, E: m.E, el: 99 }); }, 17.4, 1);
+  check('materials', 'hand', 'A36 beam against 6061-T6 for the same stiffness (times the weight)', '(7.85 / √200) / (2.70 / √68.9)', function () { return C.jobWeight(C.material('a36'), 'bendstiff') / C.jobWeight(C.material('6061'), 'bendstiff'); }, 1.70648, 0.0001);
+  check('materials', 'prop', 'Every curve starts at the published stiffness, passes through yield and the peak, and never falls before it (failures)', 'All materials, 200 points each', function () {
+    var bad = 0; C.MATERIALS.forEach(function (m) {
+      var q = C.curveOf(m), last = 0, i, s;
+      if (Math.abs(C.stressAt(m, 1e-5) / 1e-5 / 1000 / m.E - 1) > 0.02) bad++;
+      if (!m.ey && Math.abs(C.strainAt(m, m.sy) - m.sy / m.E / 1000 - 0.002) > 1e-9) bad++;
+      if (Math.abs(C.stressAt(m, q.peak) - m.su) > 0.01 * m.su || q.end < q.peak - 1e-12) bad++;
+      for (i = 1; i <= 200; i++) { s = C.stressAt(m, q.peak * i / 200); if (!(s >= last - 1e-6 && s <= m.su * 1.0001)) bad++; last = s; }
+    }); return bad;
+  }, 0);
+  check('materials', 'prop', 'Every material has its numbers in a sensible range, and every doubt points at a real value (failures)', 'E, density, strength order, stretch', function () {
+    var bad = 0; C.MATERIALS.forEach(function (m) { if (!(m.E > 0.1 && m.E < 250 && m.rho > 0.8 && m.rho < 10 && m.su > 0 && (!m.sy || m.sy <= m.su))) bad++; m.q.split(' ').forEach(function (x) { if (x && x !== 'n' && m[x] == null) bad++; }); }); return bad;
+  }, 0);
   check('bookcase', 'hand', 'Sag of the example shelf after years (in)', '1.8 × 5 W L³ / (384 E I): W = 57.3 lb, L = 30.56 in, E = 1.160 Mpsi, I = 0.350 in⁴', function () { return tool('bookcase', {}, 'Sag with'); }, 0.0944, 0.0006);
   check('journal', 'hand', 'Outside height for a 140 mm notebook (mm)', '140 + 2 × (3.5 + 2)', function () { return C.journal(90, 140, 14, 1.6, 3.5, 2, 55).h; }, 151);
   check('journal', 'prop', 'Width equals the length of the leather traced round the notebook (difference, mm)', 'Path at mid-thickness added up in 20,000 pieces', function () {
@@ -264,8 +248,8 @@
     all.concat(Shop.GUESSES).forEach(function (p) { p = p.split('.'); var t = TOOLS.filter(function (x) { return x.id === p[0]; })[0]; if (!t || !fieldsOf(t).some(function (f) { return f.id === p[1] && !f.options; })) miss++; });
     return miss;
   }, 0);
-  check('shop', 'hand', 'The sheet in use sets the kerf in the box tool (mm)', 'Saved as 0.12', function () { return Shop.fills(Shop.clean(SAMPLE))['box.kerf']; }, 0.12);
-  check('shop', 'prop', 'A sheet with no measured kerf leaves the box tool alone (values filled)', 'MDF saved without a kerf', function () { var s = Shop.clean(SAMPLE); s.active.sheet = 'b'; return Shop.fills(s)['box.kerf'] === undefined ? 0 : 1; }, 0);
+  check('shop', 'hand', 'The bend in use sets the K-factor in the bend tool', 'Saved as 0.42', function () { return Shop.fills(Shop.clean(SAMPLE))['bend.k']; }, 0.42);
+  check('shop', 'prop', 'Saved sheets and the saw kerf are still kept for the cut layout page (lost)', 'Two sheets and a 2.4 mm saw', function () { var s = Shop.clean(SAMPLE); return s.sheets.length === 2 && s.sheets[0].kerf === 0.12 && s.sheets[0].t === 3.05 && s.bench.sawMm === 2.4 ? 0 : 1; }, 0);
   check('shop', 'prop', 'A backup restores exactly what was copied (differences)', 'Round trip', function () { var s = Shop.clean(SAMPLE); return JSON.stringify(Shop.fromBackup(Shop.toBackup(s))) === JSON.stringify(s) ? 0 : 1; }, 0);
   check('shop', 'prop', 'Damaged backups and impossible values are refused (let through)', '14 bad inputs', function () {
     var bad = 0;
@@ -389,9 +373,7 @@
     inch: [['ok', 'All 14 tap drills and the clearance drills match published US shop charts.']],
     feeds: [['ok', 'Surface speeds for the metals and plastics, and chip loads for aluminium, brass, steel and stainless, sit inside published ranges.'], ['ok', 'For carbide in mild steel a university shop guide is more cautious, at 76 m/min against 120 here. Start lower on a light machine.'], ['memory', 'Wood speeds and plastic and wood chip loads were not looked up.'], ['bench', 'Your machine\'s rigidity and the actual cutter decide the real limits.'], ['ok', 'Cutting force values come from published tables, which differ from each other by 20 % or more.']],
     press: [['bench', 'Friction coefficient and the interference lost to surface roughness.'], ['memory', 'Hub strengths are typical. Brass and cast iron are rough.']],
-    kerf: [['bench', 'No published kerf figure was found for the xTool D1 Pro 10 W. Kerf is a property of your machine, material and settings, and with a 0.08 × 0.06 mm spot it may differ between X and Y.']],
-    coupon: [['bench', 'This tool is the bench test. Nothing in it is assumed.']],
-    box: [['ok', 'Joint geometry proven by assembling the panels in software.'], ['memory', 'Sources give the D1 Pro 10 W bed as 430 × 400 mm or 430 × 390 mm. The tool uses the smaller size.'], ['bench', 'Fit depends on measured kerf and sheet thickness. The 0.15 mm default kerf is a placeholder.']],
+    materials: [['ok', 'Yield, tensile strength and stiffness of 6061-T6, 2024-T3, 5052-H32, 7075-T6, 304, 316, 1018, 4130, 4140, Ti-6Al-4V and the named plastic grades come from published sheets.'], ['memory', 'A ? in the table marks each value that was not confirmed or where sources disagree. The density of nylon and acrylic and the stiffness of some steels were typed from memory.'], ['memory', 'The curve method is the MMPDS approximation as described by secondary sources. The handbook itself was not read. The curves were not compared with real test curves.'], ['bench', 'Your stock. A mill certificate beats every number here.']],
     flap: [['ok', 'The 28BYJ-48 gear teeth and the 0.76 mm, 54 × 42.8 mm flaps are published figures.'], ['bench', 'Steps per turn of your motor, its current, and whether the hanging flaps clear the frame.']],
     bookcase: [['ok', 'Shelf spacing, depth and span guidance comes from a published shelf design guide.'], ['ok', 'The 22 lb per foot of books used for the sag check sits inside a published range of 20 to 25 lb. Heavy books run to 40 lb.'], ['memory', 'The plywood stiffness of 8 GPa is a typical value, and the creep factor of 1.8 was found on one secondary site only.'], ['bench', 'Measure your sheet. Plywood sold as 3/4 in is usually thinner.']],
     table: [['ok', 'The humidity equation reproduces the Wood Handbook table. Coefficients for all ten species match published copies of table 13-5 (white oak, maple and cherry to two figures).'], ['bench', 'The real humidity swing in your room, and how fast the top follows it. Finish and thickness slow it down.']],
@@ -404,7 +386,6 @@
     stitch: [['bench', 'Thread use varies with how hard you pull and the thread size. Check against one real seam.']],
     grr: [['ok', 'K1, K2 and K3 for the 10 part, 3 person, 3 trial study confirmed.'], ['ok', 'K2 and K3 for the other study sizes match a published table (confirmed 25 Dec 2026).'], ['memory', 'K1 of 0.8862 for two trials was not looked up.']],
     oring: [['ok', 'Fill and stretch limits as quoted from the Parker handbook.'], ['memory', 'Squeeze ranges come from secondary design guides that differ by a few percent.'], ['bench', 'Swell in your fluid and temperature. Ask the seal maker.'], ['ok', 'Section tolerances match published AS568 tables.']],
-    hinge: [['ok', 'The strip count reproduces a published example.'], ['bench', 'Whether your sheet survives the bend. Nothing here predicts strength.']]
   };
 
   function run(tools) {

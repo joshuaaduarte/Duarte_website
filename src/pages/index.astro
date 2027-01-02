@@ -56,7 +56,7 @@ const person = {
 import fs from 'node:fs';
 // Tool list read from the toolbox source at build time, so this section never drifts from /tools.
 const toolSrc = fs.readFileSync('public/tools/tools.js', 'utf8');
-const toolCats = ['Design', 'Quality', 'Shop', 'Laser', 'Motion', 'Craft', 'Projects'];
+const toolCats = ['Design', 'Quality', 'Shop', 'Motion', 'Craft', 'Projects'];
 const tools = [...toolSrc.matchAll(/id: '([a-z0-9-]+)', cat: '(\w+)',(?! part:)(?: \w+: '[^']*',)* name: '((?:[^'\\]|\\.)*)',\s*blurb: '((?:[^'\\]|\\.)*)'/g)]
   .map((m) => ({ id: m[1], cat: m[2], name: m[3].replace(/\\'/g, "'"), blurb: m[4].replace(/\\'/g, "'") }))
   .sort((a, b) => toolCats.indexOf(a.cat) - toolCats.indexOf(b.cat));
