@@ -70,11 +70,11 @@ const s = this.state, st = this.sim, t = tally(st);
 const bin = t.bad - s.reworked;
 const busy = st.down > 0;
 const btns = s.on ? [
-{ label: 'Rework the bin (' + bin + ')', cls: 'pbtn', disabled: bin < 1, go: () => this.setState({ reworked: t.bad }) },
-{ label: 'Nudge the offset', cls: 'pbtn', disabled: busy || st.parts.length < 1, go: () => { this.pending = 'tweak'; } },
-{ label: 'Stop and find the cause', cls: 'pbtn', disabled: busy || st.fixed, go: () => { this.pending = 'fix'; } },
-{ label: 'Skip to the end', cls: 'pbtn', disabled: false, go: () => this.finish() }
-] : [{ label: s.done ? 'Run it again' : 'Start the line', cls: 'pbtn go', disabled: false, go: () => this.start() }];
+{ label: 'Rework the bin (' + bin + ')', cls: 'k-btn big', disabled: bin < 1, go: () => this.setState({ reworked: t.bad }) },
+{ label: 'Nudge the offset', cls: 'k-btn big', disabled: busy || st.parts.length < 1, go: () => { this.pending = 'tweak'; } },
+{ label: 'Stop and find the cause', cls: 'k-btn big', disabled: busy || st.fixed, go: () => { this.pending = 'fix'; } },
+{ label: 'Skip to the end', cls: 'k-btn big', disabled: false, go: () => this.finish() }
+] : [{ label: s.done ? 'Run it again' : 'Start the line', cls: 'k-btn big hot', disabled: false, go: () => this.start() }];
 let status = 'The line is stopped. Press start.';
 if (s.on) {
 if (busy) status = st.found ? 'Line stopped. You found it, and it will not come back.' : 'Line stopped. Nothing is wrong yet, so there is nothing to find.';

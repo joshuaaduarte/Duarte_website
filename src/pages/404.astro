@@ -9,8 +9,8 @@ import Base from '../layouts/Base.astro';
     <p class="cond lead">The page you asked for is called out on the drawing, but it is not in the assembly.</p>
     <div class="disp" id="disp" hidden>
       <span class="mono">Disposition</span>
-      <div role="group" aria-label="Disposition">
-        <button type="button" class="seg" aria-pressed="false" data-say="Denied. There is nothing here to use.">Use as is</button><button type="button" class="seg" aria-pressed="false" data-say="Check the address for a typo. If a link on this site sent you here, that one is on me, and I would like to know.">Rework</button><button type="button" class="seg" aria-pressed="false" data-say="Accepted. Scrap this page and pick one that exists, below.">Scrap</button>
+      <div role="group" class="k-segs" aria-label="Disposition">
+        <button type="button" class="k-seg" aria-pressed="false" data-say="Denied. There is nothing here to use.">Use as is</button><button type="button" class="k-seg" aria-pressed="false" data-say="Check the address for a typo. If a link on this site sent you here, that one is on me, and I would like to know.">Rework</button><button type="button" class="k-seg" aria-pressed="false" data-say="Accepted. Scrap this page and pick one that exists, below.">Scrap</button>
       </div>
       <p role="status">Every nonconforming part gets one of three calls. Pick one.</p>
     </div>
@@ -65,8 +65,6 @@ import Base from '../layouts/Base.astro';
 .nf .lead{margin:0;max-width:520px;font-weight:500;font-size:30px;line-height:1.15;color:#F2EFE8}
 .disp{display:flex;flex-direction:column;gap:10px;max-width:520px}
 .disp .mono{font-size:11px;color:#A49F96}
-.disp [role=group]{display:flex;flex-wrap:wrap}
-.disp .seg{margin-right:-1px}
 .disp p{margin:0;min-height:84px}
 .nf-fig{flex:1.2 1 380px;min-width:0}
 .bq{fill:#E8763A}

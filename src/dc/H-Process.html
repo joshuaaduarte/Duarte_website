@@ -30,14 +30,14 @@
 </div>
 <p role="status" style="margin: -12px 0 0; min-height: 28px; color: #F2EFE8; max-width: 603px">{{ status }}</p>
 
-<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr))">
+<div class="tiles" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr))">
 <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="5"><div class="{{ t.cls }}"><span>{{ t.k }}</span><span>{{ t.v }}</span></div></sc-for>
 </div>
 
 <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 18px">
 <p class="cond" style="margin: 0; max-width: 900px; font-weight: 500; font-size: 30px; line-height: 1.15; color: #F2EFE8">{{ verdict }}</p>
-<div style="border: 1px solid #5A564F; border-bottom: 0">
+<div data-rows style="border: 1px solid #5A564F; border-radius: var(--r-l); overflow: clip">
 <div class="rcrow hd"><span>Same line, same noise, four ways to run it</span><span class="num">Good first time</span><span class="num">Rejects</span><span class="num">Times touched</span><span class="num">Parts lost to stops</span></div>
 <sc-for list="{{ table }}" as="r" hint-placeholder-count="4"><div class="{{ r.cls }}"><span>{{ r.name }}</span><span class="num">{{ r.good }}</span><span class="num">{{ r.bad }}</span><span class="num">{{ r.touch }}</span><span class="num">{{ r.lost }}</span></div></sc-for>
 </div>

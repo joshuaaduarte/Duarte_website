@@ -20,7 +20,7 @@
 
 <div style="display: flex; flex-direction: column; gap: 20px">
 <div class="zh"><span>D1</span><h2>Inspection report</h2><i></i></div>
-<div style="border: 1px solid #5A564F; border-bottom: 0">
+<div data-rows style="border: 1px solid #5A564F; border-radius: var(--r-l); overflow: clip">
 <div class="zrow hd"><span>Requirement</span><span>Asked for</span><span>Measured</span><span style="text-align: right">Result</span></div>
 <div class="zrow"><span>Vertical travel</span><span>200 mm or more</span><span>208.17 mm</span><span class="ok">Accept</span></div>
 <div class="zrow"><span>Height when closed</span><span>Under 50 mm</span><span>47.43 mm</span><span class="ok">Accept</span></div>
@@ -37,7 +37,7 @@
 <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 <label class="mono" for="hl-t" style="font-size: 14px; color: #A49F96">Platform travel</label>
 <input id="hl-t" class="zsl" type="range" min="0" max="208" step="1" value="{{ tRaw }}" onInput="{{ setT }}" onChange="{{ setT }}">
-<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<div class="tiles" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <div class="ztile"><span>Travel</span><span>{{ travel }}</span><span>mm of 208.17</span></div>
 <div class="ztile"><span>Arm angle</span><span>{{ ang }}</span><span>degrees from flat</span></div>
 <div class="ztile"><span>Turns of the rod so far</span><span>{{ turns }}</span><span>at 1.27 mm per turn</span></div>

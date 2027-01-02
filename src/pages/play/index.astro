@@ -19,8 +19,8 @@ const wins = (wall as Win[]).map((w) => ({ ...w, count: Math.ceil(w.moves.split(
   ) : <p>Nobody has signed yet. Checkmate Gambit and you could be first.</p>}
   <form id="sign" hidden>
     <p><strong>You beat it.</strong> Leave a name and I will add it here. This opens an email to me with your moves in it, so I can play the game back before your name goes up.</p>
-    <label><span class="mono">Name to show</span><input id="signer" maxlength="24" autocomplete="nickname" required></label>
-    <button type="submit" class="cta solid">Write the email</button>
+    <label><span class="mono">Name to show</span><input class="k-input" id="signer" maxlength="24" autocomplete="nickname" required></label>
+    <button type="submit" class="k-btn big main">Write the email</button>
     <p id="signed" role="status"></p>
   </form>
 </section>

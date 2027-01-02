@@ -10,7 +10,7 @@
 
 <div style="display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center">
 <span class="mono" style="font-size: 14px; color: #A49F96">Who is reading?</span>
-<div class="qseg" role="group" aria-label="Who is reading">
+<div class="k-segs" role="group" aria-label="Who is reading">
 <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" class="{{ t.cls }}" aria-pressed="{{ t.on }}" onClick="{{ t.go }}">{{ t.label }}</button></sc-for>
 </div>
 </div>
@@ -23,7 +23,7 @@
 <p class="cond qhero" style="margin: 0; font-weight: 600; font-size: 60px; line-height: 1.02; color: #F2EFE8; max-width: 760px">{{ v.head }}</p>
 <p style="margin: 0; max-width: 603px">{{ v.body }}</p>
 </div>
-<div style="flex: 1 1 440px; min-width: 0; border: 1px solid #5A564F; border-bottom: 0">
+<div data-rows style="flex: 1 1 440px; min-width: 0; border: 1px solid #5A564F; border-radius: var(--r-l); overflow: clip">
 <div class="mono" style="padding: 10px 18px; border-bottom: 1px solid #5A564F; font-size: 14px; color: #A49F96">Your route · {{ v.total }}</div>
 <sc-for list="{{ v.ops }}" as="o" hint-placeholder-count="4"><a class="qop" href="{{ o.href }}"><span class="op">{{ o.op }}</span><span><b>{{ o.name }}</b>{{ o.why }}</span><span class="tm">{{ o.time }}</span></a></sc-for>
 </div>

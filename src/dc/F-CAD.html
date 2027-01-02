@@ -11,9 +11,9 @@
 <input id="ex" type="range" min="0" max="100" value="{{ ex }}" onChange="{{ setEx }}">
 </div>
 
-<div role="group" aria-label="View" style="display: flex; flex-wrap: wrap">
+<div role="group" aria-label="View" class="k-segs">
 <sc-for list="{{ views }}" as="v" hint-placeholder-count="4">
-<button type="button" class="{{ v.cls }}" aria-pressed="{{ v.on }}" onClick="{{ v.go }}" style="margin-right: -1px">{{ v.label }}</button>
+<button type="button" class="{{ v.cls }}" aria-pressed="{{ v.on }}" onClick="{{ v.go }}">{{ v.label }}</button>
 </sc-for>
 </div>
 
@@ -29,7 +29,7 @@
 </sc-for>
 </div>
 
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border: 1px solid #5A564F; background: #1B1A18">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border: 1px solid #5A564F; border-radius: var(--r-l); background: #1B1A18">
 <span class="mono" style="font-size: 14px; color: #F0894A">Item {{ info.n }} · {{ info.name }}</span>
 <p style="margin: 0; font-size: 16px; color: #F2EFE8; max-width: 536px">{{ info.what }}</p>
 <a href="#" class="mono" style="font-size: 14px; text-decoration: none">{{ info.link }} →</a>
@@ -37,7 +37,7 @@
 </div>
 
 <figure class="cad-fig" style="flex: 1.5 1 520px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="position: relative; border: 1px solid #5A564F; background-image: linear-gradient(#1D1C1A 1px, transparent 1px), linear-gradient(90deg, #1D1C1A 1px, transparent 1px); background-size: 32px 32px; background-position: -1px -1px">
+<div style="position: relative; border: 1px solid #5A564F; border-radius: var(--r-l); background-image: linear-gradient(#1D1C1A 1px, transparent 1px), linear-gradient(90deg, #1D1C1A 1px, transparent 1px); background-size: 32px 32px; background-position: -1px -1px">
 <svg viewBox="-380 -360 760 680" role="img" aria-label="{{ aria }}" onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" style="touch-action: pan-y; display: block; width: 100%; height: auto; aspect-ratio: 760 / 680; touch-action: none; cursor: grab">
 <g>
 <sc-for list="{{ polys }}" as="q" hint-placeholder-count="0">

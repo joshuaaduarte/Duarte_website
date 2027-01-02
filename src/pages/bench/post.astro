@@ -13,16 +13,16 @@ const upload = 'https://github.com/joshuaaduarte/Duarte_website/upload/master/sr
   <p>For my own use: a photo and a line become one file, and adding that file to the site’s GitHub folder makes the post. The photo stays on this device until then, and its location is removed.</p>
 </header>
 <form id="post" class="bp">
-  <label><span class="mono">Photo</span><input type="file" id="photo" accept="image/*" required></label>
+  <label><span class="mono">Photo</span><input class="k-input" type="file" id="photo" accept="image/*" required></label>
   <img id="look" alt="Your photo" hidden>
-  <label><span class="mono">Line</span><textarea id="line" rows="3" maxlength="200" required></textarea></label>
+  <label><span class="mono">Line</span><textarea class="k-input" id="line" rows="3" maxlength="200" required></textarea></label>
   <label><span class="mono">Project</span>
-    <select id="project">{projects.map((p) => <option value={p.id}>{p.name}</option>)}<option value="">Something else</option></select>
+    <select class="k-select" id="project">{projects.map((p) => <option value={p.id}>{p.name}</option>)}<option value="">Something else</option></select>
   </label>
-  <label><span class="mono">Date</span><input type="date" id="date" required></label>
-  <button type="submit" class="cta solid">1. Save the post file</button>
+  <label><span class="mono">Date</span><input class="k-input" type="date" id="date" required></label>
+  <button type="submit" class="k-btn big main">1. Save the post file</button>
   <p id="said" role="status"></p>
-  <a href={upload} class="cta line" id="send">2. Add it on GitHub</a>
+  <a href={upload} class="k-btn big" id="send">2. Add it on GitHub</a>
   <p>On GitHub, choose the file you just saved and press “Commit changes”.</p>
 </form>
 </Base>

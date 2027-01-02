@@ -43,13 +43,13 @@ let note = !seen ? 'No sensor is over the threshold. A piece left between square
 if (Math.abs(s.z - 22) < 1) note += ' This is the 0.22 in sheet from day 43.';
 return {
 rootCls: this.props.embed ? 'hz emb' : 'hz', padRef: this.padRef, stackRef: this.stackRef,
-modes: [{ label: 'Hall effect sensors', on: s.hall, cls: 'zbtn' + (s.hall ? ' on' : ''), go: () => this.setState({ hall: true }) }, { label: 'Reed switches', on: !s.hall, cls: 'zbtn' + (!s.hall ? ' on' : ''), go: () => this.setState({ hall: false }) }],
+modes: [{ label: 'Hall effect sensors', on: s.hall, cls: 'k-seg' + (s.hall ? ' on' : ''), go: () => this.setState({ hall: true }) }, { label: 'Reed switches', on: !s.hall, cls: 'k-seg' + (!s.hall ? ' on' : ''), go: () => this.setState({ hall: false }) }],
 zRaw: String(s.z), zTxt: (s.z / 100).toFixed(2), setZ: (e) => this.setState({ z: Math.max(5, Math.min(45, +e.target.value || 22)) }),
 sq: name, sqNote: 'file ' + FILES[b.c] + ', rank ' + (8 - b.r),
 rd: s.hall ? (b.v * 100).toFixed(0) + '%' : (seen ? '1' : '0'), rdNote: s.hall ? 'of a bare magnet touching the sensor' : 'on or off',
 says: seen ? 'Piece on ' + name : 'Empty', saysNote: seen ? (amb ? 'two sensors triggered' : 'one sensor triggered') : 'nothing over the threshold',
 note,
-ways: [{ label: 'Chain a 2 × 2 template', on: s.chain, cls: 'zbtn' + (s.chain ? ' on' : ''), go: () => this.setState({ chain: true }) }, { label: 'Place every section from one edge', on: !s.chain, cls: 'zbtn' + (!s.chain ? ' on' : ''), go: () => this.setState({ chain: false }) }],
+ways: [{ label: 'Chain a 2 × 2 template', on: s.chain, cls: 'k-seg' + (s.chain ? ' on' : ''), go: () => this.setState({ chain: true }) }, { label: 'Place every section from one edge', on: !s.chain, cls: 'k-seg' + (!s.chain ? ' on' : ''), go: () => this.setState({ chain: false }) }],
 eRaw: String(s.e), eTxt: (s.e / 100).toFixed(2), setE: (e) => this.setState({ e: Math.max(0, Math.min(20, +e.target.value || 0)) }),
 far: Math.abs(off[7]).toFixed(2), redo: String(off.filter(d => Math.abs(d) > 0.1).length)
 };

@@ -31,7 +31,7 @@ class Component extends DCLogic {
       rootCls: 'hz' + (this.props.embed ? ' emb' : ''),
       chips: CATS.map(c => ({
         label: c + ' ' + ITEMS.filter(i => c === 'All' || i.c === c).length,
-        cls: 'mchip' + (c === cat ? ' on' : ''), on: c === cat ? 'true' : 'false',
+        cls: 'k-btn' + (c === cat ? ' on' : ''), on: c === cat ? 'true' : 'false',
         pick: () => this.setCat(c)
       })),
       cards: list.map(i => ({

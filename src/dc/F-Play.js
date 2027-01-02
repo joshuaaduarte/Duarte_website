@@ -421,7 +421,7 @@ const o = st.over, mv = st.log.length;
 const kind = /You win/.test(o) ? 'win' : /Gambit wins/.test(o) ? 'loss' : 'draw';
 const big = kind === 'win' ? 'You win' : kind === 'loss' ? 'Gambit wins' : 'Draw';
 const line = kind === 'win' ? 'You checkmated Gambit in ' + mv + ' moves.' : kind === 'loss' ? 'Gambit checkmated you in ' + mv + ' moves. Take back a move or start over.' : o;
-return { show: !!o && !st.hideOver, cls: 'over-card ' + kind, won: kind === 'win', again: kind === 'win' ? 'btn' : 'btn on', kicker: kind === 'draw' ? 'Game over' : 'Checkmate', big, line, hide: () => this.setState({ hideOver: true }) };
+return { show: !!o && !st.hideOver, cls: 'over-card ' + kind, won: kind === 'win', again: kind === 'win' ? 'k-btn' : 'k-btn main', kicker: kind === 'draw' ? 'Game over' : 'Checkmate', big, line, hide: () => this.setState({ hideOver: true }) };
 })(),
 promoOpts: ['Q', 'R', 'B', 'N'].map((t) => ({ d: S[t].d, det: S[t].det, label: 'Promote to ' + names[t], pick: () => { const pr = this.state.promo; if (pr) this.humanMove(pr.f, pr.t, t); } }))
 };

@@ -19,7 +19,7 @@ const s = this.state;
 const shown = D.map((d, i) => ({ d, i })).filter(x => s.f === 'all' || x.d[0] === s.f);
 return {
 rootCls: this.props.embed ? 'hd emb' : 'hd',
-chips: Object.keys(KIND).map(k => ({ label: KIND[k] + ' ' + (k === 'all' ? D.length : D.filter(d => d[0] === k).length), on: s.f === k, cls: 'dchip' + (s.f === k ? ' on' : ''), go: () => this.setState({ f: k, open: -1 }) })),
+chips: Object.keys(KIND).map(k => ({ label: KIND[k] + ' ' + (k === 'all' ? D.length : D.filter(d => d[0] === k).length), on: s.f === k, cls: 'k-btn' + (s.f === k ? ' on' : ''), go: () => this.setState({ f: k, open: -1 }) })),
 count: shown.length + (shown.length === 1 ? ' document' : ' documents'),
 rows: shown.map(x => { const d = x.d, on = s.open === x.i; return { no: 'F-' + String(x.i + 1).padStart(2, '0'), title: d[1], course: d[2], date: d[3], pm: on ? '\u2212' : '+', on, cls: 'drow' + (on ? ' on' : ''), go: () => this.setState({ open: on ? -1 : x.i }), sum: d[4], href: B + d[5], link: d[6] + ' \u2192', k1: d[7], v1: d[8], k2: d[9], v2: d[10], who: d[11] }; })
 };

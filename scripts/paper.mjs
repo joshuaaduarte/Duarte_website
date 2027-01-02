@@ -74,8 +74,8 @@ for (const k of KEYS) {
 
 const vars = (k) => MAP.map((m) => `--c${m.base}:#${k ? m.to[k] : m.base}`).join(';');
 const TOOLS = {
-  vellum: '--bg:#EDE6D6;--panel:#E3DBC8;--line:#CFC6B2;--ink:#1B1917;--dim:#5C554B;--accent:#973F0F;--good:#2F6B3A;--warn:#7A5300;--bad:#A3271B',
-  blueprint: '--bg:#123A66;--panel:#184676;--line:#2A5586;--ink:#F4F8FC;--dim:#B3C8DE;--accent:#FFC08A;--good:#A9E0B2;--warn:#FFD98A;--bad:#FFB0A4',
+  vellum: '--bg:#EDE6D6;--panel:#E3DBC8;--line:#CFC6B2;--edge:#857D70;--ink:#1B1917;--dim:#5C554B;--accent:#973F0F;--good:#2F6B3A;--warn:#7A5300;--bad:#A3271B',
+  blueprint: '--bg:#123A66;--panel:#184676;--line:#2A5586;--edge:#7C9EC2;--ink:#F4F8FC;--dim:#B3C8DE;--accent:#FFC08A;--good:#A9E0B2;--warn:#FFD98A;--bad:#FFB0A4',
 };
 // The chessboard keeps its own colors on any paper: white pieces have to stay white.
 const KEEP = '.gfig,.over,.promo';

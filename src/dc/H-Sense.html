@@ -20,7 +20,7 @@
 <div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
 <div style="flex: 1 1 380px; min-width: 0; max-width: 540px; display: flex; flex-direction: column; gap: 12px">
 <div class="zpad" ref="{{ padRef }}" role="application" tabindex="0" aria-label="Top view of the sensor grid. Drag the piece across the board, or use the arrow keys."></div>
-<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<div class="k-segs" role="group" aria-label="Kind of sensor">
 <sc-for list="{{ modes }}" as="b" hint-placeholder-count="2"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.label }}</button></sc-for>
 </div>
 </div>
@@ -28,7 +28,7 @@
 <p style="margin: 0; max-width: 560px">Drag the piece. Each dot is a sensor, and it grows with the field it feels. Slide it between two squares and watch what the board can and cannot tell.</p>
 <label class="mono" for="hz-z" style="font-size: 14px; color: #A49F96">Acrylic thickness · {{ zTxt }} in</label>
 <input id="hz-z" class="zsl" type="range" min="5" max="45" step="1" value="{{ zRaw }}" onInput="{{ setZ }}" onChange="{{ setZ }}">
-<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+<div class="tiles" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
 <div class="ztile"><span>Strongest sensor</span><span>{{ sq }}</span><span>{{ sqNote }}</span></div>
 <div class="ztile"><span>Reading</span><span>{{ rd }}</span><span>{{ rdNote }}</span></div>
 <div class="ztile hot"><span>The board says</span><span>{{ says }}</span><span>{{ saysNote }}</span></div>
@@ -50,12 +50,12 @@
 <div style="flex: 1.1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 <div ref="{{ stackRef }}" role="img" aria-label="Eight sensor columns, where they should be and where they ended up"></div>
 <p class="mono" style="margin: -6px 0 0; font-size: 14px; color: #A49F96">Dashed: where the acrylic is cut · Solid: where the sensors landed · Not to scale</p>
-<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<div class="k-segs" role="group" aria-label="How the template is placed">
 <sc-for list="{{ ways }}" as="b" hint-placeholder-count="2"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.label }}</button></sc-for>
 </div>
 <label class="mono" for="hz-e" style="font-size: 14px; color: #A49F96">Error each time the template is placed · {{ eTxt }} in</label>
 <input id="hz-e" class="zsl" type="range" min="0" max="20" step="1" value="{{ eRaw }}" onInput="{{ setE }}" onChange="{{ setE }}">
-<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<div class="tiles" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <div class="ztile hot"><span>Far column is off by</span><span>{{ far }}</span><span>in</span></div>
 <div class="ztile"><span>Columns you would resolder</span><span>{{ redo }}</span><span>of 8, if more than 0.1 in off</span></div>
 </div>

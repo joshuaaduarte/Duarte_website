@@ -13,7 +13,7 @@
 <p style="flex: 1 1 380px; margin: 0; max-width: 520px">Each bar is a month. Each line in the list is a change I made, in the words I wrote when I made it, typos included. Pick a revision or a month to read what happened.</p>
 </div>
 
-<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr))">
+<div class="tiles" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr))">
 <div class="vtile"><span>Changes recorded</span><span>246</span><span>on 90 different days</span></div>
 <div class="vtile"><span>First entry</span><span>Oct 18, 2020</span><span>&ldquo;Initial commit&rdquo;</span></div>
 <div class="vtile"><span>Busiest month</span><span>June 2022</span><span>40 changes, one blog post a day</span></div>
@@ -31,7 +31,7 @@
 
 <div style="flex: 1.15 1 520px; min-width: 0">
 <div class="mono" style="font-size: 14px; color: #A49F96; padding-bottom: 10px">Revision table</div>
-<div data-shows style="border: 1px solid #5A564F; border-bottom: 0">
+<div data-rows data-shows style="border: 1px solid #5A564F; border-radius: var(--r-l); overflow: clip">
 <sc-for list="{{ eras }}" as="e" hint-placeholder-count="7"><button type="button" class="{{ e.cls }}" aria-pressed="{{ e.on }}" onClick="{{ e.go }}"><span class="rv">{{ e.rev }}</span><span class="dt">{{ e.when }}</span><span><b>{{ e.name }}</b><q>{{ e.quote }}</q></span><span class="ct">{{ e.n }}</span></button></sc-for>
 </div>
 </div>

@@ -19,7 +19,7 @@
 <div style="display: flex; flex-direction: column; gap: 20px">
 <div class="zh"><span>C1</span><h2>Roles</h2><i></i></div>
 <div style="display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start">
-<div style="flex: 1.1 1 460px; min-width: 0; border: 1px solid #5A564F; border-bottom: 0">
+<div data-rows style="flex: 1.1 1 460px; min-width: 0; border: 1px solid #5A564F; border-radius: var(--r-l); overflow: clip">
 <sc-for list="{{ roles }}" as="r" hint-placeholder-count="5"><button type="button" class="{{ r.cls }}" aria-pressed="{{ r.on }}" onClick="{{ r.go }}"><span>{{ r.when }}</span><span><b>{{ r.title }}</b><i>{{ r.org }}</i></span><span class="mono" style="color: #A49F96">{{ r.pm }}</span></button></sc-for>
 </div>
 <sc-for list="{{ detail }}" as="d" hint-placeholder-count="1">
@@ -44,7 +44,7 @@
 
 <div style="display: flex; flex-direction: column; gap: 20px">
 <div class="zh"><span>C2</span><h2>Recognition</h2><i></i></div>
-<div style="border-top: 1.5px solid #5A564F; border-left: 1px solid #5A564F; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
+<div class="tiles" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
 <div class="ztile"><span>Future Leaders Academy</span><span>1 of 40</span><span>students selected, hosted by ExxonMobil</span></div>
 <div class="ztile"><span>Spectrum Scholar</span><span>1 of 20</span><span>for the 2020 to 2021 academic year</span></div>
 <div class="ztile"><span>Toyota Scholar</span><span>1 of 2</span><span>for involvement in SHPE</span></div>

@@ -98,7 +98,7 @@ export function survey() {
     const ch = perLine(el);
     if (ch) add(line, el, ch, ch <= LIMITS.line, ch, more);
   }
-  for (const el of all.filter((e) => e.matches('button, select, .cta, .btn'))) {
+  for (const el of all.filter((e) => e.matches('button, select, .k-btn'))) {
     const h = Math.round(el.getBoundingClientRect().height);
     add(tap, el, h, h >= LIMITS.tap, h + ' px', less);
   }
@@ -160,7 +160,7 @@ export function start() {
 
   const draw = () => {
     if (!box) return;
-    const els = [...document.querySelectorAll('.sheet h1, .sheet h2, .sheet h3, .sheet p, .sheet .cta, .sheet button, .sheet img')];
+    const els = [...document.querySelectorAll('.sheet h1, .sheet h2, .sheet h3, .sheet p, .sheet .k-btn, .sheet button, .sheet img')];
     const out = document.createDocumentFragment();
     const taken = [];
     for (const el of els) {
