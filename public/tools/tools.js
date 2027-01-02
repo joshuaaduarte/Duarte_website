@@ -278,7 +278,7 @@
   });
   TOOLS.push({
     id: 'stack', cat: 'Design', name: 'Tolerance stack',
-    blurb: 'Walk the loop from one side of a gap to the other and see how much the gap can move.',
+    blurb: 'Walk the loop from one side of a gap to the other and see how much the gap can move, from tolerances and from heat.',
     groups: [
       { cls: 'rows4', fields: stackFields },
       { fields: [{ id: 'min', label: 'Smallest gap allowed', unit: 'mm', value: 0.5, step: 'any', placeholder: 'optional' }, { id: 'max', label: 'Largest gap allowed', unit: 'mm', value: '', step: 'any', placeholder: 'optional' }] }
@@ -311,53 +311,6 @@
       'Mark a row + if making it bigger opens the gap and − if it closes it. Tolerances are symmetric. For an uneven tolerance, shift the nominal to the middle of the band first.',
       'RSS assumes each tolerance is a ±3σ band on an independent, centred, normal process. Real parts drift, so many teams multiply the RSS result by 1.5 before they trust it.',
       'Contribution is each tolerance squared over the sum of squares.'
-    ]
-  });
-
-  /* ------------------------------------------------------------------ T-07 beam */
-  /* [label, E in GPa, yield or (for brittle and printed materials) breaking stress in MPa] */
-  var MATERIALS = { steel: ['Mild steel', 200, 250], al: ['Aluminium 6061-T6', 69, 276], ss: ['Stainless 304', 193, 215], pla: ['PLA, printed', 3.0, 45], petg: ['PETG, printed', 2.0, 40], ply: ['Birch plywood', 9, 35], acr: ['Acrylic', 3.1, 65] };
-  TOOLS.push({
-    id: 'beam', cat: 'Design', name: 'Beam deflection',
-    blurb: 'How far a bar, tube or printed arm sags under load, and how close it is to yielding.',
-    fields: [
-      { id: 'kind', label: 'Support and load', value: 'cant-point', options: [['cant-point', 'Cantilever, load at the tip'], ['cant-udl', 'Cantilever, load spread evenly'], ['ss-point', 'Supported both ends, load at centre'], ['ss-udl', 'Supported both ends, load spread evenly'], ['ff-point', 'Fixed both ends, load at centre'], ['ff-udl', 'Fixed both ends, load spread evenly']] },
-      { id: 'len', label: 'Length', unit: 'mm', value: 300, step: 'any' },
-      { id: 'load', label: 'Total load', value: 2, step: 'any' },
-      { id: 'lu', label: 'Load unit', value: 'kgf', options: [['N', 'N'], ['kgf', 'kg'], ['lbf', 'lb']] },
-      { id: 'mat', label: 'Material', value: 'al', options: Object.keys(MATERIALS).map(function (k) { return [k, MATERIALS[k][0]]; }) },
-      { id: 'sec', label: 'Section', value: 'rect', options: [['rect', 'Solid rectangle'], ['round', 'Solid round'], ['tube', 'Round tube'], ['rtube', 'Square tube'], ['own', 'Known section, from a datasheet']] },
-      { id: 'a', label: 'Width', unit: 'mm', value: 20, step: 'any', labelFn: function (v) { return { rect: 'Width', round: 'Diameter', tube: 'Outer diameter', rtube: 'Outer side', own: 'Depth (in load direction)' }[v.sec]; } },
-      { id: 'b', label: 'Height', unit: 'mm', unitFn: function (v) { return v.sec === 'own' ? 'cm⁴' : 'mm'; }, value: 5, step: 'any', show: function (v) { return v.sec !== 'round'; }, labelFn: function (v) { return { own: 'Second moment I', rect: 'Height (in load direction)', tube: 'Inner diameter', rtube: 'Wall thickness' }[v.sec] || 'Height'; } }
-    ],
-    run: function (v) {
-      if (!(v.len > 0)) return { error: 'Enter a length above zero.' };
-      if (!(v.a > 0)) return { error: 'Enter the section size.' };
-      if (v.sec !== 'round' && !(v.b > 0)) return { error: 'Enter both section dimensions.' };
-      if (v.sec === 'tube' && v.b >= v.a) return { error: 'The inner diameter must be smaller than the outer diameter.' };
-      if (v.sec === 'rtube' && v.b * 2 >= v.a) return { error: 'The wall is too thick for that outer size.' };
-      if (!num(v.load)) return { error: 'Enter a load.' };
-      var mat = MATERIALS[v.mat], s = C.section(v.sec, v.a, v.b), P = C.convert(v.load, v.lu, 'N');
-      var r = C.beam(v.kind, P, v.len, mat[1] * 1000, s.I), stress = r.moment * s.c / s.I, ratio = Math.abs(stress) / mat[2];
-      var tone = ratio < 0.5 ? 'good' : ratio < 1 ? 'warn' : 'bad';
-      return {
-        deflection: r.deflection,
-        status: [ratio < 0.5 ? 'Stress under half of yield' : ratio < 1 ? 'Stress above half of yield' : 'Stress above yield, expect it to bend or break', tone],
-        tiles: [
-          { k: 'Max deflection', v: sig(r.deflection, 3), u: 'mm', key: true, s: 'span / ' + (r.deflection ? fx(Math.abs(v.len / r.deflection), 0) : '∞') + (v.kind.indexOf('cant') === 0 ? ', at the tip' : ', at mid-span') },
-          { k: 'Max bending stress', v: sig(stress, 3), u: 'MPa', s: fx(ratio * 100, 0) + ' % of ' + mat[2] + ' MPa' },
-          { k: 'Max moment', v: sig(r.moment / 1000, 3), u: 'N·m', s: v.kind.indexOf('cant') === 0 ? 'at the fixed end' : v.kind === 'ff-point' ? 'at mid-span and at both ends' : v.kind === 'ff-udl' ? 'at both ends' : 'at mid-span' },
-          { k: 'Second moment I', v: sig(s.I, 4), u: 'mm⁴', s: isFinite(s.area) ? 'area ' + sig(s.area, 3) + ' mm²' : 'as you typed it' },
-          { k: 'Load', v: sig(P, 3), u: 'N', s: mat[0] + ', E = ' + mat[1] + ' GPa' }
-        ],
-        
-        caption: 'Deflected shape, exaggerated.'
-      };
-    },
-    notes: [
-      'Classic Euler-Bernoulli formulas for small deflections of a straight, uniform beam. Self-weight is ignored.',
-      'A real cantilever is only as stiff as its clamp. Bolted and printed joints give more sag than the formula.',
-      'Printed plastics depend on layer direction and infill and they creep under steady load. The PLA and PETG values assume solid walls loaded along the layers. Design to a fraction of them.'
     ]
   });
 
@@ -478,44 +431,6 @@
       'Interference is on diameter. Take the least and most values from the Fits and limits tool: for H7/s6 at 25 mm they are 14 and 48 µm.',
       'Surface roughness flattens during pressing and eats part of the interference. Subtract about 0.8 × (Rz of the hole + Rz of the shaft) from both values for a closer answer.',
       'Compare the hoop stress with the hub material\'s yield strength. Cast iron and printed parts crack well before the number suggests.'
-    ]
-  });
-
-  /* ------------------------------------------------------------------ spring */
-  var WIRE = { music: ['Music wire', 79.3], ss: ['Stainless 302', 69], bronze: ['Phosphor bronze', 41.4] };
-  TOOLS.push({
-    id: 'spring', cat: 'Design', name: 'Compression spring',
-    blurb: 'Spring rate, force and stress for a round-wire compression spring.',
-    fields: [
-      { id: 'wire', label: 'Wire diameter', unit: 'mm', value: 1 },
-      { id: 'od', label: 'Outer diameter', unit: 'mm', value: 10 },
-      { id: 'coils', label: 'Active coils', value: 8 },
-      { id: 'free', label: 'Free length', unit: 'mm', value: 30 },
-      { id: 'defl', label: 'Compressed by', unit: 'mm', value: 10 },
-      { id: 'mat', label: 'Wire', value: 'music', options: Object.keys(WIRE).map(function (k) { return [k, WIRE[k][0]]; }) }
-    ],
-    run: function (v) {
-      if (!(v.wire > 0 && v.od > 2 * v.wire)) return { error: 'The outer diameter must be more than twice the wire diameter.' };
-      if (!(v.coils > 0)) return { error: 'Enter the number of active coils.' };
-      var D = v.od - v.wire, idx = D / v.wire, k = C.springRate(v.wire, D, v.coils, WIRE[v.mat][1] * 1000);
-      var solid = (v.coils + 2) * v.wire, travel = num(v.free) ? v.free - solid : NaN;
-      var x = num(v.defl) ? v.defl : 0, F = k * x, over = num(travel) && x > travel;
-      return {
-        status: over ? ['Compressed past solid height', 'bad'] : idx < 4 || idx > 12 ? ['Spring index ' + sig(idx, 3) + ' is outside 4 to 12, hard to wind', 'warn'] : null,
-        tiles: [
-          { k: 'Spring rate', v: sig(k, 3), u: 'N/mm', key: true, s: sig(k * 5.7101, 3) + ' lbf/in' },
-          { k: 'Force at ' + sig(x, 3) + ' mm', v: sig(F, 3), u: 'N', key: true, s: sig(F / 9.80665, 3) + ' kg' },
-          { k: 'Shear stress', v: sig(C.springStress(F, v.wire, D), 3), u: 'MPa', s: 'with Wahl correction' },
-          { k: 'Solid height', v: sig(solid, 3), u: 'mm', s: 'closed ends, ' + sig(v.coils + 2, 3) + ' total coils' },
-          { k: 'Travel to solid', v: num(travel) ? sig(travel, 3) : '–', u: 'mm', s: num(travel) ? sig(k * Math.max(0, travel), 3) + ' N at solid' : 'enter a free length' },
-          { k: 'Spring index', v: sig(idx, 3), s: 'mean diameter ' + sig(D, 3) + ' mm' }
-        ]
-      };
-    },
-    notes: [
-      '<code>k = G d⁴ / (8 D³ n)</code> with D the mean coil diameter (outer diameter minus wire).',
-      'Solid height assumes closed ends, which add two inactive coils.',
-      'Keep working shear stress under roughly 45 % of the wire\'s tensile strength for a spring that should last. Music wire at 1 mm is about 2000 MPa tensile.'
     ]
   });
 
@@ -747,37 +662,9 @@
     ]
   });
 
-  /* ------------------------------------------------------------------ thermal */
-  /* [label, expansion in µm per m per °C] */
+  /* ------------------------------------------------------------------ growth with heat */
+  /* [label, expansion in µm per m per °C], used by the tolerance stack */
   var CTE = { steel: ['Steel', 11.7], ss: ['Stainless 304', 17.3], al: ['Aluminium', 23.6], iron: ['Cast iron', 10.8], brass: ['Brass', 19], cu: ['Copper', 16.5], ti: ['Titanium', 8.6], pla: ['PLA', 68], petg: ['PETG', 60], abs: ['ABS', 90], acr: ['Acrylic', 70], nylon: ['Nylon', 80] };
-  var cteOptions = Object.keys(CTE).map(function (k) { return [k, CTE[k][0]]; });
-  TOOLS.push({
-    id: 'thermal', cat: 'Design', name: 'Thermal growth',
-    blurb: 'How much a part grows or shrinks with temperature, and how two materials drift apart.',
-    fields: [
-      { id: 'len', label: 'Length or diameter', unit: 'mm', value: 100 },
-      { id: 't0', label: 'From', unit: '°C', value: 20 },
-      { id: 't1', label: 'To', unit: '°C', value: 80 },
-      { id: 'a', label: 'Material', value: 'al', options: cteOptions },
-      { id: 'b', label: 'Mating material', value: 'steel', options: cteOptions }
-    ],
-    run: function (v) {
-      if (!(v.len > 0) || !num(v.t0) || !num(v.t1)) return { error: 'Enter a size and both temperatures.' };
-      var dT = v.t1 - v.t0, ga = CTE[v.a][1] * v.len / 1000 * dT, gb = CTE[v.b][1] * v.len / 1000 * dT;
-      return {
-        tiles: [
-          { k: CTE[v.a][0] + ' changes by', v: signed(ga, Math.abs(ga) < 10 ? 1 : 0), u: 'µm', key: true, s: fx(v.len + ga / 1000, 4) + ' mm at ' + sig(v.t1, 4) + ' °C' },
-          { k: CTE[v.b][0] + ' changes by', v: signed(gb, Math.abs(gb) < 10 ? 1 : 0), u: 'µm', s: fx(v.len + gb / 1000, 4) + ' mm at ' + sig(v.t1, 4) + ' °C' },
-          { k: 'Difference between them', v: signed(ga - gb, Math.abs(ga - gb) < 10 ? 1 : 0), u: 'µm', key: true, wide: true, s: 'for a ' + signed(dT, 0) + ' °C change. A bore in the first material on a shaft in the second ' + (ga - gb > 0 ? 'loosens' : ga - gb < 0 ? 'tightens' : 'stays the same') + ' by this much.' }
-        ]
-      };
-    },
-    notes: [
-      '<code>ΔL = α × L × ΔT</code>. A hole grows as if it were solid material, so a bore diameter follows the same rule.',
-      'Expansion values are room-temperature averages. Plastics vary a lot by grade and by print direction.',
-      'Parts measured warm off the machine read large. A 100 mm aluminium part 5 °C above the gauge reads about 12 µm over.'
-    ]
-  });
 
   /* ------------------------------------------------------------------ move time */
   TOOLS.push({
@@ -987,200 +874,8 @@
     ]
   });
 
-  /* ================================================================== WOOD */
+  /* Wood species, used by the coffee table planner. */
   var woodOptions = Object.keys(C.WOODS).map(function (k) { return [k, C.WOODS[k][0]]; });
-  var lenUnit = { id: 'u', label: 'Units', value: 'in', options: [['in', 'Inches'], ['mm', 'Millimetres']] };
-  /* Inches shown as a shop fraction next to the decimal. */
-  var inFrac = function (inches) {
-    var f = C.fraction(inches, 32), s = (f.sign < 0 ? '−' : '') + (f.whole || !f.num ? f.whole : '') + (f.num ? (f.whole ? ' ' : '') + f.num + '/' + f.den : '');
-    return s + '"';
-  };
-
-  TOOLS.push({
-    id: 'wood', cat: 'Wood', name: 'Wood movement',
-    blurb: 'How much a panel swells and shrinks across the grain between a dry winter and a humid summer, so you can size gaps, slots and breadboard ends.',
-    fields: [
-      { id: 'w', label: 'Width across the grain', value: 36 }, lenUnit,
-      { id: 'sp', label: 'Species', value: 'redoak', options: woodOptions },
-      { id: 'cut', label: 'How it was sawn', value: 't', options: [['t', 'Flatsawn'], ['r', 'Quartersawn'], ['m', 'Mixed or unknown']] },
-      { id: 'lo', label: 'Driest humidity', unit: '% RH', value: 30 },
-      { id: 'hi', label: 'Dampest humidity', unit: '% RH', value: 65 },
-      { id: 'temp', label: 'Room temperature', unit: '°C', value: 21 }
-    ],
-    run: function (v) {
-      if (!(v.w > 0)) return { error: 'Enter the width of the panel across the grain.' };
-      if (!(v.lo >= 5 && v.hi <= 95 && v.hi >= v.lo)) return { error: 'Enter humidity as driest then dampest, between 5 and 95 %.' };
-      var wd = C.WOODS[v.sp], coef = v.cut === 't' ? wd[2] : v.cut === 'r' ? wd[1] : (wd[1] + wd[2]) / 2;
-      var temp = num(v.temp) ? v.temp : 21, m0 = C.emc(v.lo, temp), m1 = C.emc(v.hi, temp), move = C.woodMove(v.w, coef, m0, m1);
-      var show = function (x) { return v.u === 'in' ? fx(x, 3) + ' in' : fx(x, 2) + ' mm'; };
-      var out = m0 < 6 || m1 > 14;
-      return {
-        status: out ? ['Outside 6 to 14 % moisture, where the straight-line rule is less exact', 'warn'] : null,
-        tiles: [
-          { k: 'Seasonal movement', v: show(move), key: true, wide: true, s: (v.u === 'in' ? 'about ' + inFrac(move) + ', ' : '') + fx(move / v.w * 100, 2) + ' % of the width, from driest to dampest' },
-          { k: 'Moisture when driest', v: fx(m0, 1), u: '%', s: 'at ' + sig(v.lo, 3) + ' % RH' },
-          { k: 'Moisture when dampest', v: fx(m1, 1), u: '%', s: 'at ' + sig(v.hi, 3) + ' % RH' },
-          { k: 'Coefficient', v: fx(coef, 5), s: wd[0] + (wd[4] ? ', confirmed' : ', not yet confirmed') },
-          { k: 'If quartersawn instead', v: show(C.woodMove(v.w, wd[1], m0, m1)), s: 'flatsawn: ' + show(C.woodMove(v.w, wd[2], m0, m1)) }
-        ]
-      };
-    },
-    notes: [
-      'Moisture content comes from humidity through the Hailwood-Horrobin equation in the USDA Wood Handbook (chapter 4). Movement is <code>width × coefficient × change in moisture</code> with the handbook\'s dimensional change coefficients (table 13-5).',
-      'Wood takes weeks to catch up with the air, and a film finish slows it further, so real movement is usually less than this figure. Treat it as the gap to allow for.',
-      'Movement along the grain is about a tenth of a percent in total and is ignored. Plywood and MDF move far less than solid wood.'
-    ]
-  });
-
-  /* [label, E in GPa, long-term creep factor]. Low end of published values; creep factors 1 + kdef from Eurocode 5. */
-  var SHEET = { ply: ['Plywood (typical)', 8.0, 1.8], mdf: ['MDF', 2.2, 3.25], pb: ['Particleboard', 2.0, 3.25] };
-  var shelfOptions = woodOptions.concat(Object.keys(SHEET).map(function (k) { return [k, SHEET[k][0]]; }));
-  TOOLS.push({
-    id: 'shelf', cat: 'Wood', name: 'Shelf sag',
-    blurb: 'Will the shelf sag? Deflection of a loaded shelf by material, with the long-term creep that books cause.',
-    fields: [
-      lenUnit,
-      { id: 'span', label: 'Span between supports', value: 32 },
-      { id: 'depth', label: 'Shelf depth', value: 10 },
-      { id: 'thick', label: 'Thickness', value: 0.75 },
-      { id: 'mat', label: 'Material', value: 'redoak', options: shelfOptions },
-      { id: 'load', label: 'Total load', value: 60 },
-      { id: 'lu', label: 'Load unit', value: 'lbf', options: [['lbf', 'lb'], ['kgf', 'kg']] },
-      { id: 'ends', label: 'Ends', value: 'ss', options: [['ss', 'Resting on pins or cleats'], ['fixed', 'Glued into dados, both ends']] }
-    ],
-    run: function (v) {
-      if (!(v.span > 0 && v.depth > 0 && v.thick > 0)) return { error: 'Enter the span, depth and thickness.' };
-      if (!num(v.load)) return { error: 'Enter the load on the shelf.' };
-      var k = v.u === 'in' ? 25.4 : 1, L = v.span * k, E = (C.WOODS[v.mat] ? C.WOODS[v.mat][3] : SHEET[v.mat][1]) * 1000;
-      var sec = C.section('rect', v.depth * k, v.thick * k), W = C.convert(v.load, v.lu, 'N');
-      var sag = C.beam('ss-udl', W, L, E, sec.I).deflection * (v.ends === 'fixed' ? 0.2 : 1), cf = C.WOODS[v.mat] ? 1.5 : SHEET[v.mat][2], creep = sag * cf;
-      var limit = L / 384, first = L / 600, show = function (mm) { return v.u === 'in' ? fx(mm / 25.4, 3) + ' in' : fx(mm, 2) + ' mm'; };
-      var over = Math.max(creep / limit, sag / first), tone = over <= 1 ? 'good' : sag <= first ? 'warn' : 'bad';
-      var need = v.thick * Math.pow(over, 1 / 3);
-      return {
-        status: [tone === 'good' ? 'Stays flat to the eye' : tone === 'warn' ? 'Fine at first, visible sag over the years' : 'Visible sag from day one', tone],
-        tiles: [
-          { k: 'Sag when loaded', v: show(sag), key: true, s: 'span / ' + fx(L / sag, 0) },
-          { k: 'Sag after years', v: show(creep), key: true, s: fx(cf, 2) + ' × the first sag, from creep' },
-          { k: 'Limits used', v: show(first) + ' / ' + show(limit), s: 'new / after years: 0.02 in and 1/32 in per foot' },
-          { k: 'Thickness to stay flat', v: v.u === 'in' ? fx(need, 2) + ' in' : fx(need, 1) + ' mm', s: over <= 1 ? 'you have margin' : 'or shorten the span to ' + (v.u === 'in' ? fx(v.span * Math.pow(1 / over, 1 / 3), 1) + ' in' : fx(v.span * Math.pow(1 / over, 1 / 3), 0) + ' mm') }
-        ]
-      };
-    },
-    notes: [
-      'Evenly loaded beam on two supports: <code>sag = 5 W L³ / (384 E I)</code>. Stiffness values are the Wood Handbook averages for clear wood at 12 % moisture, bending with the grain along the span.',
-      'Wood under a steady load keeps sagging. Solid wood uses half again, a common allowance. Sheet goods use the Eurocode 5 creep factors: 1.8 for plywood, 3.25 for MDF and particleboard, which sag far more over the years.',
-      'Sag limits are the usual furniture ones: 0.02 in per foot when new and 1/32 in per foot in the long run.',
-      'Published stiffness for MDF runs from 2.2 to 3.4 GPa and for particleboard from 2.0 to 3.8 GPa. The low end is used, so real shelves should do a little better.',
-      'Fully fixed ends cut the sag to a fifth in theory. A real dado gives less than that, so treat the fixed result as the best case.',
-      'A hardwood edging strip glued to the front adds a lot of stiffness and is not counted. Sheet goods vary by brand and grade.'
-    ]
-  });
-
-  TOOLS.push({
-    id: 'miter', cat: 'Wood', name: 'Miter angles',
-    blurb: 'Saw settings for frames, many-sided boxes, flared sides and crown molding cut flat on the table.',
-    fields: [
-      { id: 'mode', label: 'Corner set by', value: 'sides', options: [['sides', 'Number of sides'], ['corner', 'Corner angle']] },
-      { id: 'n', label: 'Sides', value: 4, step: 1, show: function (v) { return v.mode === 'sides'; } },
-      { id: 'corner', label: 'Corner angle', unit: '°', value: 90, show: function (v) { return v.mode === 'corner'; } },
-      { id: 'tilt', label: 'Lean of the sides from vertical', unit: '°', value: 15 }
-    ],
-    presets: [['Square box, straight sides', { mode: 'sides', n: 4, tilt: 0 }], ['Flat picture frame', { mode: 'sides', n: 4, tilt: 90 }], ['Hexagon, straight sides', { mode: 'sides', n: 6, tilt: 0 }], ['Crown 52/38', { mode: 'corner', corner: 90, tilt: 38 }], ['Crown 45/45', { mode: 'corner', corner: 90, tilt: 45 }]],
-    run: function (v) {
-      var corner = v.mode === 'sides' ? 180 - 360 / Math.round(v.n) : v.corner;
-      if (v.mode === 'sides' && !(v.n >= 3 && v.n <= 64)) return { error: 'Enter between 3 and 64 sides.' };
-      if (!(corner > 0 && corner < 180)) return { error: 'Enter a corner angle between 0 and 180°.' };
-      if (!(v.tilt >= 0 && v.tilt <= 90)) return { error: 'Lean is 0° for upright sides and 90° for a frame lying flat.' };
-      var r = C.compoundMiter(v.tilt, corner);
-      return {
-        tiles: [
-          { k: 'Miter (turn the table)', v: fx(r.miter, 2) + '°', key: true },
-          { k: 'Bevel (tilt the blade)', v: fx(r.bevel, 2) + '°', key: true },
-          { k: 'Corner angle', v: fx(corner, 2) + '°', s: v.mode === 'sides' ? Math.round(v.n) + ' equal sides' : 'between the two walls' },
-          { k: 'Joint angle on each piece', v: fx(corner / 2, 2) + '°', s: 'half the corner' }
-        ]
-      };
-    },
-    notes: [
-      'For a board lying flat on the saw table: <code>miter = atan(sin(lean) / tan(corner / 2))</code> and <code>bevel = asin(cos(lean) × cos(corner / 2))</code>.',
-      'Lean is measured from vertical. For crown molding it is the spring angle, the angle between the back of the molding and the wall (38° for common 52/38 crown).',
-      'Half a degree of error on an eight-sided ring opens a visible gap. Cut test pieces in scrap and adjust before cutting the real stock.'
-    ]
-  });
-
-  TOOLS.push({
-    id: 'cutlist', cat: 'Wood', name: 'Cut list',
-    blurb: 'Fit a list of part lengths into stock boards, counting the saw kerf, and see what is left of each board.',
-    groups: [
-      { cls: 'full', fields: [{ id: 'parts', label: 'Parts: length x quantity, one per line', kind: 'area', value: '30 x 4\n22.5 x 4\n16 x 6\n9.25 x 8', placeholder: '30 x 4' }] },
-      { fields: [{ id: 'stock', label: 'Stock length', value: 96 }, { id: 'kerf', label: 'Saw kerf', value: 0.125 }] }
-    ],
-    run: function (v) {
-      if (!(v.stock > 0)) return { error: 'Enter the stock length.' };
-      var parts = [], bad = '';
-      String(v.parts).split(/\n/).forEach(function (line) {
-        if (!line.trim()) return;
-        var m = /^\s*([\d.]+)\s*(?:[x×*,@]\s*(\d+))?\s*$/i.exec(line);
-        if (!m || !(parseFloat(m[1]) > 0)) { bad = bad || line.trim(); return; }
-        parts.push({ length: parseFloat(m[1]), qty: m[2] ? +m[2] : 1 });
-      });
-      if (bad) return { error: 'Could not read "' + bad + '". Write each line as length x quantity, for example 30 x 4.' };
-      if (!parts.length) return { error: 'Add at least one part.' };
-      if (parts.reduce(function (a, p) { return a + p.qty; }, 0) > 2000) return { error: 'That is more than 2000 parts. Split the job up.' };
-      var kerf = num(v.kerf) ? Math.max(0, v.kerf) : 0, r = C.cutList(v.stock, kerf, parts);
-      if (r.error) return { error: 'A ' + sig(r.error, 6) + ' part is longer than the stock.' };
-      var floor = Math.ceil(r.total / v.stock - 1e-9);
-      var rows = '';
-      r.boards.forEach(function (b, i) {
-        rows += '<tr><td>' + (i + 1) + '</td><td style="text-align:left;white-space:normal">' + b.cuts.map(function (c) { return sig(c, 6); }).join(' · ') + '</td><td>' + sig(b.left, 4) + '</td></tr>';
-      });
-      return {
-        status: r.boards.length === floor ? ['Uses the fewest boards possible', 'good'] : null,
-        tiles: [
-          { k: 'Boards needed', v: r.boards.length, key: true, s: r.parts + ' parts, ' + sig(r.total, 6) + ' in total' },
-          { k: 'Material used', v: fx(r.yield * 100, 0), u: '%', s: 'the rest is kerf and offcuts' },
-          { k: 'Longest offcut', v: sig(Math.max.apply(null, r.boards.map(function (b) { return b.left; })), 4), s: 'same units as your parts' }
-        ],
-        geo: { stock: v.stock, kerf: kerf, boards: r.boards },
-        table: '<table><thead><tr><th>Board</th><th style="text-align:left">Cuts, longest first</th><th>Left</th></tr></thead><tbody>' + rows + '</tbody></table>'
-      };
-    },
-    notes: [
-      'Works in whatever unit you type, as long as parts, stock and kerf all use the same one.',
-      'Uses the first-fit-decreasing method: longest parts first, each into the first board with room. It is proven to stay within about 22 % of the best possible plan and usually matches it. When the board count equals total length divided by stock length, rounded up, the plan cannot be beaten.',
-      'It does not plan around knots, grain match or snipe. Trim the ends square first and enter the usable length.'
-    ]
-  });
-
-  TOOLS.push({
-    id: 'fraction', cat: 'Wood', name: 'Fractions and decimals',
-    blurb: 'Convert between tape-measure fractions, decimal inches and millimetres, and see how far off the nearest fraction is.',
-    fields: [
-      { id: 'val', label: 'Measurement', kind: 'text', value: '3 5/8', placeholder: '3 5/8, 2\' 3 1/2", 92.1' },
-      { id: 'as', label: 'Read plain numbers as', value: 'in', options: [['in', 'Inches'], ['mm', 'Millimetres']] }
-    ],
-    run: function (v) {
-      var text = String(v.val || '').trim(), mmIn = /mm$/i.test(text), plain = /^-?\d+(\.\d+)?$/.test(text), inches;
-      if (mmIn || (plain && v.as === 'mm')) inches = parseFloat(text) / 25.4; else inches = C.parseInches(text);
-      if (!num(inches)) return { error: 'Type something like 3 5/8, 2\' 3 1/2", 0.3125 or 92 mm.' };
-      var rows = [8, 16, 32, 64].map(function (den) {
-        var f = C.fraction(inches, den), s = (f.sign < 0 ? '−' : '') + (f.whole || !f.num ? f.whole : '') + (f.num ? (f.whole ? ' ' : '') + f.num + '/' + f.den : '');
-        return '<tr><td>Nearest 1/' + den + '</td><td>' + s + '"</td><td>' + signed(f.error, 4) + ' in</td><td>' + signed(f.error * 25.4, 2) + ' mm</td></tr>';
-      }).join('');
-      var ft = Math.floor(Math.abs(inches) / 12), rest = Math.abs(inches) - ft * 12;
-      return {
-        tiles: [
-          { k: 'Inches', v: fx(inches, 4), u: 'in', key: true, s: 'nearest 1/32: ' + inFrac(inches) },
-          { k: 'Millimetres', v: fx(inches * 25.4, 2), u: 'mm', key: true },
-          { k: 'Feet and inches', v: (inches < 0 ? '−' : '') + ft + '\' ' + inFrac(rest), s: fx(inches / 12, 4) + ' ft' }
-        ],
-        geo: { inches: inches },
-        table: '<table><thead><tr><th>Rounded to</th><th>Fraction</th><th>Error</th><th>Error</th></tr></thead><tbody>' + rows + '</tbody></table>'
-      };
-    },
-    notes: ['Exact conversion at 25.4 mm per inch. Error is the rounded fraction minus what you typed, so a plus sign means the fraction is slightly long.']
-  });
 
   /* ================================================================== LASER */
   TOOLS.push({
@@ -1418,51 +1113,6 @@
     ]
   });
 
-  /* ------------------------------------------------------------------ sheet layout */
-  TOOLS.push({
-    id: 'sheet', cat: 'Wood', name: 'Sheet layout',
-    blurb: 'Lay rectangular parts out on plywood or laser sheet, counting the kerf, using cuts a table saw can make.',
-    groups: [
-      { cls: 'full', fields: [{ id: 'parts', label: 'Parts: width x height x quantity, one per line', kind: 'area', value: '600 x 400 x 4\n700 x 300 x 5\n380 x 280 x 6\n900 x 120 x 4', placeholder: '600 x 400 x 4' }] },
-      { fields: [
-        { id: 'w', label: 'Sheet width', value: 2440 }, { id: 'h', label: 'Sheet height', value: 1220 }, { id: 'kerf', label: 'Kerf', value: 3 },
-        { id: 'rot', label: 'Turning parts', value: 'yes', options: [['yes', 'Allowed'], ['no', 'Keep grain direction']] }
-      ] }
-    ],
-    presets: [['Plywood 2440 × 1220', { w: 2440, h: 1220, kerf: 3 }], ['Plywood 96 × 48 in', { w: 96, h: 48, kerf: 0.125, parts: '24 x 16 x 4\n28 x 12 x 5\n15 x 11 x 6' }], ['xTool D1 Pro bed', { w: 430, h: 390, kerf: 0.15, parts: '120 x 60 x 4\n80 x 60 x 4\n120 x 80 x 2' }]],
-    run: function (v) {
-      if (!(v.w > 0 && v.h > 0)) return { error: 'Enter the sheet size.' };
-      var parts = [], bad = '', total = 0;
-      String(v.parts).split(/\n/).forEach(function (line) {
-        if (!line.trim()) return;
-        var m = /^\s*([\d.]+)\s*[x×*,]\s*([\d.]+)\s*(?:[x×*,@]\s*(\d+))?\s*$/i.exec(line);
-        if (!m || !(parseFloat(m[1]) > 0 && parseFloat(m[2]) > 0)) { bad = bad || line.trim(); return; }
-        var qty = m[3] ? +m[3] : 1; total += qty;
-        parts.push({ w: parseFloat(m[1]), h: parseFloat(m[2]), qty: qty, name: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.charAt(parts.length % 26) });
-      });
-      if (bad) return { error: 'Could not read "' + bad + '". Write each line as width x height x quantity, for example 600 x 400 x 4.' };
-      if (!total) return { error: 'Add at least one part.' };
-      if (total > 400) return { error: 'That is more than 400 parts. Split the job up.' };
-      var r = C.sheetLayout(v.w, v.h, num(v.kerf) ? Math.max(0, v.kerf) : 0, parts, v.rot === 'yes');
-      if (r.error) return { error: 'A ' + sig(r.error.w, 6) + ' × ' + sig(r.error.h, 6) + ' part does not fit on the sheet' + (v.rot === 'yes' ? '.' : ' without turning it.') };
-      var N = r.sheets.length, floor = Math.ceil(r.area / (v.w * v.h) - 1e-9), show = Math.min(N, 6);
-      return {
-        status: N === floor ? ['Uses the fewest sheets possible', 'good'] : null,
-        tiles: [
-          { k: 'Sheets', v: N, key: true, s: r.count + ' parts' + (N > floor ? ', at least ' + floor + ' by area alone' : '') },
-          { k: 'Sheet used', v: fx(r.area / (N * v.w * v.h) * 100, 0), u: '%', s: 'the rest is kerf and offcuts' }
-        ],
-        geo: { w: v.w, h: v.h, sheets: r.sheets },
-        caption: parts.map(function (p) { return p.name + ' = ' + sig(p.w, 6) + ' × ' + sig(p.h, 6); }).join(', ') + (N > show ? '. First ' + show + ' sheets shown.' : '.')
-      };
-    },
-    notes: [
-      'Use one unit throughout. Every cut runs edge to edge, so the plan works on a table or track saw as well as a laser.',
-      'It tries eight packing orders and keeps the best. That is a good plan, not a proven best one, unless the status line says it uses the fewest sheets possible.',
-      'It does not allow for damaged factory edges. Take 10 mm off the sheet size if you trim them.'
-    ]
-  });
-
   /* ------------------------------------------------------------------ living hinge */
   TOOLS.push({
     id: 'hinge', cat: 'Laser', name: 'Living hinge',
@@ -1557,86 +1207,6 @@
     ]
   });
 
-  /* ------------------------------------------------------------------ wood joints */
-  TOOLS.push({
-    id: 'joint', cat: 'Wood', name: 'Dovetails and box joints',
-    blurb: 'Marking-out distances for through dovetails or box joints, measured from one edge of the board.',
-    fields: [
-      { id: 'kind', label: 'Joint', value: 'tail', options: [['tail', 'Through dovetail'], ['box', 'Box joint']] },
-      { id: 'u', label: 'Units', value: 'mm', options: [['mm', 'Millimetres'], ['in', 'Inches']] },
-      { id: 'w', label: 'Board width', value: 120 },
-      { id: 't', label: 'Thickness of the other board', value: 18 },
-      { id: 'n', label: 'Tails', value: 3, step: 1, show: function (v) { return v.kind === 'tail'; } },
-      { id: 'half', label: 'Half pin at each edge', value: 6, show: function (v) { return v.kind === 'tail'; } },
-      { id: 'gap', label: 'Pin between tails, narrow side', value: 8, show: function (v) { return v.kind === 'tail'; } },
-      { id: 'ratio', label: 'Slope', value: '8', options: [['6', '1:6, usual for softwood'], ['7', '1:7'], ['8', '1:8, usual for hardwood']], show: function (v) { return v.kind === 'tail'; } },
-      { id: 'cut', label: 'Cutter width', value: 6, show: function (v) { return v.kind === 'box'; } }
-    ],
-    presets: [
-      ['Drawer side, 18 mm', { kind: 'tail', u: 'mm', w: 120, t: 18, n: 3, half: 6, gap: 8, ratio: '8' }],
-      ['5 1/2 in pine board', { kind: 'tail', u: 'in', w: 5.5, t: 0.75, n: 3, half: 0.25, gap: 0.375, ratio: '6' }],
-      ['Box joint, 1/4 in dado', { kind: 'box', u: 'in', w: 3.75, t: 0.5, cut: 0.25 }]
-    ],
-    run: function (v) {
-      var inch = v.u === 'in', big = inch ? 60 : 1500;
-      if (!(v.w > 0 && v.t > 0)) return { error: 'Enter the board width and the thickness of the board it joins.' };
-      if (v.w > big || v.t > big) return { error: 'Keep sizes under ' + big + ' ' + v.u + '.' };
-      /* Inches are read off a ruler, so show the nearest 1/32. */
-      var show = function (x) {
-        if (!inch) return fx(x, 1);
-        var f = C.fraction(x, 32), part = f.num ? f.num + '/' + f.den : '';
-        return (f.whole || !part ? f.whole : '') + (f.whole && part ? ' ' : '') + part;
-      };
-      var u = v.u;
-      if (v.kind === 'box') {
-        if (!(v.cut > 0)) return { error: 'Enter the cutter width.' };
-        var n = Math.floor(v.w / v.cut + 1e-6), left = v.w - n * v.cut, clean = left < v.cut * 0.01;
-        if (n < 2) return { error: 'The board is narrower than two cuts. Use a smaller cutter.' };
-        if (n > 80) return { error: 'That makes ' + n + ' fingers. Use a wider cutter.' };
-        var rows = '';
-        for (var i = 0; i * v.cut < v.w - 1e-6; i++) {
-          var a = i * v.cut, b = Math.min(v.w, a + v.cut), keep = i % 2 === 0;
-          rows += '<tr><td>' + (i + 1) + '</td><td>' + show(a) + '</td><td>' + show(b) + '</td><td>' + (keep ? 'Finger' : 'Slot') + '</td><td>' + (keep ? 'Slot' : 'Finger') + '</td></tr>';
-        }
-        return {
-          status: !clean ? ['The last finger is only ' + show(left) + ' ' + u + ' wide. Trim the board', 'warn'] : n % 2 ? ['Finger at both edges', 'good'] : ['Finger at one edge, slot at the other', 'plain'],
-          tiles: [
-            { k: 'Whole fingers and slots', v: n, key: true, s: 'each ' + sig(v.cut, 4) + ' ' + u + ' wide' },
-            { k: 'Slot depth', v: show(v.t), u: u, key: true, s: 'thickness of the other board' },
-            { k: 'Board widths that finish even', v: show((n % 2 ? n : n - 1) * v.cut) + ' or ' + show((n % 2 ? n + 2 : n + 1) * v.cut), u: u, wide: true, s: 'an odd count puts a finger at both edges' }
-          ],
-          caption: 'Orange slots are cut away on the first board. The second board starts with a slot.',
-          table: '<table><thead><tr><th>No.</th><th>From</th><th>To</th><th>Board 1</th><th>Board 2</th></tr></thead><tbody>' + rows + '</tbody></table>'
-        };
-      }
-      var tails = Math.round(v.n);
-      if (!(tails >= 1 && tails <= 40)) return { error: 'Enter between 1 and 40 tails.' };
-      if (!(v.half > 0) || !(v.gap > 0)) return { error: 'Enter the half pin and the pin between tails, both above zero.' };
-      var d = C.dovetail(v.w, tails, v.half, v.gap, v.t, +v.ratio);
-      if (!(d.end > 0)) return { error: 'The pins use up the whole board. Use fewer tails or smaller pins.' };
-      if (!(d.base > 0)) return { error: 'The tails narrow to nothing before the baseline. Use fewer tails or a shallower slope.' };
-      return {
-        status: d.base < d.pinBase ? ['Tails are narrower than the pins at the baseline', 'warn'] : v.half < v.t / 6 ? ['Half pins are thin and may split', 'warn'] : null,
-        tiles: [
-          { k: 'Tail at the board end', v: show(d.end), u: u, key: true, s: 'narrows to ' + show(d.base) + ' ' + u + ' at the baseline' },
-          { k: 'Baseline from the end', v: show(v.t), u: u, key: true, s: 'thickness of the other board' },
-          { k: 'Slope', v: fx(d.angle, 1), u: '°', s: '1:' + v.ratio + ', ' + show(d.shift) + ' ' + u + ' sideways each side' },
-          { k: 'Pins on the wide side', v: show(d.pinBase), u: u, s: 'half pins ' + show(d.halfBase) + ' ' + u },
-          { k: 'Widest chisel that fits', v: show(inch ? Math.floor(v.gap * 32 + 1e-6) / 32 : v.gap), u: u, s: 'the narrow side of the pin gap' }
-        ],
-        
-        caption: 'Tail board, outside face. The dashed line is the baseline.',
-        table: '<table><thead><tr><th>Tail</th><th>End, from</th><th>End, to</th><th>Baseline, from</th><th>Baseline, to</th></tr></thead><tbody>' + d.marks.map(function (m, i) { return '<tr><td>' + (i + 1) + '</td>' + m.map(function (x) { return '<td>' + show(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'
-      };
-    },
-    notes: [
-      'All marks are measured from the same edge, so errors do not add up across the board. Inches are rounded to the nearest 1/32.',
-      'Cut the tails first and mark the pins from them with a knife. The numbers get the tails even, the knife gets the fit.',
-      'The slopes are convention, not strength data. Published ones are 1:6 (9.5°) for softwood and 1:8 (7.1°) for hardwood, and old furniture runs from 7 to 14°. Tail count and pin size are a matter of taste.',
-      'For box joints, measure the slot your cutter really makes, because a dado set is rarely its nominal width. Test the fit on scrap.'
-    ]
-  });
-
   /* ================================================================== PROJECTS */
   TOOLS.push({
     id: 'flap', cat: 'Projects', name: 'Split-flap display',
@@ -1688,7 +1258,7 @@
 
   TOOLS.push({
     id: 'bookcase', cat: 'Projects', name: 'Bookshelf',
-    blurb: 'Turns the outside size of a bookshelf into a parts list, then checks the shelves for sag and lays the parts out on sheets.',
+    blurb: 'Turns the outside size of a bookshelf into a parts list, and checks how far the shelves will sag under books.',
     fields: [
       { id: 'u', label: 'Units', value: 'in', options: [['in', 'Inches'], ['mm', 'Millimetres']] },
       { id: 'w', label: 'Width, outside', value: 32 },
@@ -1711,28 +1281,29 @@
       if (!(b.span > 0 && b.depth > 0)) return { error: 'The boards are too thick for that width or depth.' };
       if (!(b.opening > 0)) return { error: 'The shelves and boards are taller than the bookshelf. Use fewer shelves.' };
       var f = function (x) { return inch ? fx(x, 2) : fx(x, 0); }, dec = function (x) { return String(+x.toFixed(inch ? 3 : 1)); };
-      var low = inch ? 7 : 178, sheet = b.parts.filter(function (p) { return p.name !== 'Back'; }), long = b.span > (inch ? 36 : 914);
+      var low = inch ? 7 : 178;
+      /* 22.5 lb of books per foot on plywood at 8 GPa, which keeps sagging to 1.8 times over the years */
+      var k = inch ? 25.4 : 1, L = b.span * k, sag = C.beam('ss-udl', L / 304.8 * 22.5 * 4.4482216, L, 8000, C.section('rect', b.depth * k, v.t * k).I).deflection, years = sag * 1.8, limit = L / 384, sags = years > limit, len = function (mm) { return inch ? fx(mm / 25.4, 3) + ' in' : fx(mm, 1) + ' mm'; };
       return {
-        status: long ? ['Long span. Check the sag', 'warn'] : b.opening < low ? ['Openings are under 7 in, tight for books', 'warn'] : null,
+        status: sags ? ['The shelves will sag enough to see over the years', 'warn'] : b.opening < low ? ['Openings are under 7 in, tight for books', 'warn'] : null,
         tiles: [
           { k: 'Clear height per shelf', v: f(b.opening), u: v.u, key: true, s: n + 1 + ' equal openings' },
           { k: 'Clear span', v: f(b.span), u: v.u, key: true, s: 'between the sides' },
           { k: 'Shelf length to cut', v: f(b.shelf), u: v.u, s: 'with ' + dec(z(v.dado)) + ' ' + v.u + ' into each side' },
           { k: 'Shelf depth', v: f(b.depth), u: v.u, s: 'in front of the back panel' },
-          { k: 'Room for books', v: inch ? fx(b.span * (n + 1) / 12, 1) + ' ft' : fx(b.span * (n + 1) / 1000, 1) + ' m', s: 'total shelf run' }
+          { k: 'Room for books', v: inch ? fx(b.span * (n + 1) / 12, 1) + ' ft' : fx(b.span * (n + 1) / 1000, 1) + ' m', s: 'total shelf run' },
+          { k: 'Sag with books', v: len(years), s: 'after years, ' + len(sag) + ' when new' },
+          { k: 'Sag you can see', v: len(limit), s: sags ? 'shorten the span to ' + (inch ? fx(b.span * Math.pow(limit / years, 1 / 3), 1) + ' in' : fx(b.span * Math.pow(limit / years, 1 / 3), 0) + ' mm') + ', or use thicker boards' : '1/32 in per foot of span' }
         ],
         
         table: '<table><thead><tr><th>Part</th><th>Qty</th><th>Length</th><th>Width</th></tr></thead><tbody>' + b.parts.map(function (p) { return '<tr><td>' + p.name + '</td><td>' + p.qty + '</td><td>' + f(p.l) + '</td><td>' + f(p.w) + '</td></tr>'; }).join('') + '</tbody></table>',
-        link: [
-          { label: 'Check the sag', tool: 'shelf', fresh: true, set: { u: v.u, span: dec(b.span), depth: dec(b.depth), thick: dec(v.t), mat: 'ply', load: Math.round((inch ? b.span : b.span / 25.4) * 60 / 32), lu: 'lbf' } },
-          { label: 'Lay out on sheets', tool: 'sheet', fresh: true, set: Object.assign({ parts: sheet.map(function (p) { return dec(p.l) + ' x ' + dec(p.w) + ' x ' + p.qty; }).join('\n') }, inch ? { w: 96, h: 48, kerf: 0.125 } : { w: 2440, h: 1220 }) }
-        ]
       };
     },
     notes: [
       'Construction assumed: full-height sides, with top, bottom and shelves set into grooves between them, and the back screwed over the rear edges. The back comes from a separate, thinner sheet.',
       'Published guides give 8 to 12 in between shelves as common for books, 10 to 12 in for depth, and 30 to 36 in as the practical span in 3/4 in stock.',
-      'The sag check opens with about 22 lb of books per foot. Heavy art books weigh more, so weigh a foot of yours.',
+      'The sag is for plywood shelves (8 GPa) resting at both ends, with 22.5 lb of books per foot. Heavy art books weigh more. MDF and particleboard sag several times further, solid hardwood less.',
+      'The after-years figure uses the Eurocode 5 creep factor of 1.8 for plywood. The grooves hold the ends a little, which is not counted.',
       'Fix the bookshelf to a wall stud. Nothing here checks whether it can tip.'
     ]
   });
@@ -1775,7 +1346,6 @@
         ],
         table: '<table><thead><tr><th>Part</th><th>Qty</th><th>Length</th><th>Width</th><th>Thick</th></tr></thead><tbody>' +
           [['Top', 1, v.l, v.w, f(v.t)], ['Leg', 4, a.leg, v.leg, f(v.leg)], ['Long apron', 2, a.long, v.ap, '–'], ['Short apron', 2, a.short, v.ap, '–']].map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + f(r[2]) + '</td><td>' + f(r[3]) + '</td><td>' + r[4] + '</td></tr>'; }).join('') + '</tbody></table>',
-        link: { label: 'More on this movement', tool: 'wood', fresh: true, set: { w: v.w, u: v.u, sp: v.sp, cut: 't', lo: v.lo, hi: v.hi } }
       };
     },
     notes: [
@@ -1969,7 +1539,7 @@
 
   /* In Node there is no page: hand the tools to the test suite and stop here. */
   /* The reference tables, for the working shown under each tool. */
-  TOOLS.data = { C: C, MATERIALS: MATERIALS, CUT: CUT, SOLIDS: SOLIDS, WIRE: WIRE, CTE: CTE, INCH: INCH, SHEET: SHEET };
+  TOOLS.data = { C: C, CUT: CUT, SOLIDS: SOLIDS, CTE: CTE, INCH: INCH };
   (typeof window === 'undefined' ? require('./deep.js') : window.Deep).attach(TOOLS);
   if (typeof document === 'undefined') { module.exports = TOOLS; return; }
 
@@ -2203,7 +1773,7 @@
   }
 
   /* Group the index by kind of work. Order inside a group follows the order tools are defined in. */
-  var CATS = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft', 'Projects'];
+  var CATS = ['Design', 'Quality', 'Shop', 'Laser', 'Motion', 'Craft', 'Projects'];
   var REF = TOOLS.data;
   TOOLS = CATS.reduce(function (all, c) { return all.concat(TOOLS.filter(function (t) { return t.cat === c; })); }, []);
   TOOLS.data = REF;
@@ -2367,7 +1937,8 @@
     (canStore ? '' : '<p class="error">This browser is not letting the page save anything, so these values will be gone when you close it.</p>') +
     ['sheet', 'bend'].map(function (k) { return '<div class="shopblock"><h2>' + KINDS[k].title + '</h2><p class="dim">' + KINDS[k].used + '</p><div id="shop-' + k + '"></div><details id="shop-add-' + k + '"><summary>Add or edit</summary>' + formHtml(k) + '</details></div>'; }).join('') +
     '<div class="shopblock"><h2>Machines and workshop</h2><p class="dim">Leave a box empty to keep the tool\'s own starting value.</p><form class="bench" id="shop-bench" novalidate>' +
-    Shop.BENCH.map(function (g) {
+    /* The saw stays hidden until a tool uses its kerf. What was saved before is kept. */
+    Shop.BENCH.filter(function (g) { return g[0] !== 'Saw' || Shop.FILLS.bench.sawMm; }).map(function (g) {
       return '<fieldset><legend>' + esc(g[0]) + '</legend><div class="group">' + g[1].map(function (f) {
         return '<label class="field"><span>' + esc(f[1]) + '</span><span class="control"><input type="number" step="any" inputmode="decimal" name="' + f[0] + '">' + (f[2] ? '<span class="unit">' + esc(f[2]) + '</span>' : '') + '</span><small class="origin bad"></small></label>';
       }).join('') + '</div></fieldset>';
@@ -2595,8 +2166,10 @@
   main.insertAdjacentHTML('afterbegin', '<p class="gone" id="gone" hidden>That tool is no longer in the toolbox. Pick another from the list.</p>');
   function route() {
     var hash = location.hash.slice(1).split('?'), id = hash[0], checks = id === 'checks', mine = id === 'shop', tool = checks || mine ? null : TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
-    /* A link to a tool that has been taken out should say so, not quietly open another one. */
+    /* A link to a tool that has been taken out should say so, not quietly open another one. Thermal growth moved into the stack. */
+    if (id === 'thermal') tool = toolById('stack');
     $('gone').hidden = !(id && tool && tool.id !== id);
+    $('gone').textContent = id === 'thermal' ? 'Thermal growth is now part of the tolerance stack. Open "When it runs hot or cold" to set the temperatures.' : 'That tool is no longer in the toolbox. Pick another from the list.';
     $('tool-checks').hidden = !checks;
     $('tool-shop').hidden = !mine;
     $('shop-link').classList.toggle('on', mine);

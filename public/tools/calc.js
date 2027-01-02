@@ -215,19 +215,12 @@
   /* Returns second moment of area I (mm^4) and outer fibre distance c (mm). */
   C.section = function (type, a, b) {
     if (type === 'rect') return { I: a * Math.pow(b, 3) / 12, c: b / 2, area: a * b };
-    if (type === 'own') return { I: b * 1e4, c: a / 2, area: NaN }; /* a = overall depth, b = I in cm⁴ from a datasheet */
-    if (type === 'round') return { I: Math.PI * Math.pow(a, 4) / 64, c: a / 2, area: Math.PI * a * a / 4 };
-    if (type === 'tube') return { I: Math.PI * (Math.pow(a, 4) - Math.pow(b, 4)) / 64, c: a / 2, area: Math.PI * (a * a - b * b) / 4 };
-    if (type === 'rtube') { /* square tube: a = outer side, b = wall */
-      var inner = a - 2 * b;
-      return { I: (Math.pow(a, 4) - Math.pow(inner, 4)) / 12, c: a / 2, area: a * a - inner * inner };
-    }
     return null;
   };
   /* load in N (total load for distributed cases), length in mm, E in MPa, I in mm^4.
      Returns max deflection in mm and max bending moment in N·mm. */
   C.beam = function (kind, load, length, E, I) {
-    var k = { 'cant-point': [1 / 3, 1], 'cant-udl': [1 / 8, 1 / 2], 'ss-point': [1 / 48, 1 / 4], 'ss-udl': [5 / 384, 1 / 8], 'ff-point': [1 / 192, 1 / 8], 'ff-udl': [1 / 384, 1 / 12] }[kind];
+    var k = { 'ss-point': [1 / 48, 1 / 4], 'ss-udl': [5 / 384, 1 / 8] }[kind];
     if (!k) return null;
     return { deflection: k[0] * load * Math.pow(length, 3) / (E * I), moment: k[1] * load * length };
   };
@@ -316,13 +309,6 @@
     return (lo + hi) / 2;
   };
 
-  /* ---------- Compression springs ---------- */
-  /* wire and mean coil diameter in mm, G in MPa. Rate in N/mm. */
-  C.springRate = function (wire, meanDia, active, G) { return G * Math.pow(wire, 4) / (8 * Math.pow(meanDia, 3) * active); };
-  C.springStress = function (force, wire, meanDia) {
-    var c = meanDia / wire, kw = (4 * c - 1) / (4 * c - 4) + 0.615 / c;
-    return kw * 8 * force * meanDia / (Math.PI * Math.pow(wire, 3));
-  };
 
   /* ---------- Two-sample comparison (Welch's t-test) ---------- */
   function lgamma(x) {
@@ -397,15 +383,6 @@
   C.kFromTest = function (thickness, radius, angle, flat, leg1, leg2) {
     var a = angle * Math.PI / 180, deduction = leg1 + leg2 - flat, allowance = 2 * Math.tan(a / 2) * (radius + thickness) - deduction;
     return { deduction: deduction, allowance: allowance, k: (allowance / a - radius) / thickness, perMm: 1 / (a * thickness) };
-  };
-
-  /* ---------- Wood joints ---------- */
-  /* Through dovetail marks across the tail board. half = half pin, gap = pin between tails, both at the board end;
-     depth = thickness of the pin board; ratio = 6 for 1:6. Tails are widest at the end and narrow to the baseline. */
-  C.dovetail = function (width, tails, half, gap, depth, ratio) {
-    var end = (width - 2 * half - (tails - 1) * gap) / tails, shift = depth / ratio, marks = [];
-    for (var i = 0; i < tails; i++) { var x = half + i * (end + gap); marks.push([x, x + end, x + shift, x + end - shift]); }
-    return { end: end, base: end - 2 * shift, pinBase: gap + 2 * shift, halfBase: half + shift, shift: shift, angle: Math.atan(1 / ratio) * 180 / Math.PI, marks: marks };
   };
 
   /* ---------- Projects ---------- */
@@ -486,48 +463,6 @@
   /* Change in width for a change in moisture content (in % points). */
   C.woodMove = function (width, coefficient, mcFrom, mcTo) { return width * coefficient * (mcTo - mcFrom); };
   /* Board feet from thickness and width in inches and length in feet. */
-  /* Saw settings for a compound miter with the board flat on the table.
-     tilt = lean of the sides from vertical (crown spring angle), corner = angle between the two walls. Degrees. */
-  C.compoundMiter = function (tilt, corner) {
-    var r = Math.PI / 180, s = tilt * r, half = corner / 2 * r;
-    return { miter: Math.atan(Math.sin(s) / Math.tan(half)) / r, bevel: Math.asin(Math.cos(s) * Math.cos(half)) / r };
-  };
-  /* First-fit-decreasing plan for cutting parts from stock lengths. parts: [{length, qty}]. */
-  C.cutList = function (stock, kerf, parts) {
-    var all = [], boards = [];
-    parts.forEach(function (p) { for (var i = 0; i < p.qty; i++) all.push(p.length); });
-    all.sort(function (a, b) { return b - a; });
-    for (var j = 0; j < all.length; j++) {
-      var len = all[j], placed = false;
-      if (len > stock) return { error: len };
-      for (var b = 0; b < boards.length && !placed; b++) {
-        if (boards[b].used + len <= stock + 1e-9) { boards[b].cuts.push(len); boards[b].used += len + kerf; placed = true; }
-      }
-      if (!placed) boards.push({ cuts: [len], used: len + kerf });
-    }
-    var total = all.reduce(function (a, x) { return a + x; }, 0);
-    boards.forEach(function (bd) { bd.left = Math.max(0, stock - bd.used); });
-    return { boards: boards, parts: all.length, total: total, yield: boards.length ? total / (boards.length * stock) : 0 };
-  };
-  /* Nearest fraction with the given denominator, reduced. Returns {whole, num, den, error}. */
-  C.fraction = function (value, den) {
-    var sign = value < 0 ? -1 : 1, v = Math.abs(value), n = Math.round(v * den), d = den;
-    while (n % 2 === 0 && d > 1 && n !== 0) { n /= 2; d /= 2; }
-    var whole = Math.floor(n / d), num = n - whole * d;
-    if (num === 0) d = 1;
-    return { sign: sign, whole: whole, num: num, den: d, error: sign * (Math.round(v * den) / den - v) };
-  };
-  /* Reads '3 5/8', '5/8', '3.625', '2\' 3 1/2"' as inches. Returns NaN if it cannot. */
-  C.parseInches = function (text) {
-    var t = String(text).trim().replace(/["”″]|in(ch(es)?)?\.?$/gi, '').trim(), feet = 0;
-    var f = /^(-?\d+(?:\.\d+)?)\s*(?:'|′|ft)\s*(.*)$/i.exec(t);
-    if (f) { feet = parseFloat(f[1]); t = f[2].trim(); if (!t) return feet * 12; }
-    var m = /^(-?\d+(?:\.\d+)?)?\s*[- ]?\s*(?:(\d+)\s*\/\s*(\d+))?$/.exec(t);
-    if (!m || (m[1] === undefined && m[2] === undefined) || (m[3] !== undefined && +m[3] === 0)) return NaN;
-    var whole = m[1] !== undefined ? parseFloat(m[1]) : 0, frac = m[2] !== undefined ? +m[2] / +m[3] : 0;
-    return feet * 12 + (whole < 0 ? whole - frac : whole + frac);
-  };
-
   /* ---------- Laser ---------- */
   /* Finger-jointed panel outline. w, h = outer size. Each side is {n, even} where n is the (odd) number of
      segments and even says whether even-numbered segments keep their material. t = notch depth.
@@ -621,42 +556,6 @@
     return NaN;
   };
 
-  /* ---------- Sheet layout ---------- */
-  /* Places rectangles on sheets using guillotine cuts (every cut runs edge to edge, as on a table saw).
-     parts: [{w, h, qty, name}]. Returns {sheets: [[{x, y, w, h, name}]]} or {error: part}. */
-  C.sheetLayout = function (W, H, kerf, parts, rotate) {
-    var all = [], best = null;
-    parts.forEach(function (p) { for (var i = 0; i < p.qty; i++) all.push({ w: p.w, h: p.h, name: p.name }); });
-    var orders = [function (a, b) { return b.w * b.h - a.w * a.h; }, function (a, b) { return Math.max(b.w, b.h) - Math.max(a.w, a.h); }, function (a, b) { return b.h - a.h || b.w - a.w; }, function (a, b) { return b.w - a.w || b.h - a.h; }];
-    for (var q = 0; q < all.length; q++) { var c = all[q], ok = (c.w <= W && c.h <= H) || (rotate && c.h <= W && c.w <= H); if (!ok) return { error: c }; }
-    orders.forEach(function (order) {
-      [0, 1].forEach(function (splitLong) {
-        var sheets = [];
-        all.slice().sort(order).forEach(function (p) {
-          var pick = null;
-          var look = function (s) {
-            s.free.forEach(function (f, fi) {
-              [[p.w, p.h]].concat(rotate ? [[p.h, p.w]] : []).forEach(function (d) {
-                if (d[0] > f.w + 1e-9 || d[1] > f.h + 1e-9) return;
-                var score = Math.min(f.w - d[0], f.h - d[1]);
-                if (!pick || score < pick.score) pick = { s: s, fi: fi, w: d[0], h: d[1], score: score };
-              });
-            });
-          };
-          for (var i = 0; i < sheets.length && !pick; i++) look(sheets[i]);
-          if (!pick) { var fresh = { free: [{ x: 0, y: 0, w: W, h: H }], placed: [] }; sheets.push(fresh); look(fresh); }
-          var f = pick.s.free.splice(pick.fi, 1)[0], rw = f.w - pick.w - kerf, rh = f.h - pick.h - kerf;
-          pick.s.placed.push({ x: f.x, y: f.y, w: pick.w, h: pick.h, name: p.name });
-          var tall = splitLong ? rw > rh : rw <= rh; /* which offcut keeps the full length */
-          if (rw > 0) pick.s.free.push({ x: f.x + pick.w + kerf, y: f.y, w: rw, h: tall ? f.h : pick.h });
-          if (rh > 0) pick.s.free.push({ x: f.x, y: f.y + pick.h + kerf, w: tall ? pick.w : f.w, h: rh });
-        });
-        if (!best || sheets.length < best.length) best = sheets;
-      });
-    });
-    return { sheets: best.map(function (s) { return s.placed; }), area: all.reduce(function (a, p) { return a + p.w * p.h; }, 0), count: all.length };
-  };
-
   /* ---------- Units ---------- */
   /* Each unit is a factor to the group's base unit. Temperature is handled separately. */
   C.UNITS = {
@@ -719,33 +618,15 @@
     return g ? C.convert(x, said, unit) : NaN;
   };
 
-  /* ---------- Going deeper: joints, wobble, springs, statistics ---------- */
+  /* ---------- Going deeper: joints, statistics ---------- */
   /* Stiffness of a bolt and of the parts it squeezes, threads all the way through the grip. l = grip, E = parts, Eb = bolt.
      The squeezed parts are taken as two 30° cones (Shigley eq. 8-22), head 1.5 d across. */
   C.jointStiffness = function (d, pitch, l, E, Eb) {
     var kb = C.stressArea(d, pitch) * Eb / l, km = 0.5774 * Math.PI * E * d / (2 * Math.log(5 * (0.5774 * l + 0.5 * d) / (0.5774 * l + 2.5 * d)));
     return { kb: kb, km: km, share: kb / (kb + km) };
-  };
-  /* First natural frequency in Hz of a beam with its load as a weight. own = the beam's own mass in kg, load in kg. mm, MPa, mm⁴. */
-  C.beamHz = function (kind, load, own, length, E, I) {
-    var stiff = E * I / Math.pow(length, 3) * 1000; /* N/m */
-    if (/udl/.test(kind)) return { 'cant-udl': 3.5160, 'ss-udl': 9.8696, 'ff-udl': 22.3733 }[kind] / 2 / Math.PI * Math.sqrt(stiff / (load + own));
-    var k = { 'cant-point': [3, 33 / 140], 'ss-point': [48, 17 / 35], 'ff-point': [192, 13 / 35] }[kind];
-    return Math.sqrt(k[0] * stiff / (load + k[1] * own)) / 2 / Math.PI;
-  };
+  };;
   /* Combined (von Mises) stress at the bore of a pressed hub, open ends. */
-  C.hubCombined = function (hoop, pressure) { return Math.sqrt(hoop * hoop + hoop * pressure + pressure * pressure); };
-  /* Tensile strength of spring wire, A / d^m, Shigley table 10-4. */
-  C.wireStrength = function (mat, d) {
-    var t = { music: [[6.5, 2211, 0.145]], ss: [[2.5, 1867, 0.146], [5, 2065, 0.263], [10, 2911, 0.478]], bronze: [[0.6, 1000, 0], [2, 913, 0.028], [7.5, 932, 0.064]] }[mat];
-    var r = t.filter(function (x) { return d <= x[0]; })[0];
-    return r ? r[1] / Math.pow(d, r[2]) : NaN;
-  };
-  /* How far a spring can be squeezed before it bows sideways (Shigley eq. 10-10). Infinity = never. */
-  C.springBuckle = function (free, meanDia, end, E, G) {
-    var lam = end * free / meanDia, c1 = E / (2 * (E - G)), c2 = 2 * Math.PI * Math.PI * (E - G) / (2 * G + E), q = 1 - c2 / (lam * lam);
-    return q < 0 ? Infinity : free * c1 * (1 - Math.sqrt(q));
-  };
+  C.hubCombined = function (hoop, pressure) { return Math.sqrt(hoop * hoop + hoop * pressure + pressure * pressure); };;;
   /* Cutting force per area, Kienzle: kc1 × chip^-m, in N/mm². Average chip for a straight cutter taking width ae. */
   C.milling = function (dia, ae, ap, fz, feed, kc1, m) {
     var x = Math.min(1, ae / dia), arc = Math.acos(1 - 2 * x), avg = 2 * fz * x / arc, peak = x < 0.5 ? 2 * fz * Math.sqrt(x * (1 - x)) : fz, kc = kc1 * Math.pow(avg, -m), q = ap * ae * feed;

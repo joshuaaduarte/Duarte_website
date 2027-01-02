@@ -63,55 +63,51 @@
   };
 
   /* ---- stack ---- */
+  var METALS = [['steel', 'Steel'], ['al', 'Aluminium'], ['ss', 'Stainless 304'], ['brass', 'Brass'], ['iron', 'Cast iron'], ['cu', 'Copper'], ['ti', 'Titanium'], ['pla', 'PLA'], ['petg', 'PETG'], ['abs', 'ABS'], ['acr', 'Acrylic'], ['nylon', 'Nylon']];
+  var heatFields = [{ id: 'cold', label: 'Coldest it runs', unit: '°C', value: 20 }, { id: 'hot', label: 'Hottest it runs', unit: '°C', value: 20 }];
+  [1, 2, 3, 4, 5, 6, 7, 8].forEach(function (i) { heatFields.push({ id: 'm' + i, label: 'Material of row ' + i, value: 'steel', options: METALS, show: function (v) { return num(v['v' + i]); }, labelFn: function (v) { return v['n' + i] || 'Row ' + i; } }); });
   DEEP.stack = {
-    title: 'Drift and what to change', fields: [],
-    run: function (v, r) {
-      var S = r.stack, has = num(S.min) || num(S.max), lo = or(S.min, -Infinity), hi = or(S.max, Infinity), t = [], n = S.nominal, d = Math.min(1.5 * S.rss, S.wc), near = Math.min(n - lo, hi - n);
-      t.push({ k: 'With parts drifting', v: fx(n - d, 3) + ' to ' + fx(n + d, 3), u: 'mm', s: '± ' + fx(d, 3) + ', 1.5 × RSS' + (d === S.wc ? ', held at worst case' : '') });
-      if (has && S.rss > 0) t.push({ k: 'Cpk of the gap', v: fx(near / S.rss, 2), s: 'as if each tolerance were a Cpk of 1.00' });
+    title: 'Heat, drift and what to change', more: 'When it runs hot or cold', fields: heatFields,
+    run: function (v, r, D) {
+      var S = r.stack, has = num(S.min) || num(S.max), lo = or(S.min, -Infinity), hi = or(S.max, Infinity), t = [], n = S.nominal, d = Math.min(1.5 * S.rss, S.wc), near = Math.min(n - lo, hi - n), a = or(v.cold, 20), b = or(v.hot, 20), cold = Math.min(a, b), hot = Math.max(a, b), slope = 0, bad = null;
+      for (var i = 1; i <= 8; i++) if (num(v['v' + i])) slope += (v['d' + i] === '-' ? -1 : 1) * v['v' + i] * D.CTE[v['m' + i]][1] / 1e6;
+      if (Math.abs(slope) < 1e-12) slope = 0;
+      var at = function (T) { return n + slope * (T - 20); }, moved = cold !== 20 || hot !== 20, gLo = Math.min(at(cold), at(hot)), gHi = Math.max(at(cold), at(hot));
+      S.heat = { cold: cold, hot: hot, slope: slope };
+      if (moved) (cold === hot ? [hot] : [cold, hot]).forEach(function (T) { t.push({ k: 'Gap at ' + sig(T, 4) + ' °C', v: fx(at(T), 3), u: 'mm', s: 'worst case ' + fx(at(T) - S.wc, 3) + ' to ' + fx(at(T) + S.wc, 3) }); });
+      t.push({ k: 'Every 10 °C warmer', v: signed(slope * 1e4, Math.abs(slope * 1e4) < 10 ? 1 : 0), u: 'µm', s: slope > 0 ? 'the gap opens' : slope < 0 ? 'the gap closes' : 'no change' });
+      if (has && slope && n - S.wc >= lo && n + S.wc <= hi) {
+        var up = 20 + (slope > 0 ? hi - n - S.wc : lo - n + S.wc) / slope, dn = 20 + (slope > 0 ? lo - n + S.wc : hi - n - S.wc) / slope, U = up < 1000, L = dn > -273;
+        t.push({ k: 'Passes at worst case', v: U && L ? fx(dn, 0) + ' to ' + fx(up, 0) : U ? 'Up to ' + fx(up, 0) : L ? 'Down to ' + fx(dn, 0) : 'At any heat', u: U || L ? '°C' : '', s: 'with these materials' });
+      }
+      if (moved) {
+        var out = function (half) { return gLo - half < lo || gHi + half > hi; }, where = function (half) { return sig((at(cold) - half < lo || at(cold) + half > hi) ? cold : hot, 4) + ' °C'; };
+        if (has && out(S.rss)) bad = ['Outside your limits at ' + where(S.rss), 'bad']; else if (has && out(S.wc)) bad = ['Can fall outside your limits at ' + where(S.wc) + ', at worst case', 'warn'];
+        else if (!has && n - S.wc > 0 && gLo - S.wc <= 0) bad = ['The gap can close at ' + sig(at(cold) < at(hot) ? cold : hot, 4) + ' °C', 'bad'];
+      }
+      t.push({ k: 'With parts drifting', v: fx(n - d, 3) + ' to ' + fx(n + d, 3), u: 'mm', s: '± ' + fx(d, 3) + ', 1.5 × RSS' + (d === S.wc ? ', held at worst case' : '') + (moved ? ', at 20 °C' : '') });
+      if (has && S.rss > 0) t.push({ k: 'Cpk of the gap', v: fx(near / S.rss, 2), s: 'as if each tolerance were a Cpk of 1.00' + (moved ? ', at 20 °C' : '') });
       if (has) {
-        var under = lo - (n - S.wc), over = (n + S.wc) - hi, k;
-        if (hi - lo < 2 * S.wc) k = { v: 'Cut tolerances by ' + fx((1 - (hi - lo) / 2 / S.wc) * 100, 0) + ' %', s: 'the band is narrower than the worst case, so moving the nominal is not enough' };
+        var under = lo - (gLo - S.wc), over = (gHi + S.wc) - hi, swing = gHi - gLo, k;
+        if (swing >= hi - lo) k = { v: 'Change a material', s: 'heat alone moves the gap ' + fx(swing, 3) + ' mm, more than your limits allow' };
+        else if (hi - lo < 2 * S.wc + swing - 1e-9) k = { v: 'Cut tolerances by ' + fx((1 - (hi - lo - swing) / 2 / S.wc) * 100, 0) + ' %', s: 'the band is narrower than the worst case, so moving the nominal is not enough' };
         else if (under > 1e-9) k = { v: 'Open the gap by ' + fx(under, 3), u: 'mm', s: 'on any one nominal' };
         else if (over > 1e-9) k = { v: 'Close the gap by ' + fx(over, 3), u: 'mm', s: 'on any one nominal' };
         else k = { v: 'Nothing to change', s: fx(Math.min(-under, -over), 3) + ' mm to spare' };
-        k.k = 'To pass at worst case'; k.wide = true; k.words = true; t.push(k);
+        k.k = 'To pass at worst case'; k.wide = true; k.words = true; if (moved) k.s += cold === hot ? ', at ' + sig(hot, 4) + ' °C' : ', from ' + sig(cold, 4) + ' to ' + sig(hot, 4) + ' °C'; t.push(k);
       }
-      return { tiles: t };
+      return { tiles: t, status: bad };
     },
-    work: function (v) {
-      var n = 0, w = 0, q = 0; for (var i = 1; i <= 8; i++) if (num(v['v' + i])) { var t = Math.abs(or(v['t' + i], 0)); n += (v['d' + i] === '-' ? -1 : 1) * v['v' + i]; w += t; q += t * t; }
-      var e = Math.min(w, 1.5 * sqrt(q)), a = [line('Smallest gap with drift', 'nominal − 1.5 × statistical', g(n) + ' − ' + g(e), n - e, 'mm', 'With parts drifting')], near = Math.min(or(v.max, Infinity) - n, n - or(v.min, -Infinity));
+    work: function (v, D) {
+      var n = 0, w = 0, q = 0, grow = [0, 0], T = [Math.min(or(v.cold, 20), or(v.hot, 20)), Math.max(or(v.cold, 20), or(v.hot, 20))], said = [];
+      for (var i = 1; i <= 8; i++) if (num(v['v' + i])) { var t = Math.abs(or(v['t' + i], 0)), sg = v['d' + i] === '-' ? -1 : 1, al = D.CTE[v['m' + i]][1]; n += sg * v['v' + i]; w += t; q += t * t; said.push((sg < 0 ? '− ' : '+ ') + g(v['v' + i]) + ' × ' + al); [0, 1].forEach(function (k) { var part = v['v' + i]; grow[k] += sg * (part * (1 + al * 1e-6 * (T[k] - 20)) - part); }); }
+      var e = Math.min(w, 1.5 * sqrt(q)), a = [], near = Math.min(or(v.max, Infinity) - n, n - or(v.min, -Infinity));
+      if (T[0] !== 20 || T[1] !== 20) (T[0] === T[1] ? [1] : [0, 1]).forEach(function (k) { a.push(line('Gap at ' + sig(T[k], 4) + ' °C', 'nominal + each size × its expansion × change from 20 °C', g(n) + ' + (' + said.join(' ') + ') × ' + g(T[k] - 20) + ' / 1 000 000', n + grow[k], 'mm', 'Gap at ' + sig(T[k], 4) + ' °C')); });
+      a.push(line('Smallest gap with drift', 'nominal − 1.5 × statistical', g(n) + ' − ' + g(e), n - e, 'mm', 'With parts drifting'));
       if (num(near) && q > 0) a.push(line('Cpk of the gap', 'distance to the nearer limit / statistical', g(near) + ' / ' + g(sqrt(q)), near / sqrt(q), '', 'Cpk of the gap'));
       return a;
     },
-    notes: ['The 1.5 on the drifting line is Bender\'s allowance from 1962 for parts that wander off centre. It is a rule of thumb, not a prediction.']
-  };
-
-  /* ---- beam ---- */
-  var DENS = { steel: 7850, al: 2700, ss: 8000, pla: 1240, petg: 1270, ply: 680, acr: 1190 };
-  DEEP.beam = {
-    title: 'Limits, wobble and its own weight',
-    fields: [{ id: 'sag', label: 'Most sag allowed', unit: 'mm', value: '', placeholder: 'optional' }],
-    run: function (v, r, D) {
-      var mat = D.MATERIALS[v.mat], s = C.section(v.sec, v.a, v.b), F = C.convert(v.load, v.lu, 'N'), E = mat[1] * 1000, b = C.beam(v.kind, 1, v.len, E, s.I), fail = mat[2] * s.I / (b.moment * s.c), own = num(s.area) ? s.area * v.len * 1e-9 * DENS[v.mat] : NaN, uk = { N: 'N', kgf: 'kg', lbf: 'lb' }[v.lu], say = function (N) { return sig(C.convert(N, 'N', v.lu), 3); };
-      var spread = v.kind.replace('point', 'udl'), self = C.beam(spread, own * 9.80665, v.len, E, s.I).deflection, hz = C.beamHz(v.kind, Math.abs(F) / 9.80665, or(own, 0), v.len, E, s.I), over = v.sag > 0 && Math.abs(r.deflection) > v.sag;
-      var t = [{ k: 'Load that reaches the limit', v: say(fail), u: uk, s: 'stress of ' + mat[2] + ' MPa, no safety factor' }];
-      if (v.sag > 0) t.push({ k: 'Load for ' + sig(v.sag, 3) + ' mm of sag', v: say(v.sag / b.deflection), u: uk });
-      t.push({ k: 'Wobbles at', v: sig(hz, 3), u: 'Hz', s: 'with the load resting on it as a weight' });
-      if (num(own)) t.push({ k: 'Sag from its own weight', v: sig(self, 3), u: 'mm', s: 'beam weighs ' + (own < 1 ? sig(own * 1000, 3) + ' g' : sig(own, 3) + ' kg') });
-      return { tiles: t, status: over ? ['Sags more than the ' + sig(v.sag, 3) + ' mm you allow', 'bad'] : null };
-    },
-    work: function (v, D) {
-      var a = v.a, b = v.b, m = D.MATERIALS[v.mat], E = m[1] * 1000, p4 = function (x) { return x * x * x * x; }, I = { rect: a * b * b * b / 12, round: P * p4(a) / 64, tube: P * (p4(a) - p4(b)) / 64, rtube: (p4(a) - p4(a - 2 * b)) / 12, own: b * 1e4 }[v.sec], A = { rect: a * b, round: P * a * a / 4, tube: P * (a * a - b * b) / 4, rtube: a * a - (a - 2 * b) * (a - 2 * b), own: 0 }[v.sec], c = (v.sec === 'rect' ? b : a) / 2;
-      var N = { N: 1, kgf: 9.80665, lbf: 4.4482216 }[v.lu], arm = { 'cant-point': 1, 'cant-udl': 0.5, 'ss-point': 0.25, 'ss-udl': 0.125, 'ff-point': 0.125, 'ff-udl': 1 / 12 }[v.kind], M = Math.abs(v.load) * N / 9.80665, w = A * v.len * 1e-9 * DENS[v.mat];
-      /* wobble by Rayleigh: energy of the sagged shape under the load, worked out numerically */
-      var K = { 'cant-point': 3, 'ss-point': 48, 'ff-point': 192 }[v.kind], shape = { 'cant-point': function (x) { return x * x * (3 - x) / 2; }, 'ss-point': function (x) { x = Math.min(x, 1 - x); return x * (3 - 4 * x * x); }, 'ff-point': function (x) { x = Math.min(x, 1 - x); return 4 * x * x * (3 - 4 * x); } }[v.kind], share = 0, f;
-      if (K) { for (var i = 0; i < 2000; i++) share += Math.pow(shape((i + 0.5) / 2000), 2) / 2000; f = sqrt(K * E * I * 1000 / Math.pow(v.len, 3) / (M + share * w)) / 2 / P; }
-      else f = { 'cant-udl': 1.8751, 'ss-udl': P, 'ff-udl': 4.7300 }[v.kind], f = f * f / 2 / P * sqrt(E * I * 1000 / Math.pow(v.len, 3) / (M + w));
-      return [line('Load at the limit', 'limit × I / (moment per unit load × c)', m[2] + ' × ' + g(I) + ' / (' + g(arm * v.len) + ' × ' + g(c) + ')', m[2] * I / (arm * v.len * c) / N, v.lu.replace('kgf', 'kg').replace('lbf', 'lb'), 'Load that reaches'), line('Wobble', K ? '√(stiffness / (load + share of the beam)) / 2π' : '(shape number² / 2π) × √(E I / (weight × L³))', 'load ' + g(M) + ' kg, beam ' + g(w) + ' kg' + (K ? ', share ' + g(share, 3) : ''), f, 'Hz', 'Wobbles at')];
-    },
-    notes: ['Wobble is the first natural frequency. It treats the load as a weight that moves with the beam. A machine shaking near this frequency will make it swing, and people notice anything under about 5 to 10 Hz as bouncy.', 'With both ends fixed, the ends must not turn at all. A real bolted end lies somewhere between fixed and resting, so work out both.', 'For an aluminium extrusion or an angle, choose the known section and type I and the depth from its datasheet. Its own weight is then left out.', 'Densities are typical handbook figures; plywood is taken as 680 kg/m³ and printed parts as solid.']
+    notes: ['Heat uses <code>size × expansion × change from 20 °C</code> for every row, with its own material. All the parts are taken to be at the same temperature, and free to grow. Plastics vary a lot by grade and print direction.', 'Sizes are taken as measured at 20 °C. A 100 mm aluminium part measured 5 °C warm reads about 12 µm over.', 'The 1.5 on the drifting line is Bender\'s allowance from 1962 for parts that wander off centre. It is a rule of thumb, not a prediction.']
   };
 
   /* ---- press fit ---- */
@@ -132,30 +128,6 @@
       return [line('Combined stress at the bore', '√(hoop² + hoop × pressure + pressure²)', 'hoop ' + g(x) + ', pressure ' + g(p), sqrt(((x + p) * (x + p) + x * x + p * p) / 2), 'MPa', 'Hub stress, combined'), line('Interference when working', 'least − (hub − shaft expansion) × size in m × change', g(v.imin) + ' − (' + h[3] + ' − ' + q[3] + ') × ' + g(d / 1000) + ' × ' + g(T - 20), left, 'µm'), line('Torque held when working', 'μ × p × π d L × d/2', 'p = ' + g(left / 1000 / d / give) + ' MPa', v.mu * left / 1000 / d / give * P * d * v.len * d / 2000, 'N·m', 'Torque held at')];
     },
     notes: ['The hub is checked with the von Mises stress at its bore, for a hub free to change length. Strengths by material are typical: 250 MPa for mild steel, 276 for 6061-T6, 215 for stainless 304, and rough figures of 200 for brass and for cast iron, which cracks instead of yielding. Type your own when you know the grade.']
-  };
-
-  /* ---- spring ---- */
-  var LIMIT = { music: 0.45, ss: 0.35, bronze: 0.35 }, EW = { music: 203.4, ss: 193, bronze: 103 };
-  DEEP.spring = {
-    title: 'Will it last, and will it stay straight',
-    fields: [{ id: 'end', label: 'Ends sit on', value: '0.5', options: [['0.5', 'Two flat plates'], ['0.707', 'One flat, one pivot'], ['1', 'Two pivots'], ['2', 'One plate, other end free']] }],
-    run: function (v, r, D) {
-      var d = v.wire, Dm = v.od - d, S = C.wireStrength(v.mat, d), G = D.WIRE[v.mat][1], k = C.springRate(d, Dm, v.coils, G * 1000), allow = LIMIT[v.mat] * S, x = or(v.defl, 0), t = C.springStress(k * x, d, Dm), travel = v.free - (v.coils + 2) * d, solid = C.springStress(k * Math.max(0, travel), d, Dm), bow = C.springBuckle(v.free, Dm, +v.end, EW[v.mat], G), bad = null, tiles = [];
-      if (num(allow)) {
-        if (t > allow) bad = ['Overstressed: the spring will shorten for good', 'bad'];
-        tiles.push({ k: 'Wire can take', v: sig(allow, 3), u: 'MPa', s: fx(LIMIT[v.mat] * 100, 0) + ' % of its ' + sig(S, 3) + ' MPa strength' }, { k: 'Margin when compressed', v: t > 0 ? sig(allow / t, 3) : '–', u: '×', s: 'steady load, not millions of cycles' });
-        if (travel > 0) tiles.push({ k: 'If squeezed flat', v: solid <= allow ? 'Survives' : 'Takes a set', words: true, s: sig(solid, 3) + ' MPa with the coils touching' });
-      } else tiles.push({ k: 'Wire can take', v: '–', s: 'no strength data at this diameter' });
-      if (num(v.free) && v.free > 0) { var never = !(bow < Math.max(0, travel)); tiles.push({ k: 'Bows sideways after', v: never ? 'Never' : sig(bow, 3), u: never ? '' : 'mm', s: never ? 'short enough to stay straight' : 'run it over a rod or in a bore' }); if (!bad && x > bow && x <= travel) bad = ['It will bow sideways before this. Guide it', 'warn']; }
-      return { tiles: tiles, status: bad };
-    },
-    work: function (v, D) {
-      var d = v.wire, m = v.od - d, c = m / d, S = C.wireStrength(v.mat, d), G = D.WIRE[v.mat][1], F = G * 1000 * Math.pow(d, 4) / (8 * m * m * m * v.coils) * or(v.defl, 0), t = ((4 * c - 1) / (4 * c - 4) + 0.615 / c) * 8 * F * m / (P * d * d * d), a = LIMIT[v.mat] * S, out = [];
-      if (num(S)) out.push(line('Allowed stress', 'share of the wire\'s tensile strength', g(LIMIT[v.mat]) + ' × ' + g(S), a, 'MPa', 'Wire can take'), line('Margin', 'allowed / stress when compressed', g(a) + ' / ' + g(t), t > 0 ? a / t : NaN, '×', t > 0 ? 'Margin when' : undefined));
-      if (v.free > 0) out.push(line('Slenderness', 'end factor × free length / mean diameter', v.end + ' × ' + g(v.free) + ' / ' + g(m), +v.end * v.free / m), line('Always straight below', 'π × √(2 (E − G) / (2 G + E))', 'E ' + EW[v.mat] + ', G ' + G + ' GPa', P * sqrt(2 * (EW[v.mat] - G) / (2 * G + EW[v.mat]))));
-      return out;
-    },
-    notes: ['The allowed stress is 45 % of tensile strength for music wire and 35 % for stainless and bronze, for a spring that is loaded now and then and was not pre-set at the factory. A spring that cycles millions of times needs a fatigue check.', 'Wire strength falls as wire gets thicker, by <code>A / d^m</code> from Shigley, table 10-4. Bowing uses equation 10-10 in the same chapter.']
   };
 
   /* ---- holes ---- */
@@ -225,24 +197,6 @@
     notes: ['The smallest shift you would catch uses the normal curve, so with fewer than about 10 parts a side the real figure is a little larger.']
   };
 
-  /* ---- thermal ---- */
-  var EM = { steel: 200, ss: 193, al: 69, iron: 120, brass: 100, cu: 117, ti: 114, pla: 3.0, petg: 2.0, abs: 2.2, acr: 3.1, nylon: 2.7 };
-  DEEP.thermal = {
-    title: 'If it cannot move',
-    fields: [{ id: 'gap', label: 'Gap left for growth', unit: 'µm', value: '', placeholder: 'optional' }],
-    run: function (v, r, D) {
-      var d = v.t1 - v.t0, a = D.CTE[v.a], b = D.CTE[v.b], diff = (a[1] - b[1]) * v.len / 1000, t = [{ k: 'Stress if held rigid', v: sig(EM[v.a] * a[1] * Math.abs(d) / 1000, 3), u: 'MPa', s: a[0] + (d > 0 ? ', squeezed' : d < 0 ? ', stretched' : '') + ' between ends that do not give' }], bad = null;
-      if (v.gap > 0) {
-        var at = v.t0 + v.gap / diff, ok = num(at) && at > -273 && at < 2000;
-        t.push({ k: 'Gap used up at', v: ok ? fx(at, 0) : 'Never', u: ok ? '°C' : '', s: a[0] + ' growing inside ' + b[0] });
-        if (diff * d > v.gap) bad = ['The gap closes before ' + sig(v.t1, 4) + ' °C', 'bad'];
-      }
-      return { tiles: t, status: bad };
-    },
-    work: function (v, D) { var d = v.t1 - v.t0, a = D.CTE[v.a], b = D.CTE[v.b], o = [line('Stress if held rigid', 'stiffness × expansion × change', EM[v.a] + ' GPa × ' + a[1] + ' × ' + g(Math.abs(d)) + ' / 1000', EM[v.a] * 1e3 * a[1] * 1e-6 * Math.abs(d), 'MPa', 'Stress if held')]; if (v.gap > 0 && a[1] !== b[1]) { var T = v.t0 + v.gap / ((a[1] - b[1]) * v.len / 1000); if (T > -273 && T < 2000) o.push(line('Gap used up at', 'start + gap / difference in growth per °C', g(v.t0) + ' + ' + g(v.gap) + ' / ' + g((a[1] - b[1]) * v.len / 1000), T, '°C', 'Gap used up')); } return o; },
-    notes: ['Stress if held rigid is <code>E × α × ΔT</code> and does not depend on length. Real frames give a little, and thin parts buckle first, so it is an upper limit. Plastics also relax with time.']
-  };
-
   /* ---- bend ---- */
   var SHEETS = { steel: ['Mild steel', 400, 0.16], al: ['Aluminium 5052-H32', 230, 0.14], ss: ['Stainless 304', 600, 0.21] };
   DEEP.bend = {
@@ -283,7 +237,7 @@
     TOOLS.forEach(function (tool) {
       var x = DEEP[tool.id], base = tool.run;
       if (!x) return;
-      if (x.fields.length) tool.groups = (tool.groups || [{ fields: tool.fields }]).concat([{ more: x.title, fields: x.fields }]);
+      if (x.fields.length) tool.groups = (tool.groups || [{ fields: tool.fields }]).concat([{ more: x.more || x.title, fields: x.fields }]);
       tool.deep = x; tool.notes = tool.notes.concat(x.notes);
       tool.run = function (v) {
         var r = base(v), d;
