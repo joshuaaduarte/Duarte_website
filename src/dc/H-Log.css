@@ -1,5 +1,5 @@
 .hb a{color:#F0894A}.hb a:hover{color:#FFB27F}
-.hb .tile{flex:1 1 180px;min-width:0;padding:16px 18px;background:#1B1A18;border-radius:var(--r-l);display:flex;flex-direction:column;gap:4px}
+.hb .tile{flex:1 1 150px;min-width:0;padding:16px 18px;background:#1B1A18;border-radius:var(--r-l);display:flex;flex-direction:column;gap:4px}
 .hb .tile b{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:48px;line-height:1;color:#F2EFE8}
 .hb .tile.acc b{color:#F0894A}
 .hb .tile>span{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96}

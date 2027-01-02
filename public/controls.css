@@ -35,6 +35,7 @@
 .k-btn.hot{background:var(--k-hot);border-color:var(--k-hot);color:var(--k-bg)}
 .k-btn.quiet{padding-inline:0;border-color:transparent;color:var(--k-hot)}
 .k-btn.big{min-height:48px;padding-inline:24px}
+@media (max-width:480px){.k-btn.big{padding-inline:17px}}
 @media (hover:hover){
 .k-btn:hover{background:var(--k-lift);border-color:var(--k-ink);color:var(--k-ink)}
 .k-btn:is(.main,.on,[aria-pressed=true]):hover{background:color-mix(in srgb,var(--k-ink) 86%,var(--k-bg));color:var(--k-bg)}
@@ -45,7 +46,7 @@
 
 /* ---- one of a few: .k-segs around .k-seg ---- */
 .k-segs{box-sizing:border-box;display:inline-flex;flex-wrap:wrap;gap:var(--k-gap);width:fit-content;max-width:100%;padding:var(--k-gap);border-radius:var(--r-m);background:var(--k-panel);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k-edge) 55%,transparent)}
-.k-seg{flex:1 0 auto;min-height:40px;padding:6px 16px;border-color:transparent;border-radius:calc(var(--r-m) - var(--k-gap));color:color-mix(in srgb,var(--k-ink) 82%,var(--k-panel))}
+.k-seg{flex:1 0 auto;min-height:40px;padding:6px 13px;border-color:transparent;border-radius:calc(var(--r-m) - var(--k-gap));color:color-mix(in srgb,var(--k-ink) 82%,var(--k-panel))}
 .k-seg:is(.on,[aria-pressed=true],[aria-current=page]){background:var(--k-ink);color:var(--k-bg)}
 @media (hover:hover){.k-seg:not(.on,[aria-pressed=true],[aria-current=page]):hover{background:var(--k-lift);color:var(--k-ink)}}
 .k-seg:not(.on,[aria-pressed=true]):active{background:var(--k-press)}

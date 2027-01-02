@@ -22,6 +22,8 @@ swap('src="controls.js"', 'src="/controls.js"');
 // Only for editing the toolbox as an artifact.
 html = html.replace(/<script type="module">const h=self\.claude[\s\S]*?<\/script>\n?/, '');
 if (html.includes('self.claude')) throw new Error('The editing script is still in index.html');
-for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) if (!files.includes(src)) throw new Error(`index.html needs ${src}, which was not copied`);
+for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) if (src !== '/controls.js' && !files.includes(src)) throw new Error(`index.html needs ${src}, which was not copied`);
 writeFileSync('public/tools/index.html', html);
+// The build adds the site's own controls to what is kept offline.
+writeFileSync('public/tools/sw.js', readFileSync('public/tools/sw.js', 'utf8').replace("'controls.css', 'controls.js', ", ''));
 console.log(`Copied ${files.length} files. Now run npm run build.`);
