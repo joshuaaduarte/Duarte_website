@@ -13,7 +13,7 @@
 <p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">Pick a piece to see what it is made of and what I used.</p>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid #5A564F; border-left: 1px solid #5A564F">
+<div class="tiles" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
 <div class="ztile hot"><span>Pieces</span><span>7</span><span>so far</span></div>
 <div class="ztile"><span>Wood</span><span>4</span><span>walnut and cedar</span></div>
 <div class="ztile"><span>Sewing</span><span>2</span><span>canvas and leather</span></div>
@@ -46,8 +46,8 @@
 <sc-if value="{{ sel.hasTb }}"><div class="mtr"><span>From the toolbox</span><span><a href="/tools/#stitch">{{ sel.tb }} →</a> <span style="color: #A49F96">{{ sel.tbn }}</span></span></div></sc-if>
 </div>
 <div style="display: flex; gap: 8px; margin-top: auto">
-<button type="button" class="mchip" onClick="{{ prev }}" disabled="{{ only }}" aria-label="Prev piece">← Prev</button>
-<button type="button" class="mchip" onClick="{{ next }}" disabled="{{ only }}" aria-label="Next piece">Next →</button>
+<button type="button" class="k-btn" onClick="{{ prev }}" disabled="{{ only }}" aria-label="Prev piece">← Prev</button>
+<button type="button" class="k-btn" onClick="{{ next }}" disabled="{{ only }}" aria-label="Next piece">Next →</button>
 <span class="mono" style="font-size: 14px; color: #A49F96; align-self: center; margin-left: 8px">{{ pos }}</span>
 </div>
 </div>
@@ -55,7 +55,7 @@
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px">
-<div style="border: 1px solid #5A564F; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<div style="border: 1px solid #5A564F; border-radius: var(--r-l); padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
 <span class="mono" style="font-size: 14px; color: #A49F96">Hand or machine</span>
 <p style="margin: 0; font-size: 17px; max-width: 569px">The chair was cut with a pull saw, chisels and hand planes. The engagement box went through a mill and a laser. I like knowing both routes well enough to pick.</p>
 </div>

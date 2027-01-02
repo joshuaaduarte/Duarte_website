@@ -71,7 +71,7 @@ const presetDefs = [
 const builtOk = bad === 0;
 return {
 rootCls: this.props.embed ? 'hs emb' : 'hs',
-presets: presetDefs.map(([k, label, v]) => ({ label, cls: 'seg' + (s.preset === k ? ' on' : ''), on: s.preset === k ? 'true' : 'false', go: () => this.setState(Object.assign({ preset: k }, v)) })),
+presets: presetDefs.map(([k, label, v]) => ({ label, cls: 'k-seg' + (s.preset === k ? ' on' : ''), on: s.preset === k ? 'true' : 'false', go: () => this.setState(Object.assign({ preset: k }, v)) })),
 dims,
 shift: s.shift,
 shiftTxt: Math.round(s.shift * 100) + '%',

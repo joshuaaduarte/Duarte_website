@@ -24,8 +24,6 @@ a{color:#F0894A}a:hover{color:#FFB27F}
 .asm:has(.b4:hover) .l4 .side,.asm:has(.r4:hover) .l4 .side,.asm.on4 .l4 .side{fill:#8C4621}
 .asm:has(.b1:hover) .r1,.asm.on1 .r1,.asm:has(.b2:hover) .r2,.asm.on2 .r2,.asm:has(.b3:hover) .r3,.asm.on3 .r3,.asm:has(.b4:hover) .r4,.asm.on4 .r4{background:#2B1C12}
 .asm:has(.r1:hover) .b1,.asm.on1 .b1,.asm:has(.r2:hover) .b2,.asm.on2 .b2,.asm:has(.r3:hover) .b3,.asm.on3 .b3,.asm:has(.r4:hover) .b4,.asm.on4 .b4{background:#E8763A;border-color:#E8763A;color:#121110}
-.seg{min-height:44px;padding:0 18px;border:1px solid #D8D3CA;background:transparent;color:#F2EFE8;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:15px;cursor:pointer;font-weight:500}
-.seg.on{background:#F2EFE8;color:#121110}
 .detail{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
 .detail:hover{transform:scale(1.04)}
 @media (prefers-reduced-motion:reduce){.layer,.detail,.face,.side{transition:none}}
@@ -45,13 +43,10 @@ h2.cond{font-size:40px!important}
 }
 
 
-.cta{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:15px;text-decoration:none;font-weight:500}
-.kbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #5A564F;border-bottom-width:2px;background:transparent;color:#F2EFE8;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:15px;cursor:pointer;font-weight:500}
-.kbtn:hover,.kbtn:focus-visible{border-color:#F0894A;color:#F0894A}
-.newtag{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid #F0894A;color:#F0894A;font-size:9px;letter-spacing:.08em;vertical-align:2px}
+.newtag{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid #F0894A;color:#F0894A;font-size:9px;letter-spacing:.08em;vertical-align:2px;border-radius:var(--r-l)}
 .palov{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-start;justify-content:center;padding:40px 20px;background:rgba(12,11,10,.72);overflow-y:auto}
 .palbox{position:relative;width:min(1100px,100%);border:1.5px solid #8F8A81;background:#121110}
-.sheetthumb{width:444px;max-width:100%;height:343px;overflow:hidden;border:1px solid #5A564F;background:#FFFFFF}
+.sheetthumb{width:444px;max-width:100%;height:343px;overflow:hidden;border:1px solid #5A564F;background:#FFFFFF;border-radius:var(--r-l)}
 .sheetthumb>div{width:1056px;height:816px;transform:scale(.42);transform-origin:0 0}
 /* ---- shared page frame, header and footer ---- */
 html{scroll-behavior:smooth}
@@ -88,7 +83,7 @@ img{max-width:100%}
 .sec-title .count{font-size:15px;color:#A49F96}
 .item{display:grid;grid-template-columns:56px 168px minmax(0,1fr) minmax(0,220px);gap:20px 28px;align-items:start;padding:24px 0;border-bottom:1px solid #2C2A27}
 .item .no{font-size:13px;color:#A49F96;padding-top:6px}
-.item img{display:block;width:168px;height:126px;object-fit:cover;border:1px solid #5A564F;background:#1B1A18}
+.item img{display:block;width:168px;height:126px;object-fit:cover;border:1px solid #5A564F;background:#1B1A18;border-radius:var(--r-l)}
 .item h3{margin:0 0 6px;font-weight:600;font-size:30px;line-height:1.05;color:#F2EFE8}
 .item p{margin:0;max-width:600px}
 .item .meta{display:flex;flex-direction:column;gap:8px;font-size:15px;color:#A49F96}
@@ -157,7 +152,7 @@ main p:not(.cond):not(.mono){max-width:33em}
 .bn-list a{margin-top:auto}
 .bn-posts{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:32px 24px;align-items:start}
 .bn-posts figure{margin:0;display:flex;flex-direction:column;gap:12px}
-.bn-posts img{display:block;width:100%;height:auto;border:1px solid #5A564F}
+.bn-posts img{display:block;width:100%;height:auto;border:1px solid #5A564F;border-radius:var(--r-l)}
 .bn-posts figcaption{display:flex;flex-direction:column;gap:4px}
 .bn-posts .mono{font-size:15px;color:#A49F96}
 .gh-strip{margin-top:28px;overflow-x:auto}
@@ -179,15 +174,13 @@ main p:not(.cond):not(.mono){max-width:33em}
 .wall-list .cond{font-weight:600;font-size:26px;color:#F2EFE8;overflow-wrap:anywhere}
 .wall-list .mono{font-size:15px;color:#A49F96}
 .wall form,.bp{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
-.wall form{margin-top:28px;padding:24px;border:1.5px solid #E8763A}
+.wall form{margin-top:28px;padding:24px;border:1.5px solid #E8763A;border-radius:var(--r-l)}
 .wall form[hidden],.bn[hidden],.bp [hidden]{display:none}
 .wall form p,.bp p{margin:0;max-width:33em}
 .bp{padding:0 40px 64px}
 .wall label,.bp label{display:flex;flex-direction:column;gap:8px;width:100%;max-width:520px}
 .wall label .mono,.bp label .mono{font-size:15px;color:#A49F96}
-.wall input,.bp input,.bp textarea,.bp select{box-sizing:border-box;width:100%;min-height:48px;padding:11px 14px;border:1px solid #6F6B66;border-radius:0;background:#1B1A18;color:#F2EFE8;font:inherit;font-size:17px}
-.wall button,.bp button{border:0;cursor:pointer}
-.bp img{display:block;max-width:min(520px,100%);height:auto;border:1px solid #5A564F}
+.bp img{display:block;max-width:min(520px,100%);height:auto;border:1px solid #5A564F;border-radius:var(--r-l)}
 @media (max-width:860px){.bn{padding:36px 20px 44px}.bn h2{font-size:44px}.bp{padding:0 20px 48px}}
 
 /* Small text that stands on its own: captions under pictures, figures with a label. */
@@ -219,9 +212,6 @@ a.mono:hover,.sec-title a:hover,.item .meta a:hover{text-decoration:underline;te
 .site-footer .more a{padding:8px 0;font-size:16px;color:#D8D3CA;text-decoration:none}
 .site-footer .more a:hover{color:#F0894A}
 .paper-pick{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;font-size:15px;color:#A49F96}
-.paper-pick button{min-height:44px;padding:0;border:0;background:none;color:#D8D3CA;font:inherit;cursor:pointer}
-.paper-pick button:hover{color:#F0894A}
-.paper-pick button[aria-pressed=true]{color:#F2EFE8;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#F0894A}
 @media (max-width:760px){
 .site-footer{margin-top:64px;padding:40px 20px 32px;gap:40px}
 .site-footer .more{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -233,9 +223,6 @@ a.mono:hover,.sec-title a:hover,.item .meta a:hover{text-decoration:underline;te
 .glance{order:3}
 #toolbox>*{padding-left:0!important;padding-right:0!important}
 }
-.cta.solid{background:#F2EFE8;color:#121110}
-.cta.line{border:1px solid #5A564F;color:#F2EFE8}
-.cta.line:hover{border-color:#F0894A;color:#F0894A}
 .tool-note{margin:0;padding:0 40px;color:#A49F96}
 @media (max-width:760px){.tool-note{padding:0}}
 a:has(>.cap){text-decoration:none}
@@ -279,3 +266,27 @@ a:has(>.cap){text-decoration:none}
 [data-lift="0"] .n0,[data-lift="1"] .n1,[data-lift="2"] .n2,[data-lift="3"] .n3,[data-lift="4"] .n4{opacity:1}
 }
 @media (max-width:760px){.stick{padding-inline:0}}
+
+/* ---- corners ----
+   Everything with an edge is a squircle; the sizes live in public/controls.css. Things that
+   run to the edge of the screen, the real chessboard and the drawn parts stay square. */
+.balloon,.dot,.ring,.car span,.gm-pad,.gm-pad i,.pkey i{corner-shape:round}
+:where(main) :where(img,video),.try-card,.pg-next a,.bn-list li,.vp-pile,.gm-view,.gm-rig,.tm-deck canvas,.tm-size,.hz .ucards>div{border-radius:var(--r-l)}
+.vp-pile,.tm-size{overflow:hidden}
+:is(.vp-stage,.gm-view,.mcard,.mdet,#view-photo) img{border-radius:0}
+.item img{border-radius:var(--r-m)}
+.tiles,.gp-tiles,.hz .ucards{gap:8px}
+.tiles>*{border-radius:var(--r-l);background:#1B1A18}
+/* A framed list: the frame clips its rows, so the focus ring is drawn inside them. */
+[data-rows]>:last-child{border-bottom:0!important}
+:is([data-rows],.vlist,.pal-list) :is(button,a):focus-visible{outline-offset:-3px;border-radius:var(--r-s)}
+.cad-fig>div,.mcard,.mdet,.tbox,.ubox,.pchart{overflow:clip}
+/* Rows that light up when pointed at get a soft end instead of a cut one. */
+.row,.part,.gp-wp,.nf nav a{border-radius:var(--r-s)}
+.site-footer .btns,.gp-btns{align-items:center}
+.paper-pick .k-seg{font-size:15px;padding-inline:14px}
+.menu-btn{gap:10px}
+.site-header nav a.menu-btn{padding:8px 16px;color:#F2EFE8}
+@media (max-width:860px){
+.gm-photo img,.gm-view,.gm-rig,.tm-deck canvas,.tm figure img{border-radius:0}
+}

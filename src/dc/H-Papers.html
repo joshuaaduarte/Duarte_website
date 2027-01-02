@@ -17,7 +17,7 @@
 <sc-for list="{{ chips }}" as="c" hint-placeholder-count="4"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.go }}">{{ c.label }}</button></sc-for>
 </div>
 
-<div style="border: 1px solid #5A564F; border-bottom: 0">
+<div data-rows style="border: 1px solid #5A564F; border-radius: var(--r-l); overflow: clip">
 <div class="mono" style="display: flex; justify-content: space-between; padding: 10px 18px; border-bottom: 1px solid #5A564F; font-size: 14px; color: #A49F96"><span>{{ count }}</span><span>Newest first</span></div>
 <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
 <div>

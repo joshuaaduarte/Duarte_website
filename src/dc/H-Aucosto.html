@@ -20,7 +20,7 @@
 <div class="uview" ref="{{ viewRef }}" role="img" aria-label="{{ aria }}"></div>
 <div class="uctl">
 <label style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 2px"><span class="mono" style="font-size: 14px; color: #A49F96">Deep work runs long by <span style="color: #F0894A">{{ overLabel }}</span></span><input class="zsl" type="range" min="0" max="90" step="5" value="{{ over }}" onInput="{{ onOver }}" aria-label="Minutes deep work runs long"></label>
-<div role="group" aria-label="What to do about it" style="display: flex; gap: 8px"><button type="button" class="{{ shiftCls }}" aria-pressed="{{ shiftOn }}" onClick="{{ doShift }}">Shift the rest</button><button type="button" class="{{ leaveCls }}" aria-pressed="{{ leaveOn }}" onClick="{{ doLeave }}">Leave it</button></div>
+<div role="group" aria-label="What to do about it" class="k-segs"><button type="button" class="{{ shiftCls }}" aria-pressed="{{ shiftOn }}" onClick="{{ doShift }}">Shift the rest</button><button type="button" class="{{ leaveCls }}" aria-pressed="{{ leaveOn }}" onClick="{{ doLeave }}">Leave it</button></div>
 </div>
 <div class="ur hd"><span>Block</span><span>Planned</span><span>Now</span><span>Deviation</span><span>Disposition</span></div>
 <sc-for list="{{ rows }}" as="r"><div class="ur"><span style="color: #F2EFE8">{{ r.n }}</span><span>{{ r.p }}</span><span>{{ r.a }}</span><span class="{{ r.cls }}">{{ r.d }}</span><span class="{{ r.cls }}">{{ r.v }}</span></div></sc-for>

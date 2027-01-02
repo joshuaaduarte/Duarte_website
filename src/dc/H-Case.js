@@ -46,7 +46,7 @@ return { label: t.label, hrs: done ? 'Done' : t.h + ' h', cls: 'test' + (done ? 
 });
 const calls = this.B.map((b) => {
 const wrong = s.wrong.indexOf(b.id) >= 0, right = s.solved && b.id === 'rods';
-return { label: b.call, cls: 'call' + (wrong ? ' wrong' : '') + (right ? ' right' : ''), disabled: wrong || s.solved, go: () => { if (b.id === 'rods') this.setState({ solved: true }); else this.setState((st) => ({ wrong: st.wrong.concat([b.id]), penalty: st.penalty + 2 })); } };
+return { label: b.call, cls: 'k-btn' + (wrong ? ' wrong' : '') + (right ? ' hot' : ''), disabled: wrong || s.solved, go: () => { if (b.id === 'rods') this.setState({ solved: true }); else this.setState((st) => ({ wrong: st.wrong.concat([b.id]), penalty: st.penalty + 2 })); } };
 });
 const out = !s.solved && left === 0;
 let resultTag = '', resultHead = '', resultBody = '';

@@ -97,7 +97,7 @@ setEx: (e) => this.setState({ ex: Number(e.target.value) }),
 yawLabel: String(Math.round(((st.yaw % 360) + 360) % 360)).padStart(3, '0'),
 elLabel: String(Math.round(st.el)).padStart(2, '0'),
 aria: 'Gambit chessboard model, ' + (st.ex > 5 ? 'exploded ' + st.ex + ' percent' : 'assembled') + ', azimuth ' + Math.round(st.yaw) + ' degrees',
-views: viewsDef.map(([label, y, e]) => { const on = Math.round(st.yaw) === y && Math.round(st.el) === e; return { label, cls: 'seg' + (on ? ' on' : ''), on: on ? 'true' : 'false', go: () => this.setState({ yaw: y, el: e }) }; }),
+views: viewsDef.map(([label, y, e]) => { const on = Math.round(st.yaw) === y && Math.round(st.el) === e; return { label, cls: 'k-seg' + (on ? ' on' : ''), on: on ? 'true' : 'false', go: () => this.setState({ yaw: y, el: e }) }; }),
 parts: [1, 2, 3, 4].map((n) => {
 const p = info[n], shown = !st.hidden[n];
 return Object.assign({}, p, {

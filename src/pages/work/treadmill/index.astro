@@ -25,8 +25,8 @@ import Base from '../../../layouts/Base.astro';
     <div class="tm-say">
       <p>Press anywhere on the floor to walk that way. Then turn the motors off and see how far you get.</p>
       <div class="tm-btns">
-        <button type="button" id="tm-walk" aria-pressed="false">Walk</button>
-        <button type="button" id="tm-motor" aria-pressed="true">Motors on</button>
+        <button type="button" class="k-btn big" id="tm-walk" aria-pressed="false">Walk</button>
+        <button type="button" class="k-btn big" id="tm-motor" aria-pressed="true">Motors on</button>
       </div>
       <p id="tm-note" aria-live="polite">The floor moves the other way at the speed you walk.</p>
       <h3 class="cond">One floor, two motors</h3>
@@ -100,9 +100,7 @@ import Base from '../../../layouts/Base.astro';
 .tm-count span{font-variant-numeric:tabular-nums}
 .tm-say{display:flex;flex-direction:column;gap:18px}
 .tm-btns{display:flex;gap:12px}
-.tm-btns button{flex:1 1 0;min-height:48px;padding:0 16px;font:500 17px Barlow,sans-serif;color:#F2EFE8;background:none;border:1px solid #5A564F;cursor:pointer}
-.tm-btns button:hover{border-color:#F2EFE8}
-.tm-btns button[aria-pressed=true]{background:#2B1C12;border-color:#F0894A}
+.tm-btns .k-btn{flex:1 1 0}
 #tm-note{min-height:3.2em;color:#F2EFE8}
 
 .tm-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px 64px;align-items:center}

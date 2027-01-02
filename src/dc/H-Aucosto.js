@@ -77,7 +77,7 @@ class Component extends DCLogic {
       rootCls: 'hz' + (this.props.embed ? ' emb' : ''),
       viewRef: this.viewRef, aria: 'Planned blocks above, actual blocks below. ' + verdict,
       over, overLabel: over + ' min', onOver: e => this.setState({ over: +e.target.value }),
-      shiftCls: 'ubtn' + (shift ? ' on' : ''), leaveCls: 'ubtn' + (shift ? '' : ' on'), shiftOn: shift ? 'true' : 'false', leaveOn: shift ? 'false' : 'true',
+      shiftCls: 'k-seg' + (shift ? ' on' : ''), leaveCls: 'k-seg' + (shift ? '' : ' on'), shiftOn: shift ? 'true' : 'false', leaveOn: shift ? 'false' : 'true',
       doShift: () => this.setState({ shift: true }), doLeave: () => this.setState({ shift: false }),
       verdict,
       rows: out.map(b => {

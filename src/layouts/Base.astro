@@ -55,6 +55,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Joshua Duarte, mechanical engineer and maker. Three stacked plates, the middle one orange.">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/controls.css">
+<script is:inline src="/controls.js" defer></script>
 <script is:inline set:html={turn} />
 <link rel="expect" href="#main" blocking="render">
 <script is:inline type="speculationrules" set:html={JSON.stringify(ahead)} />

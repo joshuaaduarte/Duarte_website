@@ -1,0 +1,164 @@
+/* Every control on joshuaduarte.com: buttons, dropdowns, number boxes, sliders, switches of
+   2 or 3 choices, check boxes and folds. Plain CSS on ordinary markup, used by the main site
+   and by everything under /tools/. controls.js adds the two things CSS cannot do yet.
+
+   Corners are squircles where the browser can draw them (Chrome 139, Safari 27.3) and plain
+   round corners elsewhere. A squircle looks tighter than an arc of the same radius, so the two
+   have their own sizes. Use the sizes below, never a number:
+     --r-s  check boxes, tags, rows inside a list       --r-m  buttons, boxes, dropdowns
+     --r-l  cards, pictures, panels, open lists
+   A part that sits inside another one is rounded by the outer size minus the gap. */
+:root{--r-s:6px;--r-m:11px;--r-l:16px;--k-gap:4px;--k-ease:cubic-bezier(.3,.9,.25,1)}
+@supports (corner-shape:squircle){
+:root{--r-s:10px;--r-m:18px;--r-l:28px}
+:where(*,::before,::after){corner-shape:squircle}
+/* Radio marks, dots and dials are true circles. */
+:where(.round,.round *){corner-shape:round}
+}
+
+/* Colors follow the page: the main site's paper colors, or the toolbox's own names. The
+   chessboard's cards keep the dark set on every paper, so the names are worked out again there. */
+:where(:root,.gfig,.over,.promo){
+--k-bg:var(--c121110,var(--bg,#121110));
+--k-panel:var(--c1B1A18,var(--panel,#1B1A18));
+--k-edge:var(--c6F6B66,var(--edge,#6F6B66));
+--k-ink:var(--cF2EFE8,var(--ink,#F2EFE8));
+--k-dim:var(--cA49F96,var(--dim,#A49F96));
+--k-hot:var(--cF0894A,var(--accent,#F0894A));
+--k-lift:color-mix(in srgb,var(--k-ink) 7%,var(--k-panel));
+--k-press:color-mix(in srgb,var(--k-hot) 20%,var(--k-bg));
+--k-font:'Barlow','Helvetica Neue',Arial,sans-serif}
+
+/* ---- buttons: .k-btn, plus .main (the one to press), .hot (orange) or .quiet (words only) ---- */
+.k-btn,.k-seg{-webkit-tap-highlight-color:transparent;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0;padding:8px 18px;border:1px solid var(--k-edge);border-radius:var(--r-m);background:transparent;color:var(--k-ink);font:500 16px/1.2 var(--k-font);text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.k-btn.main,.k-btn.on,.k-btn[aria-pressed=true]{background:var(--k-ink);border-color:var(--k-ink);color:var(--k-bg)}
+.k-btn.hot{background:var(--k-hot);border-color:var(--k-hot);color:var(--k-bg)}
+.k-btn.quiet{padding-inline:0;border-color:transparent;color:var(--k-hot)}
+.k-btn.big{min-height:48px;padding-inline:24px}
+@media (max-width:480px){.k-btn.big{padding-inline:17px}}
+@media (hover:hover){
+.k-btn:hover{background:var(--k-lift);border-color:var(--k-ink);color:var(--k-ink)}
+.k-btn:is(.main,.on,[aria-pressed=true]):hover{background:color-mix(in srgb,var(--k-ink) 86%,var(--k-bg));color:var(--k-bg)}
+.k-btn.hot:hover{background:color-mix(in srgb,var(--k-hot) 82%,var(--k-ink));border-color:transparent;color:var(--k-bg)}
+.k-btn.quiet:hover{background:none;border-color:transparent;color:var(--k-hot);text-decoration:underline;text-underline-offset:4px}
+}
+.k-btn:not(.main,.on,.hot,.quiet,[aria-pressed=true]):active{background:var(--k-press);border-color:var(--k-hot);color:var(--k-ink)}
+
+/* ---- one of a few: .k-segs around .k-seg ---- */
+.k-segs{box-sizing:border-box;display:inline-flex;flex-wrap:wrap;gap:var(--k-gap);width:fit-content;max-width:100%;padding:var(--k-gap);border-radius:var(--r-m);background:var(--k-panel);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k-edge) 55%,transparent)}
+.k-seg{flex:1 0 auto;min-height:40px;padding:6px 13px;border-color:transparent;border-radius:calc(var(--r-m) - var(--k-gap));color:color-mix(in srgb,var(--k-ink) 82%,var(--k-panel))}
+.k-seg:is(.on,[aria-pressed=true],[aria-current=page]){background:var(--k-ink);color:var(--k-bg)}
+@media (hover:hover){.k-seg:not(.on,[aria-pressed=true],[aria-current=page]):hover{background:var(--k-lift);color:var(--k-ink)}}
+.k-seg:not(.on,[aria-pressed=true]):active{background:var(--k-press)}
+@media (pointer:coarse){.k-seg{min-height:44px}}
+
+/* ---- boxes to type in, alone (.k-input) or with a unit beside them (.k-field) ---- */
+.k-input,.k-field,.k-select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid var(--k-edge);border-radius:var(--r-m);background:var(--k-panel);color:var(--k-ink);font:500 16px/1.3 var(--k-font)}
+.k-input{padding:10px 14px}
+textarea.k-input{min-height:96px;resize:vertical}
+.k-field{display:flex;align-items:stretch}
+.k-field>:is(input,select,textarea){flex:1 1 0;width:100%;min-width:0;min-height:42px;margin:0;border:0;border-radius:calc(var(--r-m) - 1px);outline:0;background-color:transparent;color:inherit;font:inherit}
+.k-field>:is(input,textarea){padding:9px 14px}
+.k-field>.unit{display:flex;align-items:center;padding-right:14px;color:var(--k-dim);white-space:nowrap}
+:is(.k-input,.k-field) ::placeholder,.k-input::placeholder{color:var(--k-dim);opacity:1}
+@media (hover:hover){:is(.k-input,.k-field,.k-select):hover:not(:disabled){border-color:var(--k-dim)}}
+/* Arrow keys still step the number. The browser's own tiny arrows are too small to hit. */
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=search]::-webkit-search-cancel-button{display:none}
+input[type=date]{min-width:0}
+input[type=file].k-input{padding:5px;cursor:pointer}
+input[type=file]::file-selector-button{min-height:34px;margin:0 12px 0 0;padding:6px 14px;border:0;border-radius:calc(var(--r-m) - 5px);background:var(--k-lift);color:var(--k-ink);font:inherit;cursor:pointer}
+
+/* A number with a button on each side: .k-step around button, input, button. */
+.k-step{box-sizing:border-box;display:flex;align-items:center;gap:var(--k-gap);width:100%;min-height:44px;padding:3px;border:1px solid var(--k-edge);border-radius:var(--r-m);background:var(--k-panel)}
+.k-step>input{flex:1 1 0;width:100%;min-width:28px;height:36px;margin:0;padding:0;border:0;outline:0;background:none;color:var(--k-ink);font:500 16px/1 var(--k-font);font-variant-numeric:tabular-nums;text-align:center}
+.k-step>button{-webkit-tap-highlight-color:transparent;position:relative;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:calc(var(--r-m) - 4px);background:var(--k-lift);color:var(--k-ink);font:500 20px/1 var(--k-font);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.k-step>button::after{content:'';position:absolute;inset:-4px}
+@media (hover:hover){.k-step>button:hover{background:color-mix(in srgb,var(--k-ink) 16%,var(--k-panel))}}
+.k-step>button:active{background:var(--k-press)}
+
+/* ---- dropdown: select.k-select, or any select inside .k-field ---- */
+.k-select,.k-field>select{appearance:none;-webkit-appearance:none;padding:9px 38px 9px 14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23A49F96' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px;text-overflow:ellipsis;cursor:pointer}
+.k-select option,.k-field option,.k-field optgroup{background:var(--k-panel);color:var(--k-ink)}
+/* The open list is ours too where the browser allows it (Chrome 135, Safari 27). Others open the system's list. */
+@supports (appearance:base-select){
+.k-select,.k-field>select{appearance:base-select;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:14px;background-image:none;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+:is(.k-select,.k-field>select)::picker-icon{content:'';flex:none;width:8px;height:8px;margin:-4px 2px 0 0;border:solid var(--k-dim);border-width:0 1.7px 1.7px 0;corner-shape:round;rotate:45deg;transition:rotate .2s var(--k-ease),translate .2s var(--k-ease)}
+:is(.k-select,.k-field>select):open::picker-icon{rotate:225deg;translate:0 4px;border-color:var(--k-hot)}
+.k-select:open,.k-field:has(>select:open){border-color:var(--k-hot)}
+:is(.k-select,.k-field>select)::picker(select){appearance:base-select;box-sizing:border-box;min-width:max(anchor-size(width),160px);max-width:min(440px,calc(100vw - 24px));max-height:min(396px,calc(50dvh - 40px));position-try-order:normal;margin:6px 0;padding:6px;border:1px solid var(--k-edge);border-radius:var(--r-l);background:var(--k-panel);color:var(--k-ink);box-shadow:0 18px 44px rgb(0 0 0/.5);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--k-edge) transparent;font:500 16px/1.3 var(--k-font)}
+:is(.k-select,.k-field) option{display:flex;align-items:center;gap:14px;min-height:40px;padding:8px 12px;border-radius:calc(var(--r-l) - 7px);background:none;white-space:normal;cursor:pointer;outline:0}
+@media (pointer:coarse){:is(.k-select,.k-field) option{min-height:48px}}
+:is(.k-select,.k-field) option:is(:hover,:focus-visible){background:var(--k-lift)}
+:is(.k-select,.k-field) option:focus-visible{box-shadow:inset 0 0 0 2px var(--k-hot)}
+:is(.k-select,.k-field) option:active{background:var(--k-press)}
+:is(.k-select,.k-field) option:checked{color:var(--k-hot)}
+:is(.k-select,.k-field) option:disabled{color:var(--k-dim);opacity:.6;cursor:default}
+:is(.k-select,.k-field) option::checkmark{content:'';order:1;flex:none;width:6px;height:11px;margin:-3px 4px 0 auto;border:solid currentColor;border-width:0 2px 2px 0;corner-shape:round;rotate:45deg}
+.k-field optgroup,.k-select optgroup{background:none;color:var(--k-dim);font:400 14px/1.3 var(--k-font)}
+.k-field optgroup:not(:first-child),.k-select optgroup:not(:first-child){margin-top:6px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--k-edge) 50%,transparent)}
+.k-field optgroup option,.k-select optgroup option{font:500 16px/1.3 var(--k-font)}
+}
+
+/* ---- slider: every range input. controls.js keeps --at, the filled part, up to date ---- */
+input[type=range]{-webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;box-sizing:border-box;width:100%;min-width:0;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--k-hot) var(--at,0%),color-mix(in srgb,var(--k-edge) 60%,transparent) var(--at,0%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:color-mix(in srgb,var(--k-edge) 60%,transparent)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--k-hot)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border:0;border-radius:var(--r-s);background:var(--k-hot);box-shadow:0 0 0 4px var(--k-bg);cursor:grab;transition:scale .16s var(--k-ease),background .16s}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:var(--r-s);background:var(--k-hot);box-shadow:0 0 0 4px var(--k-bg);cursor:grab;transition:scale .16s var(--k-ease)}
+@media (hover:hover){input[type=range]:hover::-webkit-slider-thumb{background:color-mix(in srgb,var(--k-hot) 82%,var(--k-ink))}}
+input[type=range]:active::-webkit-slider-thumb{cursor:grabbing;scale:1.14}
+input[type=range]:active::-moz-range-thumb{cursor:grabbing;scale:1.14}
+
+/* ---- check box ---- */
+input[type=checkbox]{-webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;position:relative;box-sizing:border-box;flex:none;width:24px;height:24px;margin:0;border:1.5px solid var(--k-edge);border-radius:var(--r-s);background:var(--k-panel);cursor:pointer}
+input[type=checkbox]::before{content:'';position:absolute;inset:-11px}
+input[type=checkbox]::after{content:'';position:absolute;left:7px;top:2.5px;width:5px;height:11px;border:solid var(--k-bg);border-width:0 2.5px 2.5px 0;corner-shape:round;rotate:45deg;scale:0}
+input[type=checkbox]:checked{border-color:var(--k-hot);background:var(--k-hot)}
+input[type=checkbox]:checked::after{scale:1}
+@media (hover:hover){input[type=checkbox]:hover{border-color:var(--k-hot)}}
+
+/* ---- fold: details.k-fold ---- */
+.k-fold{interpolate-size:allow-keywords}
+.k-fold>summary{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:8px 14px 8px 0;list-style:none;color:var(--k-ink);font:500 16px/1.3 var(--k-font);cursor:pointer}
+.k-fold>summary::-webkit-details-marker{display:none}
+.k-fold>summary::after{content:'';flex:none;width:8px;height:8px;margin-top:-4px;border:solid var(--k-dim);border-width:0 1.7px 1.7px 0;corner-shape:round;rotate:45deg}
+.k-fold[open]>summary::after{margin-top:4px;rotate:225deg;border-color:var(--k-hot)}
+@media (hover:hover){.k-fold>summary:hover{color:var(--k-hot)}}
+
+/* ---- a place to drop a file ---- */
+.k-drop{box-sizing:border-box;padding:28px 24px;border:1.5px dashed var(--k-edge);border-radius:var(--r-l);background:var(--k-panel);color:var(--k-ink);text-align:center}
+.k-drop.over{border-style:solid;border-color:var(--k-hot);background:var(--k-press)}
+
+:is(.k-btn,.k-seg,.k-segs,.k-field,.k-step,.k-input,.k-select,.k-drop)[hidden]{display:none}
+
+/* ---- the same everywhere: focus, off, movement ---- */
+:is(.k-btn,.k-seg,.k-input,.k-select,.k-step>button,.k-fold>summary,input[type=checkbox]):focus-visible{outline:2px solid var(--k-hot);outline-offset:2px}
+.k-seg:focus-visible,.k-step>button:focus-visible{outline-offset:0}
+.k-fold>summary:focus-visible{border-radius:var(--r-s)}
+:is(.k-field,.k-step):has(>:is(input,select,textarea):focus-visible){border-color:var(--k-hot);outline:1px solid var(--k-hot);outline-offset:0}
+.k-input:focus-visible{border-color:var(--k-hot);outline-width:1px;outline-offset:0}
+input[type=range]:focus-visible{outline:0}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--k-hot);outline-offset:3px}
+input[type=range]:focus-visible::-moz-range-thumb{outline:2px solid var(--k-hot);outline-offset:3px}
+:is(.k-btn,.k-seg,.k-input,.k-select,.k-step>button,input[type=checkbox],input[type=range]):disabled{opacity:.42;cursor:default;pointer-events:none}
+.k-field:has(>:disabled),.k-step:has(>input:disabled){opacity:.42}
+@media (prefers-reduced-motion:no-preference){
+.k-btn,.k-seg,.k-step>button{transition:background .16s,border-color .16s,color .16s,scale .16s var(--k-ease)}
+:is(.k-btn:not(.quiet),.k-seg,.k-step>button):active{scale:.97}
+.k-input,.k-field,.k-select,input[type=checkbox]{transition:border-color .16s,background .16s}
+input[type=checkbox]::after{transition:scale .18s var(--k-ease)}
+.k-fold>summary::after{transition:rotate .2s var(--k-ease),margin .2s var(--k-ease)}
+.k-fold::details-content{height:0;overflow:clip;overflow-clip-margin:6px;transition:height .26s var(--k-ease),content-visibility .26s allow-discrete}
+.k-fold[open]::details-content{height:auto}
+@supports (appearance:base-select){
+:is(.k-select,.k-field>select)::picker(select){opacity:0;translate:0 -6px;transition:opacity .14s,translate .2s var(--k-ease),overlay .2s allow-discrete,display .2s allow-discrete}
+:is(.k-select,.k-field>select):open::picker(select){opacity:1;translate:none}
+@starting-style{:is(.k-select,.k-field>select):open::picker(select){opacity:0;translate:0 -6px}}
+}
+}
+@media (prefers-reduced-motion:reduce){:is(.k-select,.k-field>select)::picker-icon,input[type=range]::-webkit-slider-thumb{transition:none}}
+/* Windows high contrast drops backgrounds, so what is on needs a border as well. */
+@media (forced-colors:active){:is(.k-btn,.k-seg):is(.on,.main,[aria-pressed=true]){outline:2px solid Highlight;outline-offset:-4px}}

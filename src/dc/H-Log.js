@@ -15,7 +15,7 @@ const hit = (r) => st.th === 'all' || r[5].indexOf(st.th) >= 0;
 const cur = R[st.i];
 const set = (i) => this.setState({ i });
 return {
-chips: TH.map(t => ({ label: t[1] + ' ' + (t[0] === 'all' ? R.length : R.filter(r => r[5].indexOf(t[0]) >= 0).length), on: st.th === t[0], cls: st.th === t[0] ? 'on' : '', go: () => this.setState({ th: t[0] }) })),
+chips: TH.map(t => ({ label: t[1] + ' ' + (t[0] === 'all' ? R.length : R.filter(r => r[5].indexOf(t[0]) >= 0).length), on: st.th === t[0], cls: st.th === t[0] ? 'k-btn on' : 'k-btn', go: () => this.setState({ th: t[0] }) })),
 days: R.map((r, i) => ({ n: String(r[0]).padStart(2, '0'), title: r[1], cls: 'day' + (st.th === 'all' ? '' : hit(r) ? ' hit' : ' dim') + (i === st.i ? ' sel' : ''), bar: 'height: ' + Math.max(3, Math.round(Math.sqrt(r[3] / max) * 40)) + 'px', aria: 'Day ' + r[0] + ', ' + r[2] + ', ' + r[1] + ', ' + r[3] + ' words', go: () => set(i) })),
 curTag: 'Day ' + String(cur[0]).padStart(2, '0') + ' of 60 · ' + cur[2] + ', 2022', curMeta: cur[3].toLocaleString('en-US') + ' words',
 curTitle: cur[1], hasQuote: !!Q[cur[0]], curQuote: Q[cur[0]] || '',

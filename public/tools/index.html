@@ -12,19 +12,21 @@
 <meta name="theme-color" content="#121110">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="tools.css">
+<script src="/controls.js" defer></script>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="/" title="Back to joshuaduarte.com" style="text-decoration:none;color:inherit"><span class="mark" aria-label="Back to Joshua Duarte">← JD</span><span class="brand-name">Toolbox</span></a>
   <nav class="site-links" id="site-links" aria-label="Main site" hidden><a href="/work/">Work</a><a href="/play/">Play</a><a href="/log/">Logbook</a></nav>
-  <a class="shop-link" id="shop-link" href="#shop">My shop <span id="shop-count"></span></a>
-  <a class="checks-link" id="checks-link" href="#checks"><span id="checks-count"></span> Checks</a>
+  <a class="shop-link k-btn" id="shop-link" href="#shop">My shop <span id="shop-count"></span></a>
+  <a class="checks-link k-btn" id="checks-link" href="#checks"><span id="checks-count"></span> Checks</a>
 </header>
 <div class="frame">
   <nav class="index" aria-label="Tools">
-    <div class="find"><input id="find" type="search" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off"><kbd>/</kbd></div>
-    <button type="button" id="browse" aria-expanded="false" aria-controls="nav">All tools</button>
+    <div class="find k-field"><input id="find" type="search" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off"><kbd>/</kbd></div>
+    <button type="button" class="k-btn" id="browse" aria-expanded="false" aria-controls="nav">All tools</button>
     <p class="find-none" id="find-none" hidden>No tool matches. Try a word like torque, hole or Cpk.</p>
     <ol id="pins"></ol>
     <ol id="nav"></ol>

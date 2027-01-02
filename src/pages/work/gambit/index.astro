@@ -29,9 +29,9 @@ const log = [
     <p class="cond gp-lead">A chessboard that moves its own pieces, so you can play a physical game against an opponent who is not in the room.</p>
   </div>
   <div class="gp-btns">
-    <a href="/play/" class="gp-btn">Play a game →</a>
-    <a href="#playing" class="gp-btn line">Watch it play →</a>
-    <a href="#case" class="gp-btn line">Solve the case file →</a>
+    <a href="/play/" class="k-btn big hot">Play a game →</a>
+    <a href="#playing" class="k-btn big">Watch it play →</a>
+    <a href="#case" class="k-btn big">Solve the case file →</a>
   </div>
 </section>
 
@@ -89,10 +89,10 @@ const log = [
         </svg>
       </div>
       <div class="gp-side">
-        <div role="group" aria-label="Show revision" style="display: flex; flex-wrap: wrap">
-          <button type="button" class="gp-seg on" aria-pressed="true" data-v="both">Both</button>
-          <button type="button" class="gp-seg" aria-pressed="false" data-v="a">Rev A</button>
-          <button type="button" class="gp-seg" aria-pressed="false" data-v="c">Rev C</button>
+        <div role="group" aria-label="Show revision" class="k-segs">
+          <button type="button" class="k-seg on" aria-pressed="true" data-v="both">Both</button>
+          <button type="button" class="k-seg" aria-pressed="false" data-v="a">Rev A</button>
+          <button type="button" class="k-seg" aria-pressed="false" data-v="c">Rev C</button>
         </div>
         <div class="gp-tiles">
           <div><span class="mono">Volume</span><b class="cond">−66%</b></div>
@@ -182,10 +182,10 @@ const log = [
     a: 'Rev A: 32 × 27 × 5.5 in. Fully working, but large and hard to assemble.',
     c: 'Rev C: 27 × 24 × 2.5 in. Less than half the height, with fewer parts and a stiffer structure.',
   };
-  document.querySelectorAll<HTMLButtonElement>('.gp-seg').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll<HTMLButtonElement>('.gp-side .k-seg').forEach((b) => b.addEventListener('click', () => {
     const v = b.dataset.v!;
     rev!.dataset.view = v;
-    document.querySelectorAll<HTMLButtonElement>('.gp-seg').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+    document.querySelectorAll<HTMLButtonElement>('.gp-side .k-seg').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
     document.querySelectorAll<HTMLElement>('.gp-rv[data-row]').forEach((r) => r.classList.toggle('hot', r.dataset.row === v));
     note!.textContent = notes[v];
   }));
@@ -198,13 +198,8 @@ const log = [
 .gp-title{flex:1.4 1 520px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .gp-title h1{margin:0;font-weight:700;font-size:clamp(72px,12vw,176px);line-height:.86;letter-spacing:.01em;color:#F2EFE8}
 .gp-lead{margin:0;max-width:760px;font-weight:500;font-size:34px;line-height:1.12;color:#F2EFE8}
-.gp-btns{display:flex;flex-wrap:wrap;gap:12px}
-.gp-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:1.5px solid #E8763A;background:#E8763A;color:#121110;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:500;text-decoration:none}
-.gp-btn:hover{background:#FFB27F;border-color:#FFB27F;color:#121110}
-.gp-btn.line{background:transparent;border-color:#D8D3CA;color:#F2EFE8}
-.gp-btn.line:hover{background:#2B1C12;color:#F2EFE8}
 .gp-hero{margin:0;display:flex;flex-direction:column;gap:10px}
-.gp-hero img{display:block;width:100%;height:600px;object-fit:cover;border:1px solid #5A564F;background:#1B1917}
+.gp-hero img{display:block;width:100%;height:600px;object-fit:cover;border:1px solid #5A564F;background:#1B1917;border-radius:var(--r-l)}
 .gp-hero figcaption{font-size:12px;color:#A49F96}
 .gp-facts{margin-top:40px;padding:0 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,42%),1fr));gap:20px 28px}
 .gp-facts>div{display:flex;flex-direction:column;gap:4px}
@@ -216,14 +211,11 @@ const log = [
 .gp-sec p{margin:0;max-width:33em}
 .gp-big{font-weight:600;font-size:36px;line-height:1.1;color:#F2EFE8}
 .gp-rev{display:flex;flex-wrap:wrap;gap:28px 40px;align-items:flex-start}
-.gp-draw{flex:1.4 1 420px;min-width:0;border:1px solid #5A564F;padding:12px 16px}
+.gp-draw{flex:1.4 1 420px;min-width:0;border:1px solid #5A564F;padding:12px 16px;border-radius:var(--r-l)}
 .gp-draw svg{display:block;width:100%;height:auto}
 .gp-side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:18px}
-.gp-seg{min-height:44px;padding:0 16px;border:1px solid #5A564F;background:transparent;color:#F2EFE8;font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:15px;cursor:pointer;margin-right:-1px;font-weight:500}
-.gp-seg:hover{border-color:#F2EFE8;position:relative}
-.gp-seg.on{background:#F2EFE8;color:#121110;border-color:#F2EFE8}
-.gp-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid #5A564F;border-left:1px solid #5A564F}
-.gp-tiles>div{padding:16px 18px;border-right:1px solid #5A564F;border-bottom:1px solid #5A564F;display:flex;flex-direction:column;gap:4px;min-width:0}
+.gp-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.gp-tiles>div{padding:16px 18px;background:#1B1A18;border-radius:var(--r-l);display:flex;flex-direction:column;gap:4px;min-width:0}
 .gp-tiles span{font-size:11px;color:#A49F96}
 .gp-tiles b{font-weight:600;font-size:40px;line-height:1;color:#F2EFE8}
 .gp .shape{fill:none;stroke-width:1.5;transition:opacity .25s}
@@ -237,19 +229,19 @@ const log = [
 .gp-rvh{padding:10px 0;border-bottom:1px solid #5A564F;font-size:11px;color:#A49F96}
 .gp-figs{padding-top:72px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:24px}
 .gp-figs figure{margin:0;display:flex;flex-direction:column;gap:10px}
-.gp-figs img{display:block;width:100%;height:300px;object-fit:cover;border:1px solid #5A564F}
+.gp-figs img{display:block;width:100%;height:300px;object-fit:cover;border:1px solid #5A564F;border-radius:var(--r-l)}
 .gp-figs figcaption{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96}
 .gp-log{border-top:1.5px solid #5A564F;max-width:900px}
 .gp-vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:24px}
 .gp-vids figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
-.gp-vids video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0C0B0A;border:1px solid #5A564F}
+.gp-vids video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0C0B0A;border:1px solid #5A564F;border-radius:var(--r-l)}
 .gp-vids figcaption{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#A49F96}
 .gp-wp{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;padding:14px 0;border-bottom:1px solid #2C2A27;color:#D8D3CA;text-decoration:none}
 .gp-wp:hover{background:#1B1612;color:#D8D3CA}
 .gp-wp .d{font-family:'Barlow','Helvetica Neue',Arial,sans-serif;font-size:14px;color:#F0894A;line-height:1.5}
 .gp-wp b{display:block;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:24px;line-height:1.1;letter-spacing:.02em;color:#F2EFE8;margin-bottom:4px}
 .gp-tags{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#D8D3CA}
-.gp-tags span{padding:6px 12px;border:1px solid #5A564F}
+.gp-tags span{padding:6px 12px;border:1px solid #5A564F;border-radius:var(--r-s)}
 @media (prefers-reduced-motion:reduce){.gp .shape{transition:none}}
 @media (max-width:860px){
 .gp-pad,.gp-sec{padding-left:20px;padding-right:20px}

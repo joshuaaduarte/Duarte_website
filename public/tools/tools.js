@@ -930,7 +930,7 @@
       var words = pick.filter(function (p) { return p.m.w; }).map(function (p) { return '<li><b>' + p.m.name + '.</b> ' + p.m.w + '</li>'; }).join('');
       return {
         status: status, tiles: tiles, mats: { pick: pick, s: on ? s : NaN, job: v.job },
-        table: side + '</div><p class="matkey">A ? marks a value I could not confirm, or one where sources disagree. A dash means no source was found. Weight is for the job you chose, against ' + pick[0].m.name + '.</p>' + (words ? '<ul class="matwords">' + words + '</ul>' : '') + '<h2 class="deeper">' + (v.show === 'all' ? 'All ' + list.length + ' materials' : v.show === 'metal' ? 'Metals' : 'Plastics') + '</h2><p class="matkey">Strengths in MPa, E in GPa, stretch at break in %, density in g/cm³, expansion in µm/m per °C, heat in W/m·K. Tap a column name to sort.</p><div class="tablewrap">' + all
+        table: side + '</div><p class="matkey">A ? marks a value I could not confirm, or one where sources disagree. A dash means no source was found. Weight is for the job you chose, against ' + pick[0].m.name + '.</p>' + (words ? '<ul class="matwords">' + words + '</ul>' : '') + '<h2 class="deeper">' + (v.show === 'all' ? 'All ' + list.length + ' materials' : v.show === 'metal' ? 'Metals' : 'Plastics') + '</h2><p class="matkey">Strengths in MPa, E in GPa, stretch at break in %, density in g/cm³, expansion in µm/m per °C, heat in W/m·K. Tap a column name to sort.</p><div class="tablewrap" tabindex="0" role="region" aria-label="Table, scrolls sideways">' + all
       };
     },
     notes: [
@@ -1451,7 +1451,7 @@
     var unit = f.unit ? '<span class="unit">' + esc(f.unit) + '</span>' : '';
     var sl = Pics.SLIDES[tool.id + '.' + f.id];
     if (sl) unit += '</span><input type="range" data-slide="' + id + '" min="' + sl[0] + '" max="' + sl[1] + '" step="' + sl[2] + '" aria-label="' + esc(f.label) + ', slider" tabindex="-1">';
-    var inner = (sl ? '<span class="box">' : '') + '<span class="control">' + control + unit + '</span>' + (f.kind || f.options || f.groups ? '' : '<span class="under"><small class="echo" id="' + id + '-is"></small>' + (SHOP_FIELDS[tool.id + '.' + f.id] ? '<small class="origin" id="' + id + '-from"></small>' : '') + '</span>');
+    var inner = (sl ? '<span class="box">' : '') + '<span class="control k-field">' + control + unit + '</span>' + (f.kind || f.options || f.groups ? '' : '<span class="under"><small class="echo" id="' + id + '-is"></small>' + (SHOP_FIELDS[tool.id + '.' + f.id] ? '<small class="origin" id="' + id + '-from"></small>' : '') + '</span>');
     return f.nolabel ? '<div class="field" data-f="' + id + '">' + inner + '</div>'
       : '<label class="field" data-f="' + id + '"><span>' + esc(f.label) + '</span>' + inner + '</label>';
   }
@@ -1497,7 +1497,7 @@
   }
   function render(tool) {
     var v = read(tool);
-    Array.prototype.forEach.call(document.querySelectorAll('#tool-' + tool.id + ' [data-slide]'), function (sl) { var x = v[sl.getAttribute('data-slide').slice(tool.id.length + 1)]; if (isFinite(x)) sl.value = x; slideFill(sl); });
+    Array.prototype.forEach.call(document.querySelectorAll('#tool-' + tool.id + ' [data-slide]'), function (sl) { var x = v[sl.getAttribute('data-slide').slice(tool.id.length + 1)]; if (isFinite(x)) sl.value = x; });
     fieldsOf(tool).forEach(function (f) {
       var wrap = document.querySelector('[data-f="' + tool.id + '-' + f.id + '"]');
       if (f.show) wrap.hidden = !f.show(v);
@@ -1513,15 +1513,15 @@
       var held = tool.held, tile = function (t) { var i = r.tiles.indexOf(t); if (held) held.count = r.tiles.length; return tileHtml(t, wasHtml(t, i, held)); }, deep = r.tiles.filter(function (t) { return t.deep; });
       if (held) html += '<p class="held">' + esc(changedText(tool)) + '</p>';
       html += '<div class="tiles">' + r.tiles.filter(function (t) { return !t.deep; }).map(tile).join('') + '</div>';
-      html += '<div class="actions hold">' + (held ? '<button type="button" class="link" data-hold>Hold these instead</button><button type="button" class="link" data-unhold>Stop comparing</button>' : '<button type="button" class="link" data-hold>Hold these to compare</button>') + '</div>';
+      html += '<div class="actions hold">' + (held ? '<button type="button" class="k-btn link" data-hold>Hold these instead</button><button type="button" class="k-btn link" data-unhold>Stop comparing</button>' : '<button type="button" class="k-btn link" data-hold>Hold these to compare</button>') + '</div>';
       html += '<div data-more></div>';
       if (deep.length) html += '<h2 class="deeper">' + esc(tool.deep.title) + '</h2><div class="tiles deep">' + deep.map(tile).join('') + '</div>';
-      if (r.table) html += '<div class="tablewrap">' + r.table + '</div>';
+      if (r.table) html += '<div class="tablewrap" tabindex="0" role="region" aria-label="Table, scrolls sideways">' + r.table + '</div>';
       if (r.copy || r.save) html += '<div class="actions">';
-      if (r.copy) html += '<button type="button" class="link" data-copytext>' + esc(r.copy.label) + '</button>' + (canDownload && r.copy.file ? '<button type="button" class="link" data-download>Download ' + esc(r.copy.file) + '</button>' : '');
-      if (r.save) html += '<button type="button" class="link" data-save>' + esc(r.save.label) + ' →</button>';
+      if (r.copy) html += '<button type="button" class="k-btn link" data-copytext>' + esc(r.copy.label) + '</button>' + (canDownload && r.copy.file ? '<button type="button" class="k-btn link" data-download>Download ' + esc(r.copy.file) + '</button>' : '');
+      if (r.save) html += '<button type="button" class="k-btn link" data-save>' + esc(r.save.label) + ' →</button>';
       if (r.copy || r.save) html += '</div>';
-      if (r.link) html += '<div class="actions">' + [].concat(r.link).map(function (l, i) { return '<button type="button" class="link" data-link="' + i + '">' + esc(l.label) + ' →</button>'; }).join('') + '</div>';
+      if (r.link) html += '<div class="actions">' + [].concat(r.link).map(function (l, i) { return '<button type="button" class="k-btn link" data-link="' + i + '">' + esc(l.label) + ' →</button>'; }).join('') + '</div>';
     }
     tool.last = r; tool.lastValues = v;
     $(tool.id + '-out').innerHTML = html;
@@ -1529,7 +1529,6 @@
     drawSteps(tool, r, v);
     if (placeBar) placeBar();
   }
-  var slideFill = function (sl) { sl.style.setProperty('--at', (sl.value - sl.min) / (sl.max - sl.min) * 100 + '%'); };
   /* The picture beside the inputs. Only the tool on screen is drawn, at a size that suits the space it has. */
   function drawPic(tool, moved) {
     var box = $(tool.id + '-pic'), r = tool.last, pic = PICS[tool.id], wide = box.clientWidth >= 520, more = document.querySelector('#' + tool.id + '-out [data-more]'), out, el = document.activeElement;
@@ -1545,7 +1544,7 @@
     if (moved && pic && pic.look && pic.look[at]) { view = pic.look[at]; saved[key] = view; }
     out = pic ? pic.draw(tool.lastValues, r, REF, wide ? 640 : 360, view, at || '') : { svg: r.figure, caption: r.caption };
     var fig = function (o) { return '<figure>' + o.svg + (o.caption ? '<figcaption>' + esc(o.caption) + '</figcaption>' : '') + '</figure>'; };
-    box.innerHTML = (views && views.length > 1 ? '<div class="views" role="group" aria-label="What the picture shows">' + views.map(function (x) { return '<button type="button" data-view="' + x[0] + '" aria-pressed="' + (x[0] === view) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' : '') + fig(out);
+    box.innerHTML = (views && views.length > 1 ? '<div class="views k-segs" role="group" aria-label="What the picture shows">' + views.map(function (x) { return '<button type="button" class="k-seg" data-view="' + x[0] + '" aria-pressed="' + (x[0] === view) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' : '') + fig(out);
     if (more) more.innerHTML = out.more ? fig(out.more) : '';
     if (out.hover) hoverOn(box, out.hover);
     var high = /viewBox="0 0 (\d+) (\d+)"/.exec(out.svg);
@@ -1680,9 +1679,9 @@
     return '<div class="proof" id="proof-' + tool.id + '">' +
       '<div class="notes"><h2>The sums, with your numbers</h2><ol class="steps" id="steps-' + tool.id + '"></ol></div>' +
       '<div class="notes"><h2>Worked example</h2><p class="ask">' + esc(job.q) + '</p>' +
-      '<div class="tablewrap"><table><thead><tr><th>Answer</th><th>By Python</th><th>By this tool</th><th>Check</th></tr></thead><tbody>' + jobs.map(function (r, i) {
+      '<div class="tablewrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table><thead><tr><th>Answer</th><th>By Python</th><th>By this tool</th><th>Check</th></tr></thead><tbody>' + jobs.map(function (r, i) {
         return '<tr><td>' + esc(job.want[i][0].replace(/^~table /, '')) + '</td><td>' + sig(r.want, 5) + '</td><td>' + sig(r.got, 5) + '</td><td class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Match' : 'Off') + '</td></tr>';
-      }).join('') + '</tbody></table></div><button type="button" data-example>Load this example</button></div>' +
+      }).join('') + '</tbody></table></div><button type="button" class="k-btn" data-example>Load this example</button></div>' +
       (rest.length ? '<div class="notes"><h2>Other tests, run just now</h2><ul class="tests">' + rest.map(function (r) { return '<li><b class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Pass' : 'Fail') + '</b><span>' + esc(r.name) + '<small>' + KIND[r.kind] + ': ' + esc(r.source) + '. Expected ' + showNum(r.want) + ', got ' + showNum(r.got) + '.</small></span></li>'; }).join('') + '</ul></div>' : '') +
       '<div class="notes"><h2>Method and limits</h2><ul>' + tool.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>' +
       ((DATA[tool.id] || []).length || links.length ? '<div class="notes"><h2>Where the numbers come from</h2>' + dataList(DATA[tool.id] || []) + (links.length ? '<p class="links">' + links.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join('') + '</p>' : '') + '</div>' : '') +
@@ -1698,15 +1697,15 @@
     if (!tool.part) nav.insertAdjacentHTML('beforeend', '<li><a href="#' + tool.id + '" id="nav-' + tool.id + '"><span class="name">' + esc(tool.name) + '</span></a></li>');
     var groups = (tool.groups || [{ fields: tool.fields }]).map(function (g) {
       var inner = '<div class="group' + (g.cls ? ' ' + g.cls : '') + '">' + g.fields.map(function (f) { return fieldHtml(tool, f); }).join('') + '</div>';
-      return g.more ? '<details class="extra"><summary>' + esc(g.more) + '</summary>' + inner + '</details>' : inner;
+      return g.more ? '<details class="extra k-fold"><summary>' + esc(g.more) + '</summary>' + inner + '</details>' : inner;
     }).join('');
     var presets = tool.presets ? '<div class="presets"><span class="label">Presets</span>' + tool.presets.map(function (p, n) {
-      return '<button type="button" data-preset="' + n + '">' + esc(p[0]) + '</button>';
+      return '<button type="button" class="k-btn" data-preset="' + n + '">' + esc(p[0]) + '</button>';
     }).join('') + '</div>' : '';
     main.insertAdjacentHTML('beforeend',
       '<section class="tool" id="tool-' + tool.id + '" hidden>' +
       '<div class="tool-head"><div class="grow"><h1>' + esc(mainOf(tool).name) + '</h1><p>' + esc(tool.blurb) + '</p></div>' +
-      '<div class="actions"><button type="button" data-pin aria-pressed="false">Pin</button><button type="button" data-copy>Copy results</button><button type="button" data-share>Copy link</button><button type="button" data-reset>Reset</button></div></div>' + tabsHtml(tool) + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
+      '<div class="actions"><button type="button" class="k-btn" data-pin aria-pressed="false">Pin</button><button type="button" class="k-btn" data-copy>Copy results</button><button type="button" class="k-btn" data-share>Copy link</button><button type="button" class="k-btn" data-reset>Reset</button></div></div>' + tabsHtml(tool) + verifyLine(tool) + (usesRow(tool) ? '<div class="using" data-using="' + usesRow(tool) + '" hidden></div>' : '') + presets +
       '<div class="work"><div class="pic" id="' + tool.id + '-pic"></div><form class="inputs" novalidate>' + groups + '</form><div class="results" id="' + tool.id + '-out" aria-live="polite"></div></div>' +
       proofHtml(tool) + '</section>');
     var section = $('tool-' + tool.id);
@@ -1802,42 +1801,42 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-using]'), function (box) {
       var kind = box.getAttribute('data-using'), list = shop[KINDS[kind].list];
       box.hidden = !list.length;
-      box.innerHTML = '<label><span class="label">' + (kind === 'sheet' ? 'Sheet on the bed' : 'Saved bend') + '</span><span class="control"><select data-pick="' + kind + '"><option value="">None, use my own numbers</option>' +
+      box.innerHTML = '<label><span class="label">' + (kind === 'sheet' ? 'Sheet on the bed' : 'Saved bend') + '</span><span class="control k-field"><select data-pick="' + kind + '"><option value="">None, use my own numbers</option>' +
         list.map(function (r) { return '<option value="' + esc(r.id) + '"' + (shop.active[kind] === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></span></label>';
     });
   }
   function formHtml(kind) {
     var K = KINDS[kind], input = function (k, label, unit, area) {
-      return '<label class="field' + (area ? ' span' : '') + '"><span>' + esc(label) + '</span><span class="control"><input name="' + k + '" ' + (area ? 'type="text" maxlength="' + (k === 'name' ? 60 : 200) + '" autocomplete="off"' : 'type="number" step="any" inputmode="decimal"') +
+      return '<label class="field' + (area ? ' span' : '') + '"><span>' + esc(label) + '</span><span class="control k-field"><input name="' + k + '" ' + (area ? 'type="text" maxlength="' + (k === 'name' ? 60 : 200) + '" autocomplete="off"' : 'type="number" step="any" inputmode="decimal"') +
         (k === 'name' ? ' placeholder="' + esc(K.name) + '"' : '') + '>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span></label>';
     };
     return '<form class="rowform" data-form="' + kind + '" novalidate><input type="hidden" name="id">' + input('name', 'Name', '', true) +
       Object.keys(K.spec).map(function (k) { return input(k, K.spec[k][0], K.spec[k][1]); }).join('') + (kind === 'sheet' ? input('note', 'Note', '', true) : '') +
-      '<div class="actions span"><button type="submit" class="link">Save</button><button type="button" data-clear="' + kind + '">Clear</button></div><p class="error span" role="alert" hidden></p></form>';
+      '<div class="actions span"><button type="submit" class="k-btn link">Save</button><button type="button" class="k-btn" data-clear="' + kind + '">Clear</button></div><p class="error span" role="alert" hidden></p></form>';
   }
   main.insertAdjacentHTML('beforeend',
     '<section class="tool" id="tool-shop" hidden><div class="tool-head"><div class="grow"><h1>My shop</h1>' +
     '<p>Numbers you measured on your own machines. Save them once and the tools start from them instead of from examples.</p></div></div>' +
     (canStore ? '' : '<p class="error">This browser is not letting the page save anything, so these values will be gone when you close it.</p>') +
-    ['sheet', 'bend'].map(function (k) { return '<div class="shopblock"' + (k === 'sheet' && !Shop.CUTS ? ' hidden' : '') + '><h2>' + KINDS[k].title + '</h2><p class="dim">' + KINDS[k].used + '</p><div id="shop-' + k + '"></div><details id="shop-add-' + k + '"><summary>Add or edit</summary>' + formHtml(k) + '</details></div>'; }).join('') +
+    ['sheet', 'bend'].map(function (k) { return '<div class="shopblock"' + (k === 'sheet' && !Shop.CUTS ? ' hidden' : '') + '><h2>' + KINDS[k].title + '</h2><p class="dim">' + KINDS[k].used + '</p><div id="shop-' + k + '"></div><details class="k-fold" id="shop-add-' + k + '"><summary>Add or edit</summary>' + formHtml(k) + '</details></div>'; }).join('') +
     '<div class="shopblock"><h2>Machines and workshop</h2><p class="dim">Leave a box empty to keep the tool\'s own starting value.</p><form class="bench" id="shop-bench" novalidate>' +
     /* The saw and laser boxes, and the sheet list, stay hidden until something uses them (CUTS in shop.js). What was saved before is kept. */
     Shop.BENCH.filter(function (g) { return Shop.CUTS || !/Saw|Laser/.test(g[0]); }).map(function (g) {
       return '<fieldset><legend>' + esc(g[0]) + '</legend><div class="group">' + g[1].map(function (f) {
-        return '<label class="field"><span>' + esc(f[1]) + '</span><span class="control"><input type="number" step="any" inputmode="decimal" name="' + f[0] + '">' + (f[2] ? '<span class="unit">' + esc(f[2]) + '</span>' : '') + '</span><small class="origin bad"></small></label>';
+        return '<label class="field"><span>' + esc(f[1]) + '</span><span class="control k-field"><input type="number" step="any" inputmode="decimal" name="' + f[0] + '">' + (f[2] ? '<span class="unit">' + esc(f[2]) + '</span>' : '') + '</span><small class="origin bad"></small></label>';
       }).join('') + '</div></fieldset>';
     }).join('') + '</form></div>' +
     '<div class="shopblock"><h2>Move to another device</h2><p class="dim">Values are kept in this browser only. Copy the backup here, then paste it in the box on your phone or the shop computer. Restoring replaces what is saved there.</p>' +
-    '<div class="actions"><button type="button" id="shop-copy">Copy backup</button></div>' +
-    '<label class="field"><span>Paste a backup</span><span class="control"><textarea id="shop-paste" spellcheck="false"></textarea></span></label>' +
-    '<div class="actions"><button type="button" id="shop-restore">Restore</button><span class="origin" id="shop-restored" role="status"></span></div></div></section>');
+    '<div class="actions"><button type="button" class="k-btn" id="shop-copy">Copy backup</button></div>' +
+    '<label class="field"><span>Paste a backup</span><span class="control k-field"><textarea id="shop-paste" spellcheck="false"></textarea></span></label>' +
+    '<div class="actions"><button type="button" class="k-btn" id="shop-restore">Restore</button><span class="origin" id="shop-restored" role="status"></span></div></div></section>');
   function drawShop() {
     ['sheet', 'bend'].forEach(function (kind) {
       var K = KINDS[kind], list = shop[K.list], cols = Object.keys(K.spec);
       $('shop-' + kind).innerHTML = !list.length ? '<p class="empty">' + K.none + '</p>' : '<ul class="rows">' + list.map(function (r) {
         var on = shop.active[kind] === r.id;
         return '<li class="' + (on ? 'on' : '') + '"><div class="grow"><strong>' + esc(r.name) + '</strong><span>' + cols.filter(function (c) { return r[c] != null; }).map(function (c) { return esc(K.spec[c][0].replace(', measured', '')) + ' ' + sig(r[c], 5) + (K.spec[c][1] ? ' ' + K.spec[c][1] : ''); }).join(' · ') + '</span>' + (r.note ? '<span>' + esc(r.note) + '</span>' : '') + '</div>' +
-          '<div class="actions"><button type="button" data-use="' + kind + '" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' + (on ? 'In use' : 'Use') + '</button><button type="button" data-edit="' + kind + '" data-id="' + esc(r.id) + '">Edit</button><button type="button" data-remove="' + kind + '" data-id="' + esc(r.id) + '">Delete</button></div></li>';
+          '<div class="actions"><button type="button" class="k-btn" data-use="' + kind + '" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' + (on ? 'In use' : 'Use') + '</button><button type="button" class="k-btn" data-edit="' + kind + '" data-id="' + esc(r.id) + '">Edit</button><button type="button" class="k-btn" data-remove="' + kind + '" data-id="' + esc(r.id) + '">Delete</button></div></li>';
       }).join('') + '</ul>';
     });
     Array.prototype.forEach.call($('shop-bench').elements, function (el) { if (el.name && el !== document.activeElement) el.value = shop.bench[el.name] == null ? '' : shop.bench[el.name]; });
@@ -1896,7 +1895,7 @@
       undo = copyShop(); next = copyShop();
       next[KINDS[kind].list] = next[KINDS[kind].list].filter(function (r) { return r.id !== id; });
       changeShop(next);
-      $('shop-' + kind).insertAdjacentHTML('beforeend', '<p class="undo">Deleted. <button type="button" data-undo>Undo</button></p>');
+      $('shop-' + kind).insertAdjacentHTML('beforeend', '<p class="undo">Deleted. <button type="button" class="k-btn" data-undo>Undo</button></p>');
     }
     else if (b.hasAttribute('data-undo') && undo) { changeShop(undo); undo = null; }
     else if ((kind = b.getAttribute('data-clear'))) fillForm(kind, {});
@@ -2018,7 +2017,7 @@
         return '<tr><td class="wrap">' + esc(r.name) + '</td><td class="wrap">' + KIND[r.kind] + '. ' + esc(r.source) + '</td><td>' + show(r.want) + '</td><td>' + show(r.got) + '</td><td class="' + (r.pass ? 'good' : 'bad') + '">' + (r.pass ? 'Pass' : 'FAIL') + '</td></tr>';
       }).join('');
       return '<div class="checkblock" id="checks-' + t.id + '"><h2>' + (t.id === 'all' ? esc(t.name) : '<a href="#' + t.id + '">' + esc(t.part ? mainOf(t).name + ': ' + t.tab : t.name) + '</a>') + '</h2>' +
-        (rows ? '<div class="tablewrap"><table class="checks"><thead><tr><th>Check</th><th>Expected value comes from</th><th>Expected</th><th>Tool gives</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
+        (rows ? '<div class="tablewrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="checks"><thead><tr><th>Check</th><th>Expected value comes from</th><th>Expected</th><th>Tool gives</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
         (data.length ? '<ul class="datalist">' + data.map(function (d) { return '<li><span class="pill ' + PILL[d[0]][1] + '">' + PILL[d[0]][0] + '</span><span>' + esc(d[1]) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
     }).join('');
     var untested = TOOLS.filter(function (t) { return !byTool(t.id).length; }).map(function (t) { return t.name; });
