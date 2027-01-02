@@ -44,7 +44,7 @@
     $('errors').textContent = '';
     var big = files.filter(function (f) { return f.size > 150e6; }); big.forEach(function (f) { errorLine(f.name, 'This file is over 150 MB, which is too much to read in a browser.'); });
     files = files.filter(function (f) { return f.size <= 150e6; }); if (!files.length) return;
-    say('Reading ' + (files.length === 1 ? files[0].name : files.length + ' files') + '…' + (reader ? '' : ' The first time also loads the STEP reader, about 2 MB.'));
+    say('Reading ' + (files.length === 1 ? files[0].name : files.length + ' files') + '…' + (reader ? '' : ' The first time also loads the STEP reader, about 3 MB.'));
     Promise.all(files.map(function (f) { return f.arrayBuffer().then(function (d) { return { name: f.name, data: d }; }, function () { errorLine(f.name, 'The file could not be opened.'); return null; }); })).then(function (list) {
       list = list.filter(Boolean); if (!list.length) return say('');
       if (!reader) {

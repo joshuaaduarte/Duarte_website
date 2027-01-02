@@ -13,7 +13,7 @@
   function open(f) {
     if (!f) return; $('error').textContent = '';
     if (f.size > 150e6) return fail(f.name + ' is over 150 MB, which is too much to read in a browser.');
-    say('Reading ' + f.name + '…' + (worker ? '' : ' The first time also loads the STEP reader, about 2 MB.'));
+    say('Reading ' + f.name + '…' + (worker ? '' : ' The first time also loads the STEP reader, about 3 MB.'));
     f.arrayBuffer().then(function (d) {
       if (!worker) { worker = new Worker('../cut/worker.js'); worker.onmessage = got; worker.onerror = function () { worker.terminate(); worker = null; fail('The STEP reader stopped, most likely because the file is too complex for this device.'); }; }
       worker.postMessage({ type: 'read', raw: true, token: ++token, files: [{ name: f.name, data: d }] }, [d]);
