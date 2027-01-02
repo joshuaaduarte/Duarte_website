@@ -11,14 +11,14 @@
   var BENCH = [
     ['Saw', [['sawMm', 'Saw kerf', 'mm', 0.1, 20], ['sawIn', 'Same kerf in inches', 'in', 0.005, 1]]],
     ['Laser', [['bedW', 'Bed width', 'mm', 50, 3000], ['bedH', 'Bed height', 'mm', 50, 3000]]],
-    ['Workshop air', [['rhLo', 'Driest humidity', '% RH', 1, 99], ['rhHi', 'Dampest humidity', '% RH', 1, 99], ['temp', 'Temperature', '°C', -20, 60]]],
+    ['Workshop air', [['rhLo', 'Driest humidity', '% RH', 1, 99], ['rhHi', 'Dampest humidity', '% RH', 1, 99]]],
     ['Machining', [['spindle', 'Spindle top speed', 'rpm', 1, 200000]]]
   ];
   /* Which tool fields each stored value fills in. */
   var FILLS = {
     sheet: { t: ['kerf.t', 'coupon.t', 'box.t', 'hinge.t'], kerf: ['box.kerf', 'hinge.kerf'] },
     bend: { t: ['bend.t'], r: ['bend.r'], k: ['bend.k'] },
-    bench: { sawMm: ['sheet.kerf'], sawIn: ['cutlist.kerf'], rhLo: ['wood.lo', 'table.lo'], rhHi: ['wood.hi', 'table.hi'], temp: ['wood.temp'], spindle: ['feeds.max'] }
+    bench: { rhLo: ['table.lo'], rhHi: ['table.hi'], spindle: ['feeds.max'] }
   };
   /* Fields whose built-in example is a guess until it is measured. */
   var GUESSES = ['box.kerf', 'hinge.kerf', 'bend.k', 'flap.ma', 'battery.sleep', 'battery.act', 'battery.sec'];

@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const dir = 'dist/tools';
 const hash = createHash('sha256');
-for (const f of readdirSync(dir).sort()) if (f !== 'sw.js') hash.update(f).update(readFileSync(`${dir}/${f}`));
+for (const { name: f } of readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).sort((a, b) => (a.name < b.name ? -1 : 1))) if (f !== 'sw.js') hash.update(f).update(readFileSync(`${dir}/${f}`));
 const version = hash.digest('hex').slice(0, 10);
 const fonts = readdirSync('dist/fonts').map((f) => `/fonts/${f}`);
 let sw = readFileSync(`${dir}/sw.js`, 'utf8');
