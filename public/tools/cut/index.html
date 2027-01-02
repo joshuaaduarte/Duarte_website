@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cut layout · Joshua Duarte</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Drop in the STEP files of what you are building. It finds the flat parts, lays them out on plywood or laser sheet with the least waste, and says how much to buy or whether what you have is enough.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://www.joshuaduarte.com/tools/cut/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cut layout">
+<meta property="og:description" content="Drop in STEP files and see how much wood or laser sheet the build needs.">
+<meta property="og:url" content="https://www.joshuaduarte.com/tools/cut/">
+<meta property="og:image" content="https://www.joshuaduarte.com/og.png">
+<meta name="theme-color" content="#121110">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-latin-600-normal.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/controls.css">
+<script src="/controls.js" defer></script>
+<link rel="stylesheet" href="cut.css">
+<script>try{var p=localStorage.getItem('jd-paper');if(p==='vellum'||p==='blueprint')document.documentElement.dataset.paper=p}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" title="Back to joshuaduarte.com"><span class="mark" aria-label="Back to Joshua Duarte">← JD</span></a>
+  <a class="brand-name" href="/tools/">Toolbox</a>
+  <nav class="pair" aria-label="STEP file tools"><a href="/tools/face/">Laser file</a><a href="/tools/cut/" aria-current="page">Cut layout</a></nav>
+</header>
+<main>
+  <div class="head">
+    <h1>Cut layout</h1>
+    <p>Drop in the STEP files of what you are building. This finds every flat part, packs them onto sheets with the least waste, and tells you how much to buy or whether what you have is enough.</p>
+  </div>
+
+  <section class="k-drop drop" id="drop" aria-label="Add parts">
+    <input type="file" id="file" multiple hidden>
+    <div><button type="button" class="k-btn hot big" id="pick">Choose STEP files</button><span class="or">or drop them anywhere on this page</span></div>
+    <p class="dim try">No files handy? Try <button type="button" class="text" data-example="example-bookcase.step">a bookcase in plywood</button> or <button type="button" class="text" data-example="example-tray.step">a laser-cut desk tray</button>. Files are read on your own device and never sent anywhere.</p>
+    <p id="reading" role="status" hidden></p>
+    <ul id="errors" class="errors" role="alert"></ul>
+  </section>
+
+  <div class="cols" id="cols" hidden>
+    <div class="setup">
+      <section>
+        <div class="row-head"><h2 id="parts-title">Parts</h2><button type="button" class="k-btn quiet" id="clear">Clear all</button><div class="k-segs mini" id="units" role="group" aria-label="Units"><button type="button" class="k-seg" data-v="in">in</button><button type="button" class="k-seg" data-v="mm">mm</button></div></div>
+        <ul id="parts" class="parts"></ul>
+        <details class="k-fold" id="byhand"><summary>Add a part by hand</summary>
+          <form id="hand" class="hand" novalidate>
+            <label class="wide"><span>Name</span><input class="k-input" name="name" autocomplete="off" placeholder="Shelf"></label>
+            <label><span>Length</span><input class="k-input" name="w" autocomplete="off" data-num></label>
+            <label><span>Width</span><input class="k-input" name="h" autocomplete="off" data-num></label>
+            <label><span>Thickness</span><input class="k-input" name="t" autocomplete="off" data-num></label>
+            <label><span>How many</span><input class="k-input" name="qty" inputmode="numeric" value="1" autocomplete="off" data-num></label>
+            <button class="k-btn">Add part</button><p class="error" id="hand-error" role="alert"></p>
+          </form>
+        </details>
+        <details class="k-fold" id="out-box" hidden><summary id="out-title"></summary><ul id="out" class="parts"></ul></details>
+      </section>
+
+      <section>
+        <h2>How are you cutting it?</h2>
+        <div class="k-segs" id="cut" role="group" aria-label="How are you cutting it?">
+          <button type="button" class="k-seg" data-v="saw">Saw</button><button type="button" class="k-seg" data-v="laser">Laser</button><button type="button" class="k-seg" data-v="router">CNC or jigsaw</button>
+        </div>
+        <p class="dim" id="cut-note"></p>
+      </section>
+
+      <section>
+        <h2>What do you want to know?</h2>
+        <div class="k-segs" id="ask" role="group" aria-label="What do you want to know?">
+          <button type="button" class="k-seg" data-v="need">How much do I need?</button><button type="button" class="k-seg" data-v="have">Does it fit what I have?</button>
+        </div>
+        <div id="stock"></div>
+      </section>
+
+      <section>
+        <details class="k-fold" id="more"><summary>Blade, gaps and grain</summary><div class="more" id="settings"></div></details>
+      </section>
+    </div>
+
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <section class="notes">
+    <h2>What it does and does not do</h2>
+    <ul>
+      <li>Saw layouts only use cuts that run straight from edge to edge, so a table saw or track saw can make every one. Parts are treated as rectangles.</li>
+      <li>Laser and CNC layouts follow the real outline, so small parts can sit in the hollows and holes of bigger ones.</li>
+      <li>"Fewest possible" means arithmetic rules out fewer sheets. Without that line it is the best layout found, and a better one may exist. Press Keep looking to search longer.</li>
+      <li>Arcs and circles are written as true arcs, and other curves as short lines at most 0.03 mm off. Pockets, dadoes and bevels are not in the cut files, only cuts that go right through.</li>
+      <li>Cut files are at the drawn size. Kerf is only allowed for if you enter it above. Measure one cut part before you run a full sheet.</li>
+      <li>Store sheets vary. Some 2 × 4 ft project panels measure 23 ¾ × 47 ¾ in, which is what this uses. Measure yours and enter the real size if it is tight.</li>
+    </ul>
+    <p class="dim">STEP files are read by <a href="https://github.com/kovacsv/occt-import-js">occt-import-js</a> and Open CASCADE (<a href="lib/license.occt-import-js.txt">LGPL 2.1</a>). Outlines are combined with <a href="https://sourceforge.net/projects/jsclipper/">Clipper</a> (Boost license).</p>
+  </section>
+</main>
+<div class="over" id="over" hidden><p>Drop the STEP files to add their parts</p></div>
+<script src="lib/clipper.js"></script>
+<script src="parts.js"></script>
+<script src="nest.js"></script>
+<script src="files.js"></script>
+<script src="ui.js"></script>
+<script src="cut.js"></script>
+</body>
+</html>
