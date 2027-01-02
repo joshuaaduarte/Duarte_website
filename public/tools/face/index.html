@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Laser file from a STEP face · Joshua Duarte</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Open a STEP file, click the face you want cut, and download its outline at true size as an SVG or DXF for xTool and other laser software.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://www.joshuaduarte.com/tools/face/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Laser file from a STEP face">
+<meta property="og:description" content="Click a face, get a true-size SVG or DXF for the laser.">
+<meta property="og:url" content="https://www.joshuaduarte.com/tools/face/">
+<meta property="og:image" content="https://www.joshuaduarte.com/og.png">
+<meta name="theme-color" content="#121110">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-latin-600-normal.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="../cut/cut.css">
+<link rel="stylesheet" href="face.css">
+<script>try{var p=localStorage.getItem('jd-paper');if(p==='vellum'||p==='blueprint')document.documentElement.dataset.paper=p}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" title="Back to joshuaduarte.com"><span class="mark" aria-label="Back to Joshua Duarte">← JD</span></a>
+  <a class="brand-name" href="/tools/">Toolbox</a>
+  <nav class="pair" aria-label="STEP file tools"><a href="/tools/face/" aria-current="page">Laser file</a><a href="/tools/cut/">Cut layout</a></nav>
+</header>
+<main>
+  <div class="head">
+    <h1>Laser file from a STEP face</h1>
+    <p>Open a STEP file, click the face you want cut, and download its outline at true size. The SVG opens in xTool's software, and there is a DXF for everything else.</p>
+  </div>
+
+  <section class="drop" id="drop" aria-label="Open a file">
+    <input type="file" id="file" hidden>
+    <div><button type="button" class="main" id="pick">Choose a STEP file</button><span class="or">or drop it anywhere on this page</span></div>
+    <p class="dim">In Fusion, use File, Export and pick STEP. No file handy? <button type="button" class="text" id="example">Try a desk tray</button>. The file is read on your own device and never sent anywhere.</p>
+    <p id="reading" role="status" hidden></p>
+    <p id="error" class="error" role="alert"></p>
+  </section>
+
+  <div class="bench" id="bench" hidden>
+    <section class="view">
+      <div class="bar"><h2 id="file-name"></h2><label id="solo-box"><span>Show</span><select id="solo"></select></label></div>
+      <div class="stage"><canvas id="gl" tabindex="0" aria-label="3D view of the file. Drag to turn it and click a flat face to pick it. The list of faces below the picture does the same from the keyboard."></canvas><p id="hint">Click the face you want cut</p></div>
+      <div class="chips small" id="views"><button type="button" data-view="iso">Corner</button><button type="button" data-view="face">Straight at the face</button><button type="button" data-view="back">From behind</button></div>
+      <details><summary>Pick from a list</summary><select id="faces" aria-label="Flat faces, biggest first"></select></details>
+    </section>
+
+    <section class="out" id="out" aria-live="polite">
+      <h2 id="title">Pick a face</h2>
+      <p class="dim" id="facts"></p>
+      <div class="flat"><svg id="flat" role="img"></svg></div>
+      <div id="controls" hidden>
+        <p class="note" id="note" hidden></p>
+        <div class="seg" id="trace" role="group" aria-label="What to trace" hidden><button type="button" data-v="face">This face</button><button type="button" data-v="all">Only what goes right through</button></div>
+        <label class="kerf"><span>Kerf, mm</span><input id="kerf" inputmode="decimal" autocomplete="off"><small>Leave 0 for the exact drawn size. To measure it, cut a 20 mm square: kerf is the hole minus the piece, divided by two.</small></label>
+        <div class="get"><button type="button" class="main" id="svg">Download SVG for xTool</button><button type="button" id="dxf">Download DXF</button></div>
+        <p class="dim" id="check"></p>
+        <p class="dim"><button type="button" class="text" id="send">Add this part to the cut layout</button> to fit it on a sheet with others.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="notes">
+    <h2>What it does and does not do</h2>
+    <ul>
+      <li>Circles and arcs are written as true circles and arcs. Other curves become short lines at most 0.01 mm off.</li>
+      <li>Only flat faces can be picked. The line of a pocket or countersink is left out until you click it, since a laser would cut it right through. Only what goes right through traces the whole part instead.</li>
+      <li>In xTool's software, choose to keep the original size if it asks about scaling, and check the width and height against the ones shown here before you cut.</li>
+      <li>Fusion can also right-click a sketch and save it as DXF, if the shape is already a sketch.</li>
+    </ul>
+    <p class="dim">STEP files are read by <a href="https://github.com/kovacsv/occt-import-js">occt-import-js</a> and Open CASCADE (<a href="../cut/lib/license.occt-import-js.txt">LGPL 2.1</a>). Outlines are combined with <a href="https://sourceforge.net/projects/jsclipper/">Clipper</a> (Boost license).</p>
+  </section>
+</main>
+<div class="over" id="over" hidden><p>Drop the STEP file to open it</p></div>
+<script src="../cut/lib/clipper.js"></script>
+<script src="../cut/parts.js"></script>
+<script src="../cut/files.js"></script>
+<script src="view.js"></script>
+<script src="face.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+.bench { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 36px; margin-top: 32px; align-items: start; }
+.bench .bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 20px; margin-bottom: 12px; }
+.bench .bar h2 { margin: 0; overflow-wrap: anywhere; min-width: 0; } .bench .bar label { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+.stage { position: relative; background: var(--panel); border: 1px solid var(--line); }
+#gl { display: block; width: 100%; height: min(62vh, 620px); touch-action: none; cursor: grab; }
+#gl.over-face { cursor: pointer; } #gl.turning { cursor: grabbing; }
+#hint { position: absolute; left: 14px; bottom: 12px; margin: 0; padding: 6px 10px; background: var(--bg); color: var(--ink); font-size: 15px; pointer-events: none; }
+#views { margin: 12px 0 4px; }
+.flat { border: 1px solid var(--line); background: var(--panel); padding: 22px; margin: 14px 0 18px; }
+#flat { display: block; width: 100%; height: min(38vh, 380px); overflow: visible; }
+#flat .fill { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+#flat .line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+#flat .line.out { stroke: var(--dim); stroke-dasharray: 4 4; stroke-width: 1.5; }
+#flat .hit { fill: transparent; stroke: transparent; stroke-width: 16; vector-effect: non-scaling-stroke; cursor: pointer; }
+#flat .hole:hover .line { stroke: var(--ink); } #flat .hole:focus-visible { outline: none; } #flat .hole:focus-visible .line { stroke: var(--ink); stroke-width: 4; }
+.out h2 { font-size: clamp(30px, 3vw, 40px); margin: 0; } .out h2 em { font-style: normal; color: var(--accent); }
+.note { color: var(--warn); margin: 0 0 14px; }
+#trace { margin-bottom: 16px; }
+.kerf { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 14px; align-items: center; margin-bottom: 18px; } .kerf span { grid-column: 1 / -1; } .kerf small { color: var(--dim); font-size: 14px; line-height: 1.4; }
+.get { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+#check b { color: var(--ink); font-weight: 500; }
+@media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); gap: 26px; } #gl { height: 52vh; } .flat { padding: 16px; } .get button { flex: 1 1 100%; } .stage { margin: 0 20px 0 0; } }
