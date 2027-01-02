@@ -31,7 +31,7 @@ export function build(canvas) {
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.62;
   const key = new DirectionalLight(rgb(255, 244, 230), 2.1);
   key.position.set(-3, 5, 6);
   const rim = new DirectionalLight(rgb(160, 190, 255), 1.1);
@@ -212,9 +212,10 @@ float far=clamp(1.4-length(fwidth(g)),0.,1.);normal=normalize(normal-d*${depth.t
 
   // Shapes below follow Lucid's press photo of the unit taken apart and a visitor's photo of
   // one on show in the New York studio. x runs from the sand-cast gear housing to the other end.
-  const sand = (name = 'housing') => cast(mat(name, rgb(158, 150, 136), { metal: 0.55, rough: 0.6, cut: 'shell' }), 0.5);
-  const die = (name = 'housing') => cast(mat(name, rgb(150, 152, 153), { metal: 0.72, rough: 0.46, cut: 'shell' }), 0.22);
-  const ink = (name) => cast(mat(name, rgb(37, 37, 40), { metal: 0.45, rough: 0.42, cut: 'cover' }), 0.16);
+  const BOLTS = ({ x, l, w }) => [...[-0.47, -0.2, 0.09, 0.3, 0.47].flatMap((k) => [[x + k * l, -w / 2 + 0.02], [x + k * l, w / 2 - 0.02]]), ...[-0.5, 0.05, 0.55].flatMap((z) => [[x - l / 2 + 0.02, z], [x + l / 2 - 0.02, z]])];
+  const sand = (name = 'housing') => cast(mat(name, rgb(114, 112, 107), { metal: 0.6, rough: 0.56, cut: 'shell' }), 0.3);
+  const die = (name = 'housing') => cast(mat(name, rgb(112, 114, 117), { metal: 0.75, rough: 0.46, cut: 'shell' }), 0.22);
+  const ink = (name) => cast(mat(name, rgb(52, 52, 55), { metal: 0.45, rough: 0.42, cut: 'cover' }), 0.16);
   const order = (a, b) => [a, b].sort((p, q) => p - q);
   // A bolt ear: a rounded tab that grows out of the rim, with a hole through it.
   const ear = (r, size, hole, x1, x2) => {
@@ -230,51 +231,93 @@ float far=clamp(1.4-length(fwidth(g)),0.,1.);normal=normalize(normal-d*${depth.t
     return b;
   };
 
-  // Gear housing: a rough sand casting, open at both ends, with ears all round.
+  // Gear housing: a short sand casting. Long bolt posts run down it and carry the end cover.
+  const SPLIT = -0.74;
   const gearbox = part('housing');
+  const POSTS = [8, 52, 97, 140, 188, 231, 275, 318];
   {
     const alloy = sand();
-    add(gearbox, crisp2(spin([[-0.56, 1.04], [-0.56, 1.19], [-0.64, 1.19], [-0.7, 1.13], [-0.95, 1.16], [-1.2, 1.14], [-1.38, 1.07], [-1.42, 1.13], [-1.5, 1.13], [-1.5, 0.96], [-1.36, 0.96], [-1.34, 1], [-0.9, 1.04]])), alloy);
-    add(gearbox, crisp2(spin([[-1.508, 0.97], [-1.508, 1.1], [-1.49, 1.1], [-1.49, 0.97]])), mat('housing', rgb(196, 194, 188), { rough: 0.3, cut: 'shell' }));
-    many(gearbox, ear(1.18, 0.07, 0.034, -1.5, -1.37), alloy, turn([8, 52, 97, 140, 188, 231, 275, 318]));
-    many(gearbox, ear(1.15, 0.045, 0.02, -1.5, -1.4), alloy, turn([24, 68, 115, 158, 206, 250, 292, 338]));
-    many(gearbox, ear(1.23, 0.075, 0.036, -0.78, -0.56), alloy, turn([20, 58, 96, 134, 172, 210, 248, 286, 324]));
-    // Pads and webs, unevenly placed as on the real casting.
-    [[30, 0.5, 0.16], [75, 0.34, 0.2], [112, 0.46, 0.12], [150, 0.5, 0.18], [200, 0.4, 0.16], [262, 0.44, 0.2], [300, 0.5, 0.14], [345, 0.36, 0.18]].forEach(([d, l, w]) => {
+    add(gearbox, crisp2(spin([[SPLIT, 1.04], [SPLIT, 1.18], [-0.82, 1.18], [-0.86, 1.09], [-1.1, 1.1], [-1.38, 1.05], [-1.42, 1.12], [-1.5, 1.12], [-1.5, 0.96], [-1.36, 0.96], [-1.34, 1], [-0.9, 1.04]])), alloy);
+    add(gearbox, crisp2(spin([[-1.508, 0.97], [-1.508, 1.1], [-1.49, 1.1], [-1.49, 0.97]])), mat('housing', rgb(176, 174, 168), { rough: 0.3, cut: 'shell' }));
+    many(gearbox, ear(1.18, 0.07, 0.034, -1.5, -1.4), alloy, turn(POSTS));
+    many(gearbox, ear(1.15, 0.045, 0.02, -1.5, -1.42), alloy, turn([24, 68, 115, 158, 206, 250, 292, 338]));
+    many(gearbox, ear(1.2, 0.07, 0.03, -0.84, SPLIT), alloy, turn([20, 58, 96, 134, 172, 210, 248, 286, 324]));
+    many(gearbox, new CylinderGeometry(0.058, 0.066, 0.62, 20).rotateZ(Math.PI / 2), alloy, POSTS.map((d) => (o) => { const a = (d * Math.PI) / 180; o.position.set(-1.12, Math.cos(a) * 1.13, Math.sin(a) * 1.13); }));
+    many(gearbox, new BoxGeometry(0.5, 0.1, 0.035), alloy, around(16, 1.1, -1.08, 0.5));
+    [[30, 0.3, 0.16], [75, 0.34, 0.2], [112, 0.3, 0.12], [200, 0.3, 0.16], [262, 0.34, 0.2]].forEach(([d, l, w]) => {
       const a = (d * Math.PI) / 180;
-      block(l, 0.09, w, -1.02, Math.cos(a) * 1.15, Math.sin(a) * 1.15, alloy, gearbox, 0.035, a);
+      block(l, 0.09, w, -1.06, Math.cos(a) * 1.1, Math.sin(a) * 1.1, alloy, gearbox, 0.035, a);
     });
-    many(gearbox, new CylinderGeometry(0.075, 0.085, 0.1, 24), alloy, [45, 127, 282].map((d) => (o) => { const a = (d * Math.PI) / 180; o.position.set(-1.0, Math.cos(a) * 1.18, Math.sin(a) * 1.18); o.rotation.x = a; }));
-    // Oil port at the back, blue plug at the front.
-    block(0.24, 0.5, 0.22, -1.2, 1.18, -0.72, alloy, gearbox, 0.05);
-    block(0.3, 0.1, 0.28, -1.2, 1.44, -0.72, alloy, gearbox, 0.04);
+    // Black screw plugs on the flanks, the oil filler with its bright cap, and the blue connector.
+    const dark = mat('housing', rgb(20, 20, 22), { metal: 0.3, rough: 0.5 });
+    const steel = mat('housing', rgb(186, 186, 188), { rough: 0.25 });
+    const pot = cast(mat('housing', rgb(114, 112, 107), { metal: 0.55, rough: 0.56 }), 0.3);
+    const mount = (x, deg, r) => { const g = new Group(); const a = (deg * Math.PI) / 180; g.position.set(x, Math.cos(a) * r, Math.sin(a) * r); g.rotation.x = a; gearbox.add(g); return (geo, m, px, py, pz) => { const b = new Mesh(geo, m); b.position.set(px, py, pz); g.add(b); return b; }; };
+    [[-1.1, 296]].forEach(([x, d]) => { const put = mount(x, d, 1.1); put(new CylinderGeometry(0.13, 0.15, 0.1, 32), pot, 0, 0.03, 0); put(new CylinderGeometry(0.105, 0.115, 0.07, 32), dark, 0, 0.11, 0); put(new CylinderGeometry(0.035, 0.035, 0.02, 6), steel, 0, 0.14, 0); });
+    {
+      const put = mount(-1.14, 322, 1.06);
+      put(new CylinderGeometry(0.15, 0.2, 0.2, 32), pot, 0, 0.06, 0);
+      put(new CylinderGeometry(0.1, 0.1, 0.2, 32), steel, 0, 0.24, 0);
+      put(new CylinderGeometry(0.155, 0.155, 0.1, 40), steel, 0, 0.38, 0);
+      put(new CylinderGeometry(0.135, 0.135, 0.012, 40), mat('housing', rgb(120, 120, 122), { rough: 0.5 }), 0, 0.434, 0);
+    }
     const blue = mat('housing', rgb(28, 88, 186), { metal: 0, rough: 0.42 });
-    const dark = mat('housing', rgb(14, 16, 22), { metal: 0.2, rough: 0.7 });
-    const plug = new Group(); plug.position.set(-1.08, 1.13, 0.5); plug.rotation.x = 0.42; gearbox.add(plug);
-    const put = (g, m, x, y, z) => { const b = new Mesh(g, m); b.position.set(x, y, z); plug.add(b); return b; };
-    put(new CylinderGeometry(0.15, 0.17, 0.07, 32), alloy.clone(), 0, 0.04, 0).material.clippingPlanes = null;
-    parts.housing.mats.push(plug.children[0].material); plug.children[0].material.userData = { color: alloy.userData.color.clone() };
+    const put = mount(-1.16, 34, 1.07);
+    put(new CylinderGeometry(0.15, 0.18, 0.1, 32), pot, 0, 0.04, 0);
     put(new RoundedBoxGeometry(0.19, 0.2, 0.19, 3, 0.025), blue, 0, 0.17, 0);
     put(new RoundedBoxGeometry(0.24, 0.1, 0.24, 3, 0.03), blue, 0, 0.29, 0);
     put(new BoxGeometry(0.17, 0.02, 0.17), dark, 0, 0.335, 0);
-    const steel = mat('housing', rgb(170, 170, 172), { rough: 0.25 });
     [-0.19, 0.19].forEach((z) => put(new CylinderGeometry(0.036, 0.036, 0.05, 6), steel, 0, 0.09, z));
   }
 
-  // Motor housing: a die casting with a square deck on top that carries the inverter.
+  // Motor housing: one smooth casting, closed at the far end, with the inverter's deck on top.
+  const DECK = { x: 0.3, l: 2.24, w: 2.06 };
   const barrel = part('housing');
+  const webs = new Group(); // ribs on the inside of the closed end
   {
     const alloy = die();
-    add(barrel, crisp2(spin([[-0.55, 1.05], [-0.55, 1.17], [-0.46, 1.17], [-0.43, 1.11], [1.3, 1.11], [1.33, 1.16], [1.4, 1.16], [1.4, 0.98], [1.3, 0.98], [1.26, 1.05]])), alloy);
-    many(barrel, ear(1.2, 0.065, 0.03, -0.55, -0.43), alloy, turn([20, 58, 96, 134, 172, 210, 248, 286, 324]));
-    many(barrel, ear(1.22, 0.085, 0.045, 1.26, 1.4), alloy, turn([0, 62, 128, 232, 298]));
-    [-0.12, 0.26, 0.64, 1.0].forEach((x) => add(barrel, tube(x - 0.018, x + 0.018, 1.09, 1.145, 0.006), alloy));
-    many(barrel, new BoxGeometry(1.72, 0.07, 0.032), alloy, around(16, 1.125, 0.43, 0.2));
-    // The saddle: walls that rise from the barrel to the deck.
-    const wall = new Shape();
-    wall.moveTo(1.24, -0.98); wall.lineTo(1.24, 0.98); wall.lineTo(0.66, 0.9); wall.absarc(0, 0, 1.1, Math.atan2(0.9, 0.66), Math.atan2(-0.9, 0.66), true); wall.closePath();
-    [[-0.5, -0.42], [0.0, 0.05], [0.45, 0.5], [0.9, 0.95], [1.32, 1.4]].forEach(([a, b]) => add(barrel, push(wall, a, b), alloy));
-    block(2.0, 0.09, 2.06, 0.45, 1.265, 0, alloy, barrel, 0.03);
+    add(barrel, crisp2(spin([[SPLIT, 1.05], [SPLIT, 1.18], [-0.64, 1.18], [-0.6, 1.11], [-0.1, 1.13], [0.5, 1.12], [1.12, 1.08], [1.16, 1.1], [1.22, 1.1], [1.25, 1.06], [1.3, 1.06], [1.33, 1.14], [1.4, 1.14], [1.4, 0.98], [1.3, 0.98], [1.26, 1.03]])), alloy);
+    many(barrel, ear(1.2, 0.07, 0.03, SPLIT, -0.62), alloy, turn([20, 58, 96, 134, 172, 210, 248, 286, 324]));
+    many(barrel, new CylinderGeometry(0.062, 0.062, 0.24, 20).rotateZ(Math.PI / 2), alloy, [58, 96, 134, 172, 210, 248, 286].map((d) => (o) => { const a = (d * Math.PI) / 180; o.position.set(-0.56, Math.cos(a) * 1.18, Math.sin(a) * 1.18); }));
+    many(barrel, ear(1.17, 0.07, 0.035, 1.3, 1.4), alloy, turn([15, 75, 105, 135, 165, 195, 225, 255, 285, 345]));
+    // Two raised bands, flat pads and the little staple-shaped lugs, in rows round the barrel.
+    add(barrel, tube(0.86, 0.9, 1.08, 1.118, 0.008), alloy); add(barrel, tube(-0.44, -0.41, 1.1, 1.135, 0.008), alloy);
+    const pad = (x, l, w, h) => new RoundedBoxGeometry(l, h, w, 2, 0.02).translate(x, 0, 0);
+    const rows = [72, 112, 152, 208, 248, 288];
+    const at = (list, r) => list.map((d) => (o) => { const a = (d * Math.PI) / 180; o.position.set(0, Math.cos(a) * r, Math.sin(a) * r); o.rotation.x = a; });
+    many(barrel, pad(0.24, 0.17, 0.44, 0.05), alloy, at(rows.map((d) => d + 6), 1.13));
+    many(barrel, pad(0.98, 0.3, 0.42, 0.06), alloy, at([80, 130, 180, 230, 280], 1.085));
+    [0.02, 0.5].forEach((x) => {
+      many(barrel, pad(x, 0.17, 0.05, 0.09), alloy, at(rows.map((d) => d - 8), 1.14));
+      [-0.065, 0.065].forEach((k) => many(barrel, pad(x + k, 0.04, 0.2, 0.07), alloy, at(rows.map((d) => d - 3), 1.14)));
+    });
+    // The neck between barrel and deck: hollowed sides, end plates with holes, webs between.
+    const neck = (flank, low) => { const s = new Shape(); s.moveTo(1.3, -1); s.lineTo(1.3, 1); s.lineTo(1.2, 0.98); s.quadraticCurveTo(0.96, flank, low, 0.84); s.absarc(0, 0, 1.085, 0.86, -0.86, true); s.lineTo(low, -0.84); s.quadraticCurveTo(0.96, -flank, 1.2, -0.98); s.closePath(); return s; };
+    add(barrel, push(neck(0.8, 0.74), -0.7, 1.3), alloy);
+    [[-0.72, -0.64], [0.1, 0.14], [0.62, 0.66], [1.3, 1.38]].forEach(([a, b], i) => add(barrel, push(neck(i % 3 ? 0.9 : 0.97, 0.7), a, b), alloy));
+    many(barrel, new CylinderGeometry(0.075, 0.075, 0.02, 24).rotateZ(Math.PI / 2), mat('housing', rgb(14, 14, 15), { metal: 0.2, rough: 0.8 }), [[-0.725, 1.12, 0.8], [-0.725, 1.12, -0.8], [1.385, 1.12, 0.8], [1.385, 1.12, -0.8]].map((p) => (o) => o.position.set(...p)));
+    // The oil gallery: a tube cast into the shoulder on each side, with a boss at its end.
+    [-1, 1].forEach((s) => {
+      const bar = (r, l, x, y, z, tilt = 0) => { add(barrel, new CylinderGeometry(r, r, l, 24).rotateZ(Math.PI / 2 + tilt).translate(x, y, z), alloy); };
+      bar(0.085, 0.94, -0.18, 1.0, s * 0.86); bar(0.07, 0.34, 1.16, 0.84, s * 0.9); bar(0.03, 0.78, 0.66, 0.92, s * 0.9, 0.2);
+      add(barrel, new CylinderGeometry(0.1, 0.1, 0.16, 28).rotateX(Math.PI / 2).translate(0.3, 1.0, s * 0.92), alloy);
+      add(barrel, new CylinderGeometry(0.05, 0.05, 0.02, 24).rotateX(Math.PI / 2).translate(0.3, 1.0, s * 1.0), mat('housing', rgb(18, 18, 19), { metal: 0.3, rough: 0.6 }));
+    });
+    // Deck rim, scalloped where the inverter's bolts go in.
+    block(DECK.l, 0.07, DECK.w - 0.06, DECK.x, 1.305, 0, alloy, barrel, 0.015);
+    many(barrel, new CylinderGeometry(0.075, 0.055, 0.16, 20), alloy, BOLTS(DECK).map(([x, z]) => (o) => o.position.set(x, 1.265, z)));
+    // The closed end, with the far bearing in the middle.
+    const inner = mat('housing', rgb(104, 106, 108), { metal: 0.75, rough: 0.42, cut: 'shell' });
+    add(barrel, crisp2(spin([[0.872, 0.27], [0.872, 1.07], [0.9, 1.07], [0.9, 0.27]])), inner);
+    webs.position.x = 0.872; barrel.add(webs); webs.userData.part = 'housing';
+    const ring = (ri, ro, d) => { const r = new Mesh(tube(-d, 0, ri, ro, 0.01), inner); webs.add(r); };
+    ring(0.9, 0.93, 0.2); ring(0.66, 0.7, 0.28); ring(0.46, 0.52, 0.34); ring(0.27, 0.36, 0.4);
+    const ribs = new InstancedMesh(new BoxGeometry(0.22, 0.6, 0.03).translate(-0.11, 0.74, 0), inner, 16);
+    const o = new Object3D(); for (let i = 0; i < 16; i++) { o.rotation.x = (i / 16) * TAU; o.updateMatrix(); ribs.setMatrixAt(i, o.matrix); }
+    webs.add(ribs);
+    const nubs = new InstancedMesh(new CylinderGeometry(0.05, 0.05, 0.3, 20).rotateZ(Math.PI / 2).translate(-0.15, 0.58, 0), mat('housing', rgb(190, 190, 192), { rough: 0.3, cut: 'shell' }), 9);
+    for (let i = 0; i < 9; i++) { o.rotation.x = ((i + 0.3) / 9) * TAU; o.updateMatrix(); nubs.setMatrixAt(i, o.matrix); }
+    webs.add(nubs);
   }
 
   // End covers: black, with slanted pockets. The wheel side turns in the middle of them.
@@ -292,7 +335,7 @@ float far=clamp(1.4-length(fwidth(g)),0.,1.);normal=normalize(normal-d*${depth.t
     add(g, crisp2(spin([[s * from, 1.06], [s * from, 1.14], [s * (from + 0.1), 1.14], [s * (from + 0.13), 1.1], [s * (from + 0.13), 1.06]])), black);
     add(g, crisp2(spin([[s * (from + 0.05), 0.6], [s * (from + 0.05), 0.68], [s * (from + 0.19), 0.66], [s * (from + 0.19), 0.6]])), black);
     many(g, ear(1.13, 0.062, 0.012, ...order(s * from, s * (from + 0.1))), black, turn([15, 45, 75, 105, 135, 165, 195, 225, 255, 285, 315, 345]));
-    many(g, new CylinderGeometry(0.034, 0.034, 0.05, 20).rotateZ(Math.PI / 2), mat('housing', rgb(190, 190, 192), { rough: 0.28, cut: 'shell' }), around(12, 1.13, s * (from + 0.12), TAU / 24));
+    many(g, new CylinderGeometry(0.038, 0.038, 0.08, 20).rotateZ(Math.PI / 2), mat('housing', rgb(196, 156, 84), { metal: 0.95, rough: 0.28, cut: 'shell' }), around(12, 1.13, s * (from + 0.12), TAU / 24));
     return g;
   });
   // Ring gears: one pressed into the gear housing, the other carried by the far cover.
@@ -445,45 +488,108 @@ float far=clamp(1.4-length(fwidth(g)),0.,1.);normal=normalize(normal-d*${depth.t
     return { g, sun, carrier, planets, hub };
   });
 
-  // Inverter: a tall black box, a little narrower at the top, finned, on a bolted flange.
+  // Inverter, after Lucid's own pictures of it: a flat-topped black casting in steps, the gold
+  // heat exchanger standing off its near end on two pipes, and the orange plug in a back corner.
   const inverter = part('inverter');
   {
-    const black = cast(mat('inverter', rgb(34, 34, 37), { metal: 0.5, rough: 0.38 }), 0.14);
-    const edge = mat('inverter', rgb(120, 121, 122), { metal: 0.85, rough: 0.4 });
-    const gold = mat('inverter', rgb(196, 172, 122), { metal: 0.85, rough: 0.36 });
-    const bolt = mat('inverter', rgb(188, 188, 190), { rough: 0.28 });
-    const port = mat('inverter', rgb(214, 142, 74), { metal: 0.95, rough: 0.24 });
-    const orange = mat('inverter', rgb(240, 96, 28), { metal: 0, rough: 0.45 });
-    const box = (w, h, d, x, y, z, m, r = 0.03) => { const b = new Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m); b.position.set(x, y, z); inverter.add(b); return b; };
-    const rod = (r, l, x, y, z, m, axis = 'y', sides = 24) => { const c = new Mesh(new CylinderGeometry(r, r, l, sides), m); if (axis === 'x') c.rotation.z = Math.PI / 2; if (axis === 'z') c.rotation.x = Math.PI / 2; c.position.set(x, y, z); inverter.add(c); return c; };
-    const X = 0.45;
-    box(2.0, 0.07, 2.06, X, 1.345, 0, black, 0.02); box(1.98, 0.03, 2.04, X, 1.31, 0, edge, 0.01);
-    const shell = box(1.78, 0.9, 1.82, X, 1.82, 0, black, 0.07);
-    { const p = shell.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 - 0.07 * (p.getY(i) / 0.9 + 0.5); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } shell.geometry.computeVertexNormals(); }
-    for (let i = 0; i < 26; i++) { const z = -0.74 + i * 0.0592; box(z > -0.12 && z < 0.12 ? 0.9 : 1.5, 0.05, 0.022, z > -0.12 && z < 0.12 ? X + 0.28 : X, 2.285, z, black, 0.006); }
-    // Gussets down the sides, bolts round the flange and on the lid.
-    for (let i = 0; i < 9; i++) [-1, 1].forEach((s) => { const w = box(0.03, 0.3, 0.1, X - 0.8 + i * 0.2, 1.5, s * 0.93, black, 0.01); w.rotation.x = s * -0.22; });
-    for (let i = 0; i < 5; i++) [-1, 1].forEach((s) => box(0.09, 0.3, 0.03, X + s * 0.91, 1.5, -0.6 + i * 0.3, black, 0.01));
-    for (let i = 0; i < 6; i++) [-1, 1].forEach((s) => { rod(0.06, 0.13, X - 0.9 + i * 0.36, 1.35, s * 1.02, black); rod(0.034, 0.05, X - 0.9 + i * 0.36, 1.43, s * 1.02, bolt, 'y', 6); });
-    for (let i = 0; i < 4; i++) [-1, 1].forEach((s) => { rod(0.06, 0.13, X + s * 0.99, 1.35, -0.6 + i * 0.4, black); rod(0.034, 0.05, X + s * 0.99, 1.43, -0.6 + i * 0.4, bolt, 'y', 6); });
-    [[-0.78, -0.8], [0, -0.82], [0.78, -0.8], [-0.78, 0.8], [0, 0.82], [0.78, 0.8]].forEach(([x, z]) => { box(0.12, 0.3, 0.07, X + x, 2.14, z * 1.05, black, 0.02); rod(0.032, 0.05, X + x, 2.3, z * 1.05, bolt, 'y', 6); });
-    // On the near end: the pale metal cover plate with four ears, and two coolant ports.
-    const end = X - 0.89;
-    box(0.13, 0.42, 1.0, end - 0.07, 1.95, -0.28, gold, 0.06);
-    box(0.03, 0.27, 0.72, end - 0.14, 1.95, -0.28, gold, 0.012);
-    [[0.2, -0.72], [0.2, 0.12], [-0.2, -0.72], [-0.2, 0.16]].forEach(([y, z]) => { rod(0.075, 0.1, end - 0.05, 1.95 + y * 1.1, -0.28 + (z + 0.28), gold, 'x'); rod(0.036, 0.04, end - 0.11, 1.95 + y * 1.1, z, bolt, 'x', 6); });
-    rod(0.055, 0.3, end - 0.1, 1.9, 0.48, port, 'x'); rod(0.072, 0.07, end - 0.2, 1.9, 0.48, port, 'x', 6); rod(0.072, 0.07, end - 0.02, 1.9, 0.48, port, 'x', 6);
-    rod(0.055, 0.22, end + 0.02, 2.3, 0.62, port); rod(0.075, 0.06, end + 0.02, 2.36, 0.62, port, 'y', 6);
-    rod(0.1, 0.7, end - 0.04, 1.56, 0.2, black, 'z');
-    // High-voltage plug, at the back as on the real one.
-    rod(0.2, 0.05, X + 0.6, 1.96, -0.92, orange, 'z', 40); box(0.3, 0.26, 0.24, X + 0.6, 1.96, -1.02, orange, 0.05);
-    [-0.1, 0, 0.1].forEach((z) => box(0.05, 0.5, 0.05, 0.66, 1.1, -0.3 + z * 1.4, port, 0.008));
+    const black = cast(mat('inverter', rgb(42, 42, 46), { metal: 0.5, rough: 0.4 }), 0.1);
+    const satin = mat('inverter', rgb(34, 34, 37), { metal: 0.4, rough: 0.42 });
+    const hole = mat('inverter', rgb(6, 6, 7), { metal: 0, rough: 0.9 });
+    const brass = mat('inverter', rgb(172, 152, 112), { metal: 0.92, rough: 0.33 });
+    const zinc = mat('inverter', rgb(196, 160, 92), { metal: 0.95, rough: 0.28 });
+    const steel = mat('inverter', rgb(186, 186, 188), { rough: 0.28 });
+    const copperish = mat('inverter', rgb(214, 142, 74), { metal: 0.95, rough: 0.22 });
+    const orange = mat('inverter', rgb(245, 128, 20), { metal: 0, rough: 0.42 });
+    const white = mat('inverter', rgb(232, 226, 212), { metal: 0, rough: 0.5 });
+    const put = (g, m, x = 0, y = 0, z = 0) => { const b = new Mesh(g, m); b.position.set(x, y, z); inverter.add(b); return b; };
+    const box = (w, h, d, x, y, z, m, r = 0.02) => put(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m, x, y, z);
+    const rod = (r, l, x, y, z, m, axis = 'y', sides = 28, r2 = r) => { const c = put(new CylinderGeometry(r2, r, l, sides), m, x, y, z); if (axis === 'x') c.rotation.z = Math.PI / 2; if (axis === 'z') c.rotation.x = Math.PI / 2; return c; };
+    const lots = (g, m, spots) => many(inverter, g, m, spots.map((p) => (o) => { o.position.set(p[0], p[1], p[2]); if (p[3]) o.rotation.y = p[3]; }));
+    // A slab: an outline in x, z raised from y1 to y2, drawn in a little toward the top.
+    const slab = (line, y1, y2, m = black) => {
+      const s = new Shape(); line.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); s.closePath();
+      const e = 0.018;
+      const g = new ExtrudeGeometry(s, { depth: y2 - y1 - 2 * e, bevelEnabled: true, bevelSize: e, bevelThickness: e, bevelOffset: -e, bevelSegments: 3 }).rotateX(-Math.PI / 2).translate(0, y1 + e, 0);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const k = 1 - 0.035 * (p.getY(i) - 1.38); p.setX(i, DECK.x + (p.getX(i) - DECK.x) * k); p.setZ(i, p.getZ(i) * k); }
+      g.computeVertexNormals();
+      return put(g, m);
+    };
+    const [x1, x2] = [DECK.x - DECK.l / 2, DECK.x + DECK.l / 2];
+    // Foot, then the steps of the body. The corner at the back is cut out for the plug.
+    box(DECK.l, 0.045, DECK.w, DECK.x, 1.362, 0, black, 0.012);
+    lots(new CylinderGeometry(0.075, 0.075, 0.05, 24), black, BOLTS(DECK).map(([x, z]) => [x, 1.364, z]));
+    lots(new CylinderGeometry(0.046, 0.046, 0.06, 24), zinc, BOLTS(DECK).map(([x, z]) => [x, 1.41, z]));
+    lots(new CylinderGeometry(0.022, 0.022, 0.064, 6), hole, BOLTS(DECK).map(([x, z]) => [x, 1.412, z]));
+    slab([[x1 + 0.07, -0.95], [0.98, -0.95], [0.98, -0.74], [x2 - 0.05, -0.74], [x2 - 0.05, 0.95], [x1 + 0.07, 0.95]], 1.38, 1.98);
+    slab([[x1 + 0.3, -0.955], [0.54, -0.955], [0.54, -0.9], [0.98, -0.9], [0.98, -0.74], [x2 - 0.05, -0.74], [x2 - 0.05, 0.5], [0.62, 0.5], [0.62, 0.95], [x1 + 0.3, 0.95]], 1.96, 2.38);
+    slab([[x1 + 0.07, -0.95], [x1 + 0.34, -0.95], [x1 + 0.34, 0.1], [x1 + 0.07, 0.1]], 1.96, 2.18);
+    slab([[0.6, 0.46], [x2 - 0.05, 0.46], [x2 - 0.05, 0.95], [0.6, 0.95]], 1.96, 2.16);
+    // Lid: a fine-ribbed band between two plain margins, a lug at each corner.
+    lots(new BoxGeometry(1.66, 0.02, 0.016), satin, Array.from({ length: 27 }, (_, i) => [DECK.x + 0.09, 2.385, -0.52 + i * 0.036]));
+    [[x1 + 0.38, -0.86], [x1 + 0.38, 0.84], [x2 - 0.12, -0.66], [x2 - 0.12, 0.42]].forEach(([x, z]) => {
+      rod(0.085, 0.42, x, 2.19, z, black, 'y', 28, 0.085); rod(0.1, 0.045, x, 2.41, z, black); rod(0.042, 0.05, x, 2.412, z, hole);
+    });
+    // Blades that stiffen the walls: a few tall ones behind, a close row of spikes in front.
+    const blade = (h, out, thick) => { const s = new Shape(); s.moveTo(0, 0); s.lineTo(out, 0); s.lineTo(0, h); s.closePath(); return new ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2).rotateY(-Math.PI / 2); };
+    lots(blade(0.42, 0.09, 0.022), black, [0.84, 0.53, 0.36, -0.21, -0.62].map((x) => [x, 1.38, -0.93, Math.PI]));
+    lots(blade(0.4, 0.085, 0.07), black, Array.from({ length: 10 }, (_, i) => [x1 + 0.3 + i * 0.19, 1.38, 0.93]));
+    lots(blade(0.34, 0.08, 0.022), black, [-0.7, -0.42, -0.14, 0.14, 0.42, 0.7].map((z) => [x2 - 0.06, 1.38, z, Math.PI / 2]));
+    // The vertical strip with four holes, and a small bracket below the recessed panel.
+    box(0.08, 0.98, 0.05, 0.1, 1.87, -0.945, satin, 0.012);
+    lots(new CylinderGeometry(0.016, 0.016, 0.012, 16).rotateX(Math.PI / 2), hole, [1.62, 1.8, 1.96, 2.12, 2.28].map((y) => [0.1, y, -0.971]));
+    lots(new RoundedBoxGeometry(0.03, 0.13, 0.03, 2, 0.01), black, [[0.9, 2.05, -0.9], [0.62, 2.05, -0.9]]);
+    // High-voltage plug: an upright diamond plate, a square shroud, white blades inside.
+    {
+      const px = 1.17; const py = 1.86; const pz = -0.76;
+      const s = new Shape(); [[0, 0.37], [0.17, 0.22], [0.18, -0.22], [0, -0.37], [-0.18, -0.22], [-0.17, 0.22]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath();
+      put(new ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.01, bevelSegments: 3 }), orange, px, py, pz - 0.04);
+      [[0, 0.16, 0.32, 0.03], [0, -0.16, 0.32, 0.03], [0.15, 0, 0.03, 0.33], [-0.15, 0, 0.03, 0.33]].forEach(([x, y, w, h]) => box(w, h, 0.22, px + x, py + y, pz - 0.14, orange, 0.012));
+      [[0, 0.17, 0.35, 0.03], [0, -0.17, 0.35, 0.03], [0.165, 0, 0.03, 0.36], [-0.165, 0, 0.03, 0.36]].forEach(([x, y, w, h]) => box(w, h, 0.03, px + x, py + y, pz - 0.22, orange, 0.01));
+      box(0.27, 0.29, 0.02, px, py, pz - 0.05, mat('inverter', rgb(120, 44, 10), { metal: 0, rough: 0.7 }), 0.005);
+      box(0.06, 0.24, 0.16, px - 0.05, py, pz - 0.13, white, 0.01);
+      [0.1, 0.035, -0.035, -0.1].forEach((y) => box(0.17, 0.034, 0.2, px, py + y, pz - 0.15, white, 0.01));
+      [0.28, -0.28].forEach((y) => rod(0.026, 0.05, px, py + y, pz - 0.05, hole, 'z'));
+      rod(0.075, 0.2, x2 - 0.05, 2.25, -0.82, satin, 'z'); rod(0.05, 0.21, x2 - 0.05, 2.25, -0.82, hole, 'z');
+    }
+    // Heat exchanger: a flange with four ears, a deep box, a recessed face with a raised rim.
+    {
+      const fx = -1.1; const cz = -0.42; const cy = 2.08; const [w, h] = [1.36, 0.58];
+      const round = (Type, a, b, r) => { const s = new Type(); s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5); return s; };
+      // Shape x is height here, shape y is z.
+      const plate = (s, a, b, e, m = brass) => put(push(s, a, b, e), m, 0, cy, cz);
+      plate(round(Shape, h / 2 + 0.03, w / 2 + 0.03, 0.12), fx - 0.025, fx + 0.025, 0.006);
+      const ears = [[0.34, -0.36], [0.34, 0.46], [-0.35, -0.6], [-0.35, 0.6]];
+      ears.forEach(([y, z]) => {
+        const s = new Shape(); const up = Math.sign(y);
+        s.moveTo(y - up * 0.16, z - 0.17); s.quadraticCurveTo(y - up * 0.04, z - 0.1, y, z - 0.085); s.absarc(y + up * 0.01, z, 0.085, -Math.PI / 2, Math.PI / 2, up < 0); s.quadraticCurveTo(y - up * 0.04, z + 0.1, y - up * 0.16, z + 0.17); s.closePath();
+        plate(s, fx - 0.025, fx + 0.025, 0.006);
+        rod(0.045, 0.07, fx - 0.05, cy + y + up * 0.01, cz + z, steel, 'x'); rod(0.022, 0.074, fx - 0.052, cy + y + up * 0.01, cz + z, hole, 'x', 6);
+        rod(0.075, 0.12, fx + 0.07, cy + y + up * 0.01, cz + z, satin, 'x');
+      });
+      plate(round(Shape, h / 2 - 0.01, w / 2 - 0.01, 0.1), fx - 0.44, fx - 0.02, 0.02);
+      const rim = round(Shape, h / 2 - 0.02, w / 2 - 0.02, 0.1); rim.holes.push(round(Path, h / 2 - 0.045, w / 2 - 0.045, 0.08)); plate(rim, fx - 0.465, fx - 0.43, 0.006);
+      [[1, -1], [-1, 1]].forEach(([a, b]) => { const s = round(Shape, 0.095, 0.085, 0.04); put(push(s, fx - 0.458, fx - 0.43, 0.006), brass, 0, cy + a * (h / 2 - 0.135), cz + b * (w / 2 - 0.125)); rod(0.014, 0.01, fx - 0.462, cy + a * (h / 2 - 0.12), cz + b * (w / 2 - 0.12), hole, 'x'); });
+      [[1, 1], [-1, -1]].forEach(([a, b]) => put(push(round(Shape, 0.06, 0.022, 0.02), fx - 0.45, fx - 0.43, 0.004), brass, 0, cy + a * (h / 2 - 0.13), cz + b * (w / 2 - 0.1)));
+      // Pipes back to the body, each with a hose collar.
+      [-0.78, 0.04].forEach((z) => { rod(0.1, 0.72, -0.78, 2.2, z, satin, 'x'); rod(0.13, 0.07, -0.98, 2.2, z, satin, 'x'); rod(0.118, 0.05, -0.9, 2.2, z, satin, 'x', 12); });
+      box(0.3, 0.5, 1.1, -0.95, 1.92, -0.35, satin, 0.05); box(0.2, 0.36, 0.5, -0.9, 1.56, 0.1, satin, 0.03);
+    }
+    // Near end, beside it: the block with two copper fittings, and the fat black tube under it.
+    box(0.26, 0.62, 0.5, x1 - 0.04, 1.72, 0.66, black, 0.04);
+    rod(0.075, 0.22, x1 - 0.2, 2.24, 0.52, copperish, 'x'); rod(0.105, 0.1, x1 - 0.2, 2.24, 0.52, copperish, 'x', 6); rod(0.095, 0.05, x1 - 0.31, 2.24, 0.52, copperish, 'x'); rod(0.06, 0.02, x1 - 0.33, 2.24, 0.52, hole, 'x'); box(0.2, 0.24, 0.24, x1 - 0.0, 2.2, 0.52, black, 0.03);
+    rod(0.06, 0.34, -1.02, 2.02, 0.42, copperish, 'z'); rod(0.085, 0.08, -1.02, 2.02, 0.36, copperish, 'z', 6); rod(0.072, 0.05, -1.02, 2.02, 0.5, copperish, 'z'); box(0.24, 0.2, 0.14, -0.95, 2.0, 0.62, black, 0.03);
+    rod(0.15, 1.02, -1.16, 1.6, -0.08, satin, 'z', 40); rod(0.158, 0.04, -1.16, 1.6, 0.3, black, 'z', 40);
+    // Underneath: cooling channels and the three bars that feed the stator.
+    lots(new BoxGeometry(1.7, 0.05, 0.05), mat('inverter', rgb(92, 93, 95), { rough: 0.4 }), Array.from({ length: 9 }, (_, i) => [DECK.x + 0.1, 1.325, -0.64 + i * 0.16]));
+    [-0.14, 0, 0.14].forEach((z) => box(0.05, 0.5, 0.05, 0.66, 1.1, z - 0.3, copperish, 0.008));
   }
 
   // Where each part goes when the unit is pulled apart, in shaft order.
-  const slide = [[covers[0], -4.4], [gearbox, -3.05], [trains[0].g, -3.2], [stator, -1.9], [cooling, -1.3], [rotor, 0.35], [diff, 2], [barrel, 3.45], [trains[1].g, 4.4], [covers[1], 5.4]];
+  // The near cover goes right out of the picture, so the gears behind it can be seen.
+  const slide = [[covers[0], -9], [gearbox, -2.75], [trains[0].g, -2.85], [stator, -1.55], [cooling, -0.7], [rotor, 0.95], [diff, 2.5], [barrel, 4.1], [trains[1].g, 5.85], [covers[1], 5.95]];
 
-  const state = { rpm: 0, bend: 0, open: 0, cut: 1, chosen: '', yaw: -0.62, pitch: 0.2, left: 0, right: 0 };
+  const state = { rpm: 0, bend: 0, open: 0, cut: 1, chosen: '', yaw: -0.62, pitch: 0.2, held: false, left: 0, right: 0 };
   const angle = { rotor: 0.3, left: 0.3, right: 0.3 };
   const live = { open: -1, cut: 1, bend: 0, yaw: -0.62, pitch: 0.2 };
   const smooth = (t) => t * t * (3 - 2 * t);
@@ -494,7 +600,8 @@ float far=clamp(1.4-length(fwidth(g)),0.,1.);normal=normalize(normal-d*${depth.t
     const t = smooth(live.open); const wide = smooth(live.cut) * (1 - t); const whole = wide < 0.015;
     Object.values(cap).forEach((m) => { m.visible = !whole; });
     slide.forEach(([g, x]) => { g.position.x = x * t; });
-    inverter.position.set(3.45 * t, 0.7 * t, 0);
+    inverter.position.set(4.1 * t, 0.95 * t, 0);
+    webs.scale.x = Math.max(0.02, t); webs.visible = t > 0.02;
     Object.values(wedges).forEach((w) => {
       const mid = -8;
       const [a, b] = [mid + (w.from - mid) * wide, mid + (w.to - mid) * wide].map((d) => (d * Math.PI) / 180);
@@ -514,14 +621,16 @@ float far=clamp(1.4-length(fwidth(g)),0.,1.);normal=normalize(normal-d*${depth.t
   }
   function place() {
     const t = smooth(live.open);
+    // Pulled apart, the camera comes close, so the near end looms and the far end recedes.
+    camera.fov = 17 + 15 * t; camera.updateProjectionMatrix();
     const tan = Math.tan((camera.fov * Math.PI) / 360);
-    const half = 1.9 + (6.4 - 1.9) * t; const tall = 1.95 + 1.15 * t;
+    const half = 1.9 + 3.6 * t; const tall = 1.95 + 0.42 * t;
     const c = Math.abs(Math.cos(live.yaw)); const s = Math.abs(Math.sin(live.yaw));
     const wide = half * c + 1.25 * s;
     const near = half * s;
-    const d = Math.max(tall / tan, wide / (tan * camera.aspect)) + near * 0.62;
+    const d = Math.max(tall / tan, wide / (tan * camera.aspect)) + near * (0.62 - 0.12 * t);
     camera.position.set(0, 0.5 + d * Math.sin(live.pitch), d * Math.cos(live.pitch));
-    camera.lookAt(0, 0.56 + 0.2 * t, 0);
+    camera.lookAt(-0.1 * t, 0.56 - 0.14 * t, 0);
     unit.rotation.y = -live.yaw;
   }
 
@@ -531,7 +640,7 @@ float far=clamp(1.4-length(fwidth(g)),0.,1.);normal=normalize(normal-d*${depth.t
     for (let i = 0; i < SLOTS; i++) {
       const wave = Math.cos(POLES * ((i + 0.5) * step - angle.rotor));
       const hot = glow * Math.max(0, wave) ** 1.5; const cold = glow * Math.max(0, -wave) ** 1.5;
-      tint.setRGB((0.62 + 2.6 * hot - 0.3 * cold) * on, (0.235 + 1.1 * hot - 0.12 * cold) * on, (0.1 + 0.22 * hot - 0.03 * cold) * on);
+      tint.setRGB((0.62 + 1.5 * hot - 0.3 * cold) * on, (0.235 + 0.62 * hot - 0.12 * cold) * on, (0.1 + 0.22 * hot - 0.03 * cold) * on);
       coils.forEach((c) => c.setColorAt(i, tint));
     }
     coils.forEach((c) => { c.instanceColor.needsUpdate = true; });
@@ -539,11 +648,13 @@ float far=clamp(1.4-length(fwidth(g)),0.,1.);normal=normalize(normal-d*${depth.t
 
   function tick(dt) {
     const ease = (from, to, rate) => from + (to - from) * (1 - Math.exp(-dt * rate));
-    if (live.open < 0) { live.open = state.open; live.cut = state.cut; }
+    if (live.open < 0) { live.open = state.open; live.cut = state.cut; live.yaw = state.yaw; }
     const go = dt / 1.25;
     live.open += Math.max(-go, Math.min(go, state.open - live.open));
     live.cut += Math.max(-go, Math.min(go, state.cut - live.cut));
-    live.yaw = ease(live.yaw, state.yaw, 9);
+    // A long turn goes at a steady pace, unless a hand is doing the turning.
+    const reach = state.held ? 99 : dt * 1.9; const to = ease(live.yaw, state.yaw, 9) - live.yaw;
+    live.yaw += Math.max(-reach, Math.min(reach, to));
     live.pitch = ease(live.pitch, state.pitch, 9);
     live.bend = ease(live.bend, state.bend, 7);
     glow = ease(glow, 0.25 + 0.75 * Math.min(1, state.rpm / 9000), 6);

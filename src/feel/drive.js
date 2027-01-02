@@ -8,6 +8,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 760px)');
 const TOP = 20000;
 const IDLE = 1500;
+const WHOLE = -2.55; // the side Lucid shows it from
 
 const WORDS = {
   '': 'Hold the button and watch the middle. The copper lights up, the rotor chases it, and the gears slow it all down for the wheels.',
@@ -71,10 +72,10 @@ if (box && canvas) {
     shown = true;
     model.state.cut = on ? 1 : 0;
     inside.textContent = on ? 'See the outside' : 'See inside';
-    if (!model.state.open) model.state.yaw = on ? -0.62 : -1;
+    if (!model.state.open) model.state.yaw = on ? -0.62 : WHOLE;
     wake();
   };
-  const reveal = () => { if (model && !shown && seen) { shown = true; setTimeout(() => { if (model && !model.state.cut && !model.state.open) cut(true); }, 1600); } };
+  const reveal = () => { if (model && !shown && seen) { shown = true; setTimeout(() => { if (model && !model.state.cut && !model.state.open) cut(true); }, 2400); } };
 
   const choose = (name) => {
     if (!model) return;
@@ -90,7 +91,7 @@ if (box && canvas) {
       const { build } = await import('./drive-model.js');
       model = build(canvas);
       model.state.rpm = calm.matches ? 0 : IDLE;
-      Object.assign(model.state, { cut: calm.matches ? 1 : 0, yaw: calm.matches ? -0.62 : -1 });
+      Object.assign(model.state, { cut: calm.matches ? 1 : 0, yaw: calm.matches ? -0.62 : WHOLE });
       if (!calm.matches) inside.textContent = 'See inside';
       model.tick(0.016);
       canvas.addEventListener('webglcontextlost', () => { model = null; box.classList.remove('live'); box.classList.add('still'); });
@@ -126,9 +127,10 @@ if (box && canvas) {
   apart.addEventListener('click', () => {
     if (!model) return;
     const open = !model.state.open;
-    model.state.open = open ? 1 : 0;
+    shown = true;
+    model.state.open = open ? 1 : 0; model.state.pitch = open ? 0.12 : 0.2;
     inside.hidden = open;
-    model.state.yaw = open ? (narrow.matches ? -0.95 : -0.7) : model.state.cut ? -0.62 : -1;
+    model.state.yaw = open ? (narrow.matches ? -1 : -0.88) : model.state.cut ? -0.62 : WHOLE;
     steered = false;
     apart.textContent = open ? 'Put it together' : 'Take it apart';
     speak(); wake();
@@ -140,6 +142,7 @@ if (box && canvas) {
   let grab = null;
   canvas.addEventListener('pointerdown', (e) => {
     if (!model || e.button) return;
+    model.state.held = true;
     grab = { x: e.clientX, y: e.clientY, yaw: model.state.yaw, pitch: model.state.pitch, moved: false };
     canvas.setPointerCapture(e.pointerId);
   });
@@ -154,7 +157,7 @@ if (box && canvas) {
   });
   canvas.addEventListener('pointerup', (e) => {
     if (grab && !grab.moved) { const name = model?.pick(e.clientX, e.clientY); if (name) choose(name); else if (model?.state.chosen) choose(model.state.chosen); }
-    grab = null;
+    grab = null; if (model) model.state.held = false;
   });
-  canvas.addEventListener('pointercancel', () => { grab = null; });
+  canvas.addEventListener('pointercancel', () => { grab = null; if (model) model.state.held = false; });
 }
