@@ -10,7 +10,7 @@
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px; align-items: end">
 <p style="margin: 0; font-size: 22px; line-height: 1.45; color: #F2EFE8; max-width: 640px">Seven things I made away from work. They say as much about how I build as the engineering does.</p>
-<p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">Pick a piece to see what it is made of, what I used, and which of my shop calculators would help you make your own.</p>
+<p style="margin: 0; font-size: 16px; color: #A49F96; max-width: 536px">Pick a piece to see what it is made of and what I used.</p>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid #5A564F; border-left: 1px solid #5A564F">
@@ -43,7 +43,7 @@
 <div style="border-top: 1px solid #5A564F">
 <sc-if value="{{ sel.mat }}"><div class="mtr"><span>Material</span><span>{{ sel.mat }}</span></div></sc-if>
 <sc-if value="{{ sel.tools }}"><div class="mtr"><span>Tools</span><span>{{ sel.tools }}</span></div></sc-if>
-<sc-if value="{{ sel.hasTb }}"><div class="mtr"><span>From the toolbox</span><span><a href="/tools/">{{ sel.tb }} →</a> <span style="color: #A49F96">{{ sel.tbn }}</span></span></div></sc-if>
+<sc-if value="{{ sel.hasTb }}"><div class="mtr"><span>From the toolbox</span><span><a href="/tools/#stitch">{{ sel.tb }} →</a> <span style="color: #A49F96">{{ sel.tbn }}</span></span></div></sc-if>
 </div>
 <div style="display: flex; gap: 8px; margin-top: auto">
 <button type="button" class="mchip" onClick="{{ prev }}" disabled="{{ only }}" aria-label="Prev piece">← Prev</button>

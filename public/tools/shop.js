@@ -11,17 +11,19 @@
   var BENCH = [
     ['Saw', [['sawMm', 'Saw kerf', 'mm', 0.1, 20], ['sawIn', 'Same kerf in inches', 'in', 0.005, 1]]],
     ['Laser', [['bedW', 'Bed width', 'mm', 50, 3000], ['bedH', 'Bed height', 'mm', 50, 3000]]],
-    ['Workshop air', [['rhLo', 'Driest humidity', '% RH', 1, 99], ['rhHi', 'Dampest humidity', '% RH', 1, 99], ['temp', 'Temperature', '°C', -20, 60]]],
+    ['Workshop air', [['rhLo', 'Driest humidity', '% RH', 1, 99], ['rhHi', 'Dampest humidity', '% RH', 1, 99]]],
     ['Machining', [['spindle', 'Spindle top speed', 'rpm', 1, 200000]]]
   ];
+  /* Turn on when the cut layout page is live: it reads sheets (t, kerf), sawMm, bedW and bedH from the same saved data. */
+  var CUTS = false;
   /* Which tool fields each stored value fills in. */
   var FILLS = {
-    sheet: { t: ['kerf.t', 'coupon.t', 'box.t', 'hinge.t'], kerf: ['box.kerf', 'hinge.kerf'] },
+    sheet: {},
     bend: { t: ['bend.t'], r: ['bend.r'], k: ['bend.k'] },
-    bench: { sawMm: ['sheet.kerf'], sawIn: ['cutlist.kerf'], rhLo: ['wood.lo', 'table.lo'], rhHi: ['wood.hi', 'table.hi'], temp: ['wood.temp'], spindle: ['feeds.max'] }
+    bench: { rhLo: ['table.lo'], rhHi: ['table.hi'], spindle: ['feeds.max'] }
   };
   /* Fields whose built-in example is a guess until it is measured. */
-  var GUESSES = ['box.kerf', 'hinge.kerf', 'bend.k', 'flap.ma', 'battery.sleep', 'battery.act', 'battery.sec'];
+  var GUESSES = ['bend.k', 'flap.ma', 'battery.sleep', 'battery.act', 'battery.sec'];
 
   var number = function (x, lo, hi) {
     if (typeof x === 'string') x = x.trim() === '' ? NaN : Number(x);
@@ -65,7 +67,7 @@
     if (out.bends.some(function (r) { return r.id === act.bend; })) out.active.bend = act.bend;
     return out;
   }
-  /* The tool fields that the stored values fill in, as {'box.kerf': 0.12, ...}. */
+  /* The tool fields that the stored values fill in, as {'bend.k': 0.42, ...}. */
   function fills(d) {
     var out = {}, put = function (values, map) { for (var k in map) if (values && values[k] != null) map[k].forEach(function (f) { out[f] = values[k]; }); };
     var pick = function (list, id) { return list.filter(function (r) { return r.id === id; })[0]; };
@@ -77,6 +79,6 @@
   function fromBackup(s) {
     try { var o = JSON.parse(String(s).trim()); return o && o.toolbox === 1 && o.shop ? clean(o.shop) : null; } catch (e) { return null; }
   }
-  var api = { SHEET: SHEET, BEND: BEND, BENCH: BENCH, FILLS: FILLS, GUESSES: GUESSES, clean: clean, row: row, problem: problem, fills: fills, toBackup: toBackup, fromBackup: fromBackup };
+  var api = { CUTS: CUTS, SHEET: SHEET, BEND: BEND, BENCH: BENCH, FILLS: FILLS, GUESSES: GUESSES, clean: clean, row: row, problem: problem, fills: fills, toBackup: toBackup, fromBackup: fromBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Shop = api;
 })(typeof window !== 'undefined' ? window : this);

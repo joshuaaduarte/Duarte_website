@@ -448,3 +448,19 @@ details.extra > summary:hover { color: var(--accent); }
 .keys[hidden] { display: none; }
 .tile .was.same { color: var(--dim); }
 .keys button { display: grid; place-items: center; text-align: center; flex: 1 1 auto; min-width: 34px; min-height: 44px; padding: 0 2px; font: 500 16px/1 var(--body); }
+
+/* Materials library */
+.chip { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font: 600 13px/1 var(--body); font-style: normal; color: #fff; flex: none; vertical-align: -3px; }
+.chip.c0 { border: 1px solid #8b8375; color: var(--dim); } .chip.c1 { background: #e07a3a; color: #191512; } .chip.c2 { background: #3a6fe0; } .chip.c3 { background: #3cb0a0; color: #191512; } .chip.c4 { background: #a8459f; }
+svg .t-badge { font: 600 13px var(--body); fill: #fff; } svg .mat { fill: none; }
+table.mats td, table.mats th { white-space: nowrap; } table.mats .dim { color: var(--dim); }
+table.mats td:first-child, table.mats th:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+.matpick { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 15px/1.25 var(--body); cursor: pointer; }
+.matpick small { display: block; font: 400 14px/1.25 var(--body); color: var(--dim); white-space: normal; max-width: 150px; } .matpick:hover span { color: var(--accent); }
+.matkey { margin: 10px 0 14px; color: var(--dim); font-size: 15px; } .matwords { margin: 0 0 24px; padding-left: 18px; } .matwords li { margin: 6px 0; } .matwords b { font-weight: 600; }
+figure { position: relative; } .tip { position: absolute; z-index: 3; pointer-events: none; padding: 8px 10px; background: #0f0e0d; border: 1px solid var(--line); color: var(--dim); font: 400 14px/1.6 var(--body); white-space: nowrap; }
+.tip b { color: var(--ink); font-weight: 600; } .tip .chip { margin-right: 7px; width: 16px; height: 16px; font-size: 11px; }
+@media (max-width: 700px) { .matpick small { max-width: 130px; } }
+table.lib th button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: #6d6558; text-underline-offset: 4px; }
+table.lib th[aria-sort] button { color: var(--accent); } table.lib td, table.lib th { padding-left: 7px; padding-right: 7px; } table.lib td:first-child, table.lib th:first-child { padding-left: 12px; }
+.shopblock[hidden] { display: none; }

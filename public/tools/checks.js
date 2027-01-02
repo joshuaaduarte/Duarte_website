@@ -97,10 +97,7 @@
 
   /* ---- structures ---- */
   check('stack', 'hand', 'RSS of ±0.1 and ±0.05', '√(0.01 + 0.0025)', function () { return C.stack([{ nominal: 10, tol: 0.1, sign: 1 }, { nominal: 4, tol: 0.05, sign: -1 }]).rss; }, 0.111803, 1e-6);
-  check('beam', 'hand', 'Steel bar 20 × 20, 1 m between supports, 100 N at centre (mm)', 'P L³ / 48 E I with I = 13 333 mm⁴', function () { return C.beam('ss-point', 100, 1000, 200000, C.section('rect', 20, 20).I).deflection; }, 0.78125, 1e-6);
-  check('beam', 'hand', 'Second moment of a 50 × 40 tube (mm⁴)', 'π (50⁴ − 40⁴) / 64', function () { return C.section('tube', 50, 40).I; }, 181132.5, 0.1);
   check('press', 'hand', 'Steel on steel, Ø25 in Ø50 hub, 35 µm interference (MPa)', 'Same-material closed form: E δ / (2 d) × (1 − (d/D)²)', function () { return C.pressFit(25, 50, 0, 0.035, 20, 200000, 0.29, 200000, 0.29, 0.12).pressure; }, 105, 1e-6);
-  check('spring', 'hand', '1 mm wire, 10 mm mean diameter, 10 coils, G = 79.3 GPa (N/mm)', 'G d⁴ / (8 D³ n)', function () { return C.springRate(1, 10, 10, 79300); }, 0.99125, 1e-6);
   check('bend', 'hand', 'Allowance for 2 mm sheet, 2 mm radius, 90°, K 0.4 (mm)', 'π/2 × (2 + 0.4 × 2)', function () { return C.bend(2, 2, 90, 0.4).allowance; }, 4.39823, 1e-5);
 
   /* ---- shop ---- */
@@ -115,54 +112,10 @@
 
   /* ---- wood ---- */
   [[30, 6.2], [50, 9.2], [65, 12.0], [80, 16.0]].forEach(function (r) {
-    check('wood', 'ref', 'Moisture content of wood at 70 °F and ' + r[0] + ' % humidity', 'USDA Wood Handbook, table 4-2, ' + SEARCHED, function () { return C.emc(r[0], 21.11); }, r[1], 0.06);
+    check('table', 'ref', 'Moisture content of wood at 70 °F and ' + r[0] + ' % humidity', 'USDA Wood Handbook, table 4-2, ' + SEARCHED, function () { return C.emc(r[0], 21.11); }, r[1], 0.06);
   });
-  check('wood', 'ref', 'Red oak coefficients, radial and tangential', 'USDA Wood Handbook table 13-5 as quoted by several references, ' + SEARCHED, function () { return C.WOODS.redoak[1] * 1e5 + C.WOODS.redoak[2]; }, 158.00369, 1e-9);
-  check('wood', 'hand', '12 in flatsawn red oak from 6 to 10 % moisture (in)', '12 × 0.00369 × 4', function () { return C.woodMove(12, 0.00369, 6, 10); }, 0.17712, 1e-9);
-  check('miter', 'ref', 'Crown with 38° spring angle, 90° corner: miter', 'Miter saw crown charts: 31.62°, ' + SEARCHED, function () { return C.compoundMiter(38, 90).miter; }, 31.62, 0.005);
-  check('miter', 'ref', 'Crown with 38° spring angle, 90° corner: bevel', 'Miter saw crown charts: 33.86° (some print 33.85°), ' + SEARCHED, function () { return C.compoundMiter(38, 90).bevel; }, 33.86, 0.01);
-  check('miter', 'hand', 'Flat hexagonal frame: miter', '30°, half of the 60° turn', function () { return C.compoundMiter(90, 120).miter; }, 30, 1e-9);
-  check('miter', 'hand', 'Square box with upright sides: bevel', '45°', function () { return C.compoundMiter(0, 90).bevel; }, 45, 1e-9);
-  check('shelf', 'hand', 'Oak shelf 800 × 250 × 19 mm with 300 N spread evenly (mm)', '5 W L³ / (384 E I), E = 12.5 GPa', function () { return C.beam('ss-udl', 300, 800, 12500, C.section('rect', 250, 19).I).deflection; }, 1.1198, 1e-3);
-  check('cutlist', 'prop', 'No board is over-filled and every part is placed', 'Sum of cuts and kerfs on each board', function () {
-    var r = C.cutList(96, 0.125, [{ length: 30, qty: 4 }, { length: 22.5, qty: 4 }, { length: 16, qty: 6 }, { length: 9.25, qty: 8 }]);
-    var placed = 0, ok = r.boards.every(function (b) { placed += b.cuts.length; return b.cuts.reduce(function (a, c) { return a + c; }, 0) + 0.125 * (b.cuts.length - 1) <= 96 + 1e-9; });
-    return ok && placed === 22 ? 1 : 0;
-  }, 1);
-  check('cutlist', 'hand', 'Four 600 parts from 2400 stock with a 3 mm kerf (boards)', 'Kerf pushes the fourth part onto a second board', function () { return C.cutList(2400, 3, [{ length: 600, qty: 4 }]).boards.length; }, 2);
-  check('fraction', 'hand', '0.3125 in as a fraction', '5/16', function () { var f = C.fraction(0.3125, 64); return f.num * 100 + f.den; }, 516);
-  check('fraction', 'hand', '2 ft 3 1/2 in, in inches', '27.5', function () { return C.parseInches('2\' 3 1/2"'); }, 27.5);
-
-  /* ---- laser ---- */
-  function inside(pts, x, y) {
-    var c = false;
-    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) if ((pts[i][1] > y) !== (pts[j][1] > y) && x < (pts[j][0] - pts[i][0]) * (y - pts[i][1]) / (pts[j][1] - pts[i][1]) + pts[i][0]) c = !c;
-    return c;
-  }
-  /* Put the flat panels together in space and count the points that are in no panel, or in more than one. */
-  function assemblyFaults(w, d, h, t, finger, lid) {
-    var P = {}, bad = 0, N = 41;
-    C.boxPanels(w, d, h, t, finger, lid).panels.forEach(function (p) { P[p.name] = p.pts; });
-    var axis = function (len) { var a = [t * 0.31, t * 0.77, len - t * 0.31, len - t * 0.77]; for (var i = 0; i < N; i++) a.push((i + 0.4137) * len / N); return a; };
-    axis(w).forEach(function (x) { axis(d).forEach(function (y) { axis(h).forEach(function (z) {
-      var shell = x < t || x > w - t || y < t || y > d - t || z > h - t || (lid && z < t); /* z runs down from the top edge */
-      if (!shell) return;
-      var n = 0;
-      if (y < t && inside(P.Front, x, z)) n++;
-      if (y > d - t && inside(P.Back, x, z)) n++;
-      if (x < t && inside(P.Left, y, z)) n++;
-      if (x > w - t && inside(P.Right, y, z)) n++;
-      if (z > h - t && inside(P.Bottom, x, y)) n++;
-      if (lid && z < t && inside(P.Lid, x, y)) n++;
-      if (n !== 1) bad++;
-    }); }); });
-    return bad;
-  }
-  [[false, 120, 80, 60, 3], [true, 200, 150, 90, 6], [false, 75, 75, 75, 4.5], [true, 61, 143, 38, 3.2]].forEach(function (b) {
-    check('box', 'prop', 'A ' + b[1] + ' × ' + b[2] + ' × ' + b[3] + ' box' + (b[0] ? ' with lid' : '') + ' goes together with no gap or overlap (faulty points)', 'Panels assembled in software and sampled at more than 20 000 points in the walls. Each must be inside exactly one panel.', function () { return assemblyFaults(b[1], b[2], b[3], b[4], 10, b[0]); }, 0);
-  });
-  check('box', 'prop', 'Kerf offset grows a 10 mm square by 1 mm per side to 144 mm²', 'Offsetting a square outward', function () { return C.polygonArea(C.offsetRectilinear([[0, 0], [10, 0], [10, 10], [0, 10]], 1)); }, 144, 1e-9);
-
+  check('table', 'ref', 'Red oak coefficients, radial and tangential', 'USDA Wood Handbook table 13-5 as quoted by several references, ' + SEARCHED, function () { return C.WOODS.redoak[1] * 1e5 + C.WOODS.redoak[2]; }, 158.00369, 1e-9);
+  check('table', 'hand', '12 in flatsawn red oak from 6 to 10 % moisture (in)', '12 × 0.00369 × 4', function () { return C.woodMove(12, 0.00369, 6, 10); }, 0.17712, 1e-9);
 
   /* ---- added with the second round of research ---- */
   [['g', [-4, -5, -6, -9, -10, -12, -14, -15, -17, -18, -20], 'hi'], ['k', [9, 10, 12, 18, 21, 25, 28, 33, 36, 40, 45], 'hi'], ['m', [12, 15, 18, 25, 30, 35, 40, 46, 52, 57, 63], 'hi'],
@@ -186,34 +139,11 @@
   check('grr', 'hand', 'Distinct categories in the same study', '1.41 × 1.10456 / 0.30575 = 5.09, rounded down', function () { return tool('grr', {}, 'Distinct'); }, 5);
   check('oring', 'ref', 'Squeeze of a 0.103 in ring in a gland 0.081 to 0.083 in deep (%)', 'Published groove chart: 17 to 24 % with tolerances, ' + SEARCHED, function () { return C.oring(2.616, 50, 50, 2.083, 3.62).squeeze * 100; }, 20.5, 3.5);
   check('oring', 'hand', 'Fill of a 0.139 in ring in a 0.112 × 0.1895 in gland (%)', 'π/4 × 0.139² / (0.112 × 0.1895)', function () { return C.oring(0.139, 2, 2, 0.112, 0.1895).fill * 100; }, 71.5, 0.05);
-  check('hinge', 'ref', 'Strips for 3 mm sheet, 3 mm strips, 0.2 mm kerf, 90° bend', 'Published lattice hinge example: 23, ' + SEARCHED, function () { return C.hingeLinks(3, 3, 0.2, 90); }, 23);
-  check('sheet', 'prop', '200 random jobs: no overlap, nothing off the sheet, kerf kept, no part lost (faults)', 'Every pair of parts on every sheet compared', function () {
-    var seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, bad = 0;
-    for (var k = 0; k < 200; k++) {
-      var kerf = rnd() * 4, parts = [], want = 0;
-      for (var i = 0; i < 4; i++) { var q = 1 + Math.floor(rnd() * 5); want += q; parts.push({ w: 40 + rnd() * 500, h: 40 + rnd() * 500, qty: q, name: '' + i }); }
-      var r = C.sheetLayout(1200, 800, kerf, parts, k % 2 === 0), got = 0;
-      r.sheets.forEach(function (s) {
-        got += s.length;
-        s.forEach(function (a, i) {
-          if (a.x < 0 || a.y < 0 || a.x + a.w > 1200 + 1e-6 || a.y + a.h > 800 + 1e-6) bad++;
-          for (var j = i + 1; j < s.length; j++) { var b = s[j]; if (a.x < b.x + b.w + kerf - 1e-6 && b.x < a.x + a.w + kerf - 1e-6 && a.y < b.y + b.h + kerf - 1e-6 && b.y < a.y + a.h + kerf - 1e-6) bad++; }
-        });
-      });
-      if (got !== want) bad++;
-    }
-    return bad;
-  }, 0);
-  check('sheet', 'hand', 'Eight 600 × 600 parts from 2440 × 1220 with a 3 mm kerf (sheets)', '4 × 603 = 2412 across, 2 × 603 = 1206 down', function () { return tool('sheet', { parts: '600 x 600 x 8', w: 2440, h: 1220, kerf: 3 }, 'Sheets'); }, 1);
 
   /* ---- whole-tool checks for tools that had none ---- */
-  check('thermal', 'hand', '100 mm of aluminium from 20 to 80 °C (µm)', '23.6 × 0.1 × 60', function () { return tool('thermal', { len: 100, t0: 20, t1: 80, a: 'al', b: 'steel' }, 'Aluminium'); }, 142, 0.5);
   check('circle', 'hand', 'Neighbour distance for 6 holes on a 60 mm circle (mm)', 'A hexagon\'s side equals its radius', function () { return tool('circle', { n: 6, pcd: 60 }, 'Hole to hole'); }, 30, 1e-6);
   check('drive', 'hand', 'Power at 0.4 N·m and 300 rpm (W)', '0.4 × 300 × 2π / 60', function () { return tool('drive', { t: 0.4, rpm: 300 }, 'Power'); }, 12.6, 0.05);
   check('drive', 'hand', 'Thrust of an 8 mm lead screw at 0.4 N·m and 35 % (N)', '2π × 0.4 × 0.35 / 0.008', function () { return tool('drive', { t: 0.4, rpm: 300, ratio: 1, lead: 8, eff: 35 }, 'thrust'); }, 110, 0.5);
-  check('kerf', 'hand', 'Kerf from a 19.86 piece and a 20.15 hole (mm)', '(20.15 − 19.86) / 2', function () { return tool('kerf', { drawn: 20, part: 19.86, hole: 20.15 }, 'Kerf'); }, 0.145, 1e-9);
-  check('coupon', 'hand', 'Narrowest slot for 3 mm sheet starting 0.3 below (mm)', '3 − 0.3', function () { return tool('coupon', { t: 3, start: 0.3 }, 'Slots'); }, 2.7, 1e-9);
-  check('shelf', 'hand', 'Tool result for a 32 × 10 × 3/4 in red oak shelf with 60 lb (in)', '5 W L³ / (384 E I) with E = 1.813 Mpsi and I = 0.3516 in⁴', function () { return tool('shelf', { u: 'in', span: 32, depth: 10, thick: 0.75, mat: 'redoak', load: 60, lu: 'lbf', ends: 'ss' }, 'when loaded'); }, 0.040, 0.0006);
 
   /* ---- every tool, abused ---- */
   check('all', 'prop', 'Every tool, preset and field survives blank, zero, negative, huge and tiny input (failures)', 'More than 1000 runs. A tool must give a result or a plain message, never a crash, NaN or undefined.', function () {
@@ -248,22 +178,6 @@
     return worst;
   }, 0, 1e-9);
 
-  /* ---- wood joints ---- */
-  check('joint', 'ref', 'Slope of 1:8 in degrees', 'Popular Woodworking dovetail layout article: 7.1, ' + SEARCHED, function () { return tool('joint', { ratio: 8 }, 'Slope'); }, 7.1);
-  check('joint', 'ref', 'Slope of 1:6 in degrees', 'Popular Woodworking dovetail layout article: 9.5, ' + SEARCHED, function () { return tool('joint', { ratio: 6 }, 'Slope'); }, 9.5);
-  check('joint', 'hand', 'Tail width at the end: 120 mm board, 3 tails, 6 mm half pins, 8 mm pins (mm)', '(120 − 2 × 6 − 2 × 8) / 3', function () { return tool('joint', {}, 'Tail at'); }, 30.7, 1e-9);
-  check('joint', 'prop', 'Tails and pins fill the board exactly, with no overlap, at the end and at the baseline (failures)', '360 layouts', function () {
-    var bad = 0;
-    [60, 120, 300].forEach(function (w) { [1, 2, 3, 5].forEach(function (n) { [3, 6].forEach(function (h) { [4, 8, 12].forEach(function (g) { [6, 7, 8].forEach(function (q) { [6, 12].forEach(function (t) {
-      var d = C.dovetail(w, n, h, g, t, q);
-      if (!(d.base > 0)) return;
-      var atEnd = 2 * h + (n - 1) * g + n * d.end, atBase = 2 * d.halfBase + (n - 1) * d.pinBase + n * d.base, m = d.marks, last = m[n - 1];
-      if (Math.abs(atEnd - w) > 1e-9 || Math.abs(atBase - w) > 1e-9 || Math.abs(w - last[1] - h) > 1e-9 || Math.abs(w - last[3] - d.halfBase) > 1e-9) bad++;
-      for (var i = 1; i < n; i++) if (m[i][0] <= m[i - 1][1] || m[i][2] <= m[i - 1][3]) bad++;
-    }); }); }); }); }); });
-    return bad;
-  }, 0);
-
   /* ---- projects ---- */
   check('flap', 'ref', '28BYJ-48 half steps per turn, from its gear teeth', 'Published count of the opened gearbox: 4075.7728, ' + SEARCHED, function () { return tool('flap', { micro: 2, n: 2 }, 'Steps per flap') * 2; }, 4075.7728, 0.002);
   check('flap', 'hand', 'Steps per flap, 40 flaps, 2048 steps', '2048 / 40', function () { return tool('flap', { motor: 'byj64' }, 'Steps per flap'); }, 51.2);
@@ -287,7 +201,26 @@
   }, 0);
   check('bookcase', 'hand', 'Clear height: 60 in tall, 3 in kick, 4 shelves, 0.72 in boards (in)', '(60 − 3 − 6 × 0.72) / 5', function () { return tool('bookcase', {}, 'Clear height'); }, 10.54, 0.005);
   check('table', 'hand', 'Long apron: 44 in top, 1 in overhang, 1.75 in legs, 1 in tenons (in)', '44 − 2 − 3.5 + 2', function () { return C.apronTable(44, 22, 0.875, 17, 1.75, 1, 1).long; }, 40.5);
-  check('table', 'prop', 'Top movement matches the Wood movement tool (difference, in)', 'Same board in both tools', function () { return tool('table', {}, 'Top moves') - tool('wood', { w: 22, sp: 'walnut', cut: 't', lo: 30, hi: 65, temp: 21 }, 'Seasonal'); }, 0, 1e-9);
+  check('table', 'hand', 'A 22 in walnut top, 30 to 65 % humidity (in)', '22 × 0.00274 × (12.0 − 6.2)', function () { return tool('table', {}, 'Top moves'); }, 22 * 0.00274 * (12.0 - 6.2), 0.01);
+  check('materials', 'hand', '6061-T6 stretch at 300 MPa, past yield (%)', '300 / 68900 + 0.002 × (300 / 276)^27.13, worked in Python', function () { return 100 * C.strainAt(C.material('6061'), 300); }, 2.3567, 0.001);
+  check('materials', 'hand', '304 stretch at 250 MPa (%)', 'the same curve worked in Python', function () { return 100 * C.strainAt(C.material('304'), 250); }, 0.64957, 0.0005);
+  check('materials', 'hand', 'Polycarbonate stress at 3 % strain (MPa)', 'the rising curve worked in Python', function () { return C.stressAt(C.material('pc'), 0.03); }, 53.589, 0.005);
+  check('materials', 'hand', 'Where 7075-T6 starts to neck (%)', 'Peak load of a power-law metal found by search in Python', function () { var m = C.material('7075'); return 100 * C.neckStrain({ sy: m.sy, su: m.su, E: m.E, el: 99 }); }, 9.958, 0.002);
+  check('materials', 'ref', 'Necking strain estimated for 2024-T3, against the published hardening exponent of 2024-T4 (%)', 'Kalpakjian lists n = 0.16, which gives e^0.16 − 1 = 17.4', function () { var m = C.material('2024'); return 100 * C.neckStrain({ sy: m.sy, su: m.su, E: m.E, el: 99 }); }, 17.4, 1);
+  check('materials', 'hand', 'A36 beam against 6061-T6 for the same stiffness (times the weight)', '(7.85 / √200) / (2.70 / √68.9)', function () { return C.jobWeight(C.material('a36'), 'bendstiff') / C.jobWeight(C.material('6061'), 'bendstiff'); }, 1.70648, 0.0001);
+  check('materials', 'prop', 'Every curve starts at the published stiffness, passes through yield and the peak, and never falls before it (failures)', 'All materials, 200 points each', function () {
+    var bad = 0; C.MATERIALS.forEach(function (m) {
+      var q = C.curveOf(m), last = 0, i, s;
+      if (Math.abs(C.stressAt(m, 1e-5) / 1e-5 / 1000 / m.E - 1) > 0.02) bad++;
+      if (!m.ey && Math.abs(C.strainAt(m, m.sy) - m.sy / m.E / 1000 - 0.002) > 1e-9) bad++;
+      if (Math.abs(C.stressAt(m, q.peak) - m.su) > 0.01 * m.su || q.end < q.peak - 1e-12) bad++;
+      for (i = 1; i <= 200; i++) { s = C.stressAt(m, q.peak * i / 200); if (!(s >= last - 1e-6 && s <= m.su * 1.0001)) bad++; last = s; }
+    }); return bad;
+  }, 0);
+  check('materials', 'prop', 'Every material has its numbers in a sensible range, and every doubt points at a real value (failures)', 'E, density, strength order, stretch', function () {
+    var bad = 0; C.MATERIALS.forEach(function (m) { if (!(m.E > 0.1 && m.E < 250 && m.rho > 0.8 && m.rho < 10 && m.su > 0 && (!m.sy || m.sy <= m.su))) bad++; m.q.split(' ').forEach(function (x) { if (x && x !== 'n' && m[x] == null) bad++; }); }); return bad;
+  }, 0);
+  check('bookcase', 'hand', 'Sag of the example shelf after years (in)', '1.8 × 5 W L³ / (384 E I): W = 57.3 lb, L = 30.56 in, E = 1.160 Mpsi, I = 0.350 in⁴', function () { return tool('bookcase', {}, 'Sag with'); }, 0.0944, 0.0006);
   check('journal', 'hand', 'Outside height for a 140 mm notebook (mm)', '140 + 2 × (3.5 + 2)', function () { return C.journal(90, 140, 14, 1.6, 3.5, 2, 55).h; }, 151);
   check('journal', 'prop', 'Width equals the length of the leather traced round the notebook (difference, mm)', 'Path at mid-thickness added up in 20,000 pieces', function () {
     var r = 0.8, side = 90 + 5.5, len = 2 * side + 14, n = 10000, x = r, y = 0;
@@ -315,8 +248,8 @@
     all.concat(Shop.GUESSES).forEach(function (p) { p = p.split('.'); var t = TOOLS.filter(function (x) { return x.id === p[0]; })[0]; if (!t || !fieldsOf(t).some(function (f) { return f.id === p[1] && !f.options; })) miss++; });
     return miss;
   }, 0);
-  check('shop', 'hand', 'The sheet in use sets the kerf in the box tool (mm)', 'Saved as 0.12', function () { return Shop.fills(Shop.clean(SAMPLE))['box.kerf']; }, 0.12);
-  check('shop', 'prop', 'A sheet with no measured kerf leaves the box tool alone (values filled)', 'MDF saved without a kerf', function () { var s = Shop.clean(SAMPLE); s.active.sheet = 'b'; return Shop.fills(s)['box.kerf'] === undefined ? 0 : 1; }, 0);
+  check('shop', 'hand', 'The bend in use sets the K-factor in the bend tool', 'Saved as 0.42', function () { return Shop.fills(Shop.clean(SAMPLE))['bend.k']; }, 0.42);
+  check('shop', 'prop', 'Saved sheets and the saw kerf are still kept for the cut layout page (lost)', 'Two sheets and a 2.4 mm saw', function () { var s = Shop.clean(SAMPLE); return s.sheets.length === 2 && s.sheets[0].kerf === 0.12 && s.sheets[0].t === 3.05 && s.bench.sawMm === 2.4 ? 0 : 1; }, 0);
   check('shop', 'prop', 'A backup restores exactly what was copied (differences)', 'Round trip', function () { var s = Shop.clean(SAMPLE); return JSON.stringify(Shop.fromBackup(Shop.toBackup(s))) === JSON.stringify(s) ? 0 : 1; }, 0);
   check('shop', 'prop', 'Damaged backups and impossible values are refused (let through)', '14 bad inputs', function () {
     var bad = 0;
@@ -367,7 +300,6 @@
   check('fits', 'hand', '25 mm H7/k6, pairs that need pressing (%)', 'normal spread worked in Python', function () { return tool('fits', { size: 25, hl: 'H', hg: '7', sl: 'k', sg: '6' }, 'Pairs that need'); }, 31.353, 0.5);
   check('stack', 'hand', 'Example stack with limits 0.65 to 0.85 mm, builds inside (%)', 'normal spread worked in Python', function () { return tool('stack', { min: 0.65, max: 0.85 }, 'Builds inside'); }, 99.674, 0.01);
 
-  check('cutlist', 'prop', 'The cutting table has one row for every board, and its cuts are the parts asked for', '22 parts across 5 boards in the starting example', function () { var t = runTool('cutlist', {}).table; return (t.match(/<tr>/g).length - 1) * 100 + t.match(/<td style[^>]*>[^<]*/g).join('').split(' · ').length + 4; }, 522);
   /* ---- pictures ---- */
   function tool2(id, input, row) { return runTool(id, input).joint.rows.filter(function (x) { return x.id === row; })[0].torque; }
   check('all', 'prop', 'Every picture draws with no broken numbers, at both sizes and in every view, for the starting values, presets, example jobs and both ends of every slider (faults)', 'every shape and caption searched for NaN, Infinity, undefined and negative sizes', function () {
@@ -393,20 +325,10 @@
 
   /* ---- going deeper: each answer below was worked out in Python with a different method from the one in the tool ---- */
   var PY = function (how) { return 'Worked out in Python, 30 Dec 2026, ' + how; };
-  var J1 = { size: 'M8', cls: '8.8', part: 'al', grip: 20, pull: 3000 }, TUBE = { kind: 'cant-point', len: 400, load: 5, lu: 'kgf', mat: 'al', sec: 'rtube', a: 20, b: 2 };
+  var J1 = { size: 'M8', cls: '8.8', part: 'al', grip: 20, pull: 3000 };
   check('torque', 'hand', 'Share of an outside pull an M8 bolt feels, 20 mm of aluminium (%)', PY('by integrating the squeezed cones'), function () { return tool('torque', J1, 'Share of the pull'); }, 40.333, 0.06);
   check('torque', 'hand', 'Pull that opens the same joint (kN)', PY('from the integrated stiffness'), function () { return tool('torque', J1, 'Pull that opens'); }, 26.689, 0.06);
   check('torque', 'hand', 'Sideways load before it slides, 3 kN pull on (kN)', PY('from the integrated stiffness'), function () { return tool('torque', J1, 'Sideways load'); }, 1.523, 0.006);
-  check('beam', 'hand', 'Sag of the same tube fixed at both ends, 5 kg at centre (mm)', PY('F L³ / (192 E I)'), function () { return tool('beam', { kind: 'ff-point', len: 400, load: 5, lu: 'kgf', mat: 'al', sec: 'rtube', a: 20, b: 2 }, 'Max deflection'); }, 0.030091, 0.0001);
-  [['cant-point', 11.316, 86.04], ['cant-udl', 22.704, 113.72], ['ss-point', 45.090, 285.95], ['ss-udl', 63.732, 319.21], ['ff-point', 90.337, 616.01], ['ff-udl', 144.474, 723.60]].forEach(function (k) {
-    [5, 0.05].forEach(function (kg, i) {
-      check('beam', 'hand', 'Wobble of a 400 mm aluminium tube, ' + k[0].replace('cant', 'cantilever').replace('ss', 'resting on both ends').replace('ff', 'fixed at both ends').replace('-point', ', one weight').replace('-udl', ', weight spread out') + ', ' + kg + ' kg (Hz)', PY('with a 60 element finite element model'), function () { return tool('beam', { kind: k[0], len: 400, load: kg, lu: 'kgf', mat: 'al', sec: 'rtube', a: 20, b: 2 }, 'Wobbles at'); }, k[i + 1], k[i + 1] * 0.012);
-    });
-  });
-  check('beam', 'hand', 'Load that brings the tube to its limit (kg)', PY('stress × I / (length × half depth)'), function () { return tool('beam', TUBE, 'Load that reaches'); }, 55.388, 0.06);
-  check('spring', 'ref', 'Strength of 2.5 mm music wire (MPa)', 'Worked solution using Shigley table 10-4, confirmed by web search on 30 Dec 2026', function () { return C.wireStrength('music', 2.5); }, 1936, 1);
-  check('spring', 'hand', 'Margin of a 1.5 mm music wire spring, 14 mm outside, 8 mm squeeze (×)', PY('Wahl stress against 45 % of strength'), function () { return tool('spring', { wire: 1.5, od: 14, coils: 6, free: 35, defl: 8, mat: 'music' }, 'Margin when'); }, 2.4689, 0.006);
-  check('spring', 'hand', 'The same spring made 120 mm long bows after (mm)', PY('Shigley equation 10-10'), function () { return tool('spring', { wire: 1.5, od: 14, coils: 6, free: 120, defl: 8, mat: 'music' }, 'Bows sideways'); }, 15.694, 0.06);
   check('press', 'hand', 'Combined stress at the bore of an aluminium hub, 35 µm (MPa)', PY('from the full stress tensor'), function () { return tool('press', { d: 20, od: 40, bore: 0, len: 15, imin: 14, imax: 35, hub: 'al', shaft: 'steel', mu: 0.12 }, 'Hub stress, combined'); }, 125.69, 0.6);
   check('press', 'hand', 'Torque the aluminium hub still holds at 40 °C (N·m)', PY('Lamé equations with the interference that is left'), function () { return tool('press', { d: 20, od: 40, bore: 0, len: 15, imin: 14, imax: 35, hub: 'al', shaft: 'steel', mu: 0.12, temp: 40 }, 'Torque held at'); }, 16.084, 0.06);
   check('fits', 'hand', 'H7/g6 at 25 mm, aluminium hole and steel shaft at 60 °C, tightest (µm)', '7 + (23.6 − 11.7) × 0.025 × 40', function () { return tool('fits', { temp: 60, hm: 'al', sm: 'steel' }, 'Tightest at'); }, 19, 0.5);
@@ -422,11 +344,17 @@
   check('cpk', 'hand', 'What a measured 1.33 proves with 50 parts', PY('Bissell\'s formula. In 40 000 simulated samples it held 97 % of the time'), function () { return C.cpkFloor(1.33, 50); }, 1.0958, 0.0005);
   check('compare', 'hand', 'Smallest shift the example would catch', PY('normal curve from SciPy'), function () { return tool('compare', {}, 'Smallest shift'); }, 0.06055, 0.0006);
   check('compare', 'hand', 'Parts in each group to catch a shift of 0.05', PY('normal curve from SciPy'), function () { return tool('compare', { care: 0.05 }, 'Parts needed'); }, 17, 0);
-  check('thermal', 'hand', 'Stress in steel held rigid through 100 °C (MPa)', '200 GPa × 11.7 × 100 / 1000', function () { return tool('thermal', { a: 'steel', t0: 0, t1: 100 }, 'Stress if held'); }, 234, 0.1);
   check('bend', 'ref', '2 mm mild steel in a 16 mm die, one metre long (kN)', 'A tooling chart gives 16.3 tonnes, 160 kN, for its steel. Found by web search on 30 Dec 2026. The formula here gives 142 at 400 MPa', function () { return tool('bend', { t: 2, die: 16, wide: 1000 }, 'Force to bend'); }, 160, 20);
   check('bend', 'ref', 'Shortest leg on a 16 mm die (mm)', 'The same chart gives 12.4 mm', function () { return tool('bend', { t: 2, die: 16 }, 'Shortest leg'); }, 12.4, 1.2);
   check('oring', 'hand', '2 mm ring at its loosest, depth 1.6 ± 0.05 (% squeeze)', PY('constant rubber volume'), function () { return tool('oring', { type: 'radial', cs: 2, id: 20, seat: 20.4, depth: 1.6, width: 2.7 }, 'Squeeze at the'); }, 13.282, 0.06);
   check('stack', 'hand', 'Drift allowance on the example stack, lower end (mm)', '0.75 − 1.5 × √(0.05² + 0.06² + 0.03² + 0.05² + 0.03²)', function () { return tool('stack', {}, 'With parts drifting'); }, 0.75 - 1.5 * Math.sqrt(0.0104), 0.0006);
+
+  var WARM = { m1: 'al', cold: 20, hot: 60 };
+  check('stack', 'hand', 'Example stack with an aluminium housing at 60 °C (mm)', '0.75 + (42 × 23.6 − 41.25 × 11.7) × 40 / 1 000 000', function () { return tool('stack', WARM, 'Gap at 60'); }, 0.770343, 0.0006);
+  check('stack', 'hand', 'The same gap at −20 °C (mm)', '0.75 − (42 × 23.6 − 41.25 × 11.7) × 40 / 1 000 000', function () { return tool('stack', { m1: 'al', cold: -20, hot: 60 }, 'Gap at −20'); }, 0.729657, 0.0006);
+  check('stack', 'hand', '300 mm aluminium plate on a steel frame, 50 °C warmer: growth apart (mm)', '(23.6 − 11.7) × 0.3 × 50 / 1000', function () { return tool('stack', { d1: '+', v1: 300, t1: 0, m1: 'al', d2: '-', v2: 300, t2: 0, v3: '', v4: '', v5: '', min: '', hot: 70 }, 'Gap at 70'); }, 0.1785, 0.0006);
+  check('stack', 'prop', 'Heating every part of one material by the same amount only scales the gap (error, mm)', '0.75 × 11.7 × 80 / 1 000 000', function () { var r = runTool('stack', { hot: 100 }); return r.stack.heat.slope * 80 - 0.75 * 11.7 * 80 / 1e6; }, 0, 1e-9);
+  check('stack', 'prop', 'A housing that closes past its limit when cold is flagged (1 = flagged)', 'Nylon housing at −40 °C', function () { return runTool('stack', { m1: 'nylon', cold: -40 }).status[1] === 'bad' ? 1 : 0; }, 1);
 
   /* ---- typing into a number box ---- */
   [['3/8 in', 'mm', 9.525], ['1 3/8"', 'mm', 34.925], ['1-3/8 in', 'mm', 34.925], ['25.4/2', 'mm', 12.7], ['5\' 2"', 'in', 62], ['2,5', 'mm', 2.5], ['1,000', 'rpm', 1000], ['70 F', '°C', 21.1111], ['10 thou', 'µm', 254], ['5 lb', 'N', 22.2411], ['(2+3)*4', 'mm', 20], ['1½', 'in', 1.5], ['−3', 'mm', -3], ['5 cm', 'mm', 50]].forEach(function (x) {
@@ -438,34 +366,26 @@
      status: 'ok' = confirmed against a published source, 'memory' = typed from memory and not yet confirmed,
              'bench' = depends on your machine or material, so it has to be measured. */
   var DATA = {
-    fits: [['ok', 'g6, k6, m6, n6 and p6 match published tables in every band from 3 to 500 mm. d9, e8, f7, r6 and s6 confirmed at the sizes listed above.'], ['memory', 'r and s deviations above 65 mm, and everything at or below 3 mm, were typed from memory.'], ['ok', 'Heat changes use the same expansion values as Thermal growth.']],
+    stack: [['ok', 'Expansion of stainless 304, titanium, brass, ABS, copper, cast iron and acrylic sits inside published ranges, and steel and aluminium are close to them.'], ['memory', 'Expansion of PLA, PETG and nylon was not confirmed.']],
+    fits: [['ok', 'g6, k6, m6, n6 and p6 match published tables in every band from 3 to 500 mm. d9, e8, f7, r6 and s6 confirmed at the sizes listed above.'], ['memory', 'r and s deviations above 65 mm, and everything at or below 3 mm, were typed from memory.'], ['ok', 'Heat changes use the same expansion values as the tolerance stack.']],
     torque: [['ok', 'Proof strengths match ISO 898-1. Nut factors 0.30, 0.20, 0.18 and 0.16 match Shigley table 8-15 as quoted online; 0.12 for anti-seize comes from the SolidWorks help page.'], ['ok', 'Bolt strengths match ISO 898-1, and bearing pressures for steel and aluminium match a published fastener table.'], ['memory', 'Stainless bolt values, and the strength of brass, stainless and plastic parts, were not confirmed.'], ['memory', 'What gives first ignores uneven threads, bending and prying. Real joints usually give earlier, so treat it as an order and not a promise.'], ['bench', 'The real nut factor of your joint. Published scatter is about ±25 % on clamp load.'], ['memory', 'The 0.15 grip between plain metal parts is a cautious figure with no standard behind it. US steel rules give 0.30 for clean mill-scale steel.']],
     holes: [['ok', 'Clearance holes confirmed for 11 of 13 sizes. Cap screw head heights and key sizes match a published ISO 4762 table for every size.'], ['memory', 'Clearance holes for M2.5 and M6 agree with a CAD library but not a second source.'], ['bench', 'Head diameters are for plain heads. Knurled heads run up to 0.4 mm larger, so allow for that in a counterbore.'], ['memory', 'Tapered threads per tap type are the usual ranges. Makers differ.']],
     inch: [['ok', 'All 14 tap drills and the clearance drills match published US shop charts.']],
     feeds: [['ok', 'Surface speeds for the metals and plastics, and chip loads for aluminium, brass, steel and stainless, sit inside published ranges.'], ['ok', 'For carbide in mild steel a university shop guide is more cautious, at 76 m/min against 120 here. Start lower on a light machine.'], ['memory', 'Wood speeds and plastic and wood chip loads were not looked up.'], ['bench', 'Your machine\'s rigidity and the actual cutter decide the real limits.'], ['ok', 'Cutting force values come from published tables, which differ from each other by 20 % or more.']],
-    beam: [['memory', 'Material stiffness and strength values are typical handbook figures. Printed plastic values are rough.'], ['memory', 'Densities used for the wobble and own weight are typical handbook figures.']],
     press: [['bench', 'Friction coefficient and the interference lost to surface roughness.'], ['memory', 'Hub strengths are typical. Brass and cast iron are rough.']],
-    thermal: [['ok', 'Stainless 304, titanium, brass, ABS, copper, cast iron and acrylic sit inside published ranges, and steel and aluminium are close to them.'], ['memory', 'PLA, PETG and nylon were not confirmed.'], ['memory', 'Stiffness of copper, titanium, ABS and nylon are typical values, not looked up.']],
-    wood: [['ok', 'The humidity equation reproduces the Wood Handbook table. Coefficients for all ten species match published copies of table 13-5 (white oak, maple and cherry to two figures).'], ['bench', 'How fast your piece follows the room. Finish and thickness slow it down.']],
-    shelf: [['ok', 'Stiffness for all ten species matches published Wood Handbook values. MDF and particleboard use the low end of the published range.'], ['memory', 'The Eurocode creep factors were found on one secondary site only.'], ['bench', 'Sheet goods vary by brand. The maker\'s data sheet beats these numbers.']],
-    kerf: [['bench', 'No published kerf figure was found for the xTool D1 Pro 10 W. Kerf is a property of your machine, material and settings, and with a 0.08 × 0.06 mm spot it may differ between X and Y.']],
-    coupon: [['bench', 'This tool is the bench test. Nothing in it is assumed.']],
-    box: [['ok', 'Joint geometry proven by assembling the panels in software.'], ['memory', 'Sources give the D1 Pro 10 W bed as 430 × 400 mm or 430 × 390 mm. The tool uses the smaller size.'], ['bench', 'Fit depends on measured kerf and sheet thickness. The 0.15 mm default kerf is a placeholder.']],
-    spring: [['ok', 'Shear modulus for all three wires matches published spring tables.'], ['ok', 'Strength of music wire and of stainless up to 2.5 mm, and the 45 % and 35 % limits, match published copies of Shigley tables 10-4 and 10-6.'], ['memory', 'Strength of stainless above 2.5 mm and of phosphor bronze was not found in a second source.']],
+    materials: [['ok', 'Yield, tensile strength and stiffness of 6061-T6, 2024-T3, 5052-H32, 7075-T6, 304, 316, 1018, 4130, 4140, Ti-6Al-4V and the named plastic grades come from published sheets.'], ['memory', 'A ? in the table marks each value that was not confirmed or where sources disagree. The density of nylon and acrylic and the stiffness of some steels were typed from memory.'], ['memory', 'The curve method is the MMPDS approximation as described by secondary sources. The handbook itself was not read. The curves were not compared with real test curves.'], ['bench', 'Your stock. A mill certificate beats every number here.']],
     flap: [['ok', 'The 28BYJ-48 gear teeth and the 0.76 mm, 54 × 42.8 mm flaps are published figures.'], ['bench', 'Steps per turn of your motor, its current, and whether the hanging flaps clear the frame.']],
-    bookcase: [['ok', 'Shelf spacing, depth and span guidance comes from a published shelf design guide.'], ['ok', 'The 22 lb per foot of books used for the sag check sits inside a published range of 20 to 25 lb. Heavy books run to 40 lb.'], ['bench', 'Measure your sheet. Plywood sold as 3/4 in is usually thinner.']],
-    table: [['ok', 'Wood movement uses the confirmed Wood Handbook coefficients.'], ['bench', 'The real humidity swing in your room.']],
+    bookcase: [['ok', 'Shelf spacing, depth and span guidance comes from a published shelf design guide.'], ['ok', 'The 22 lb per foot of books used for the sag check sits inside a published range of 20 to 25 lb. Heavy books run to 40 lb.'], ['memory', 'The plywood stiffness of 8 GPa is a typical value, and the creep factor of 1.8 was found on one secondary site only.'], ['bench', 'Measure your sheet. Plywood sold as 3/4 in is usually thinner.']],
+    table: [['ok', 'The humidity equation reproduces the Wood Handbook table. Coefficients for all ten species match published copies of table 13-5 (white oak, maple and cherry to two figures).'], ['bench', 'The real humidity swing in your room, and how fast the top follows it. Finish and thickness slow it down.']],
     journal: [['ok', 'Pocket (90 × 140 mm), 3 1/2 × 5 1/2 in and A6 sizes are published. A5 is the ISO size.'], ['bench', 'Your notebook, with its cover on, and how much ease your leather needs.']],
     battery: [['ok', 'ESP32 sleep at 10 µA, a dev board at 3.8 mA and self-discharge of 1 to 3 % a month are published measurements.'], ['bench', 'Sleep current, awake current and awake time of your own board.']],
     mirror: [['ok', 'Glass weight per square metre is published.'], ['memory', 'Acrylic density of 1.19 was not confirmed.'], ['bench', 'The panel outside its metal edge, and how bright it looks through your mirror.']],
     rail: [['ok', 'The screw formula reproduces its published example.'], ['memory', 'Stud density of 0.42 is a typical value for spruce, pine and fir, not looked up.'], ['bench', 'Bowl size under the rim, and that every screw is in a stud.']],
     ktest: [['ok', 'The formula reproduces a published test bend. Two published calculators use the same formula.'], ['bench', 'The result is only as good as your measurements. The tool shows how much a 0.1 mm error matters.']],
-    joint: [['ok', 'The 1:6 and 1:8 slopes and their angles are published conventions.'], ['bench', 'The real width of your cutter, and whether the joint is tight. Test on scrap.']],
     bend: [['bench', 'K-factor depends on your material and tooling. Bend a test strip.'], ['ok', 'Force formula and the 8 × thickness die rule are published, and agree with a tooling chart to about 12 %.'], ['memory', 'Sheet strengths, and the radius for aluminium and stainless as a share of the die, are typical values.']],
     stitch: [['bench', 'Thread use varies with how hard you pull and the thread size. Check against one real seam.']],
     grr: [['ok', 'K1, K2 and K3 for the 10 part, 3 person, 3 trial study confirmed.'], ['ok', 'K2 and K3 for the other study sizes match a published table (confirmed 25 Dec 2026).'], ['memory', 'K1 of 0.8862 for two trials was not looked up.']],
     oring: [['ok', 'Fill and stretch limits as quoted from the Parker handbook.'], ['memory', 'Squeeze ranges come from secondary design guides that differ by a few percent.'], ['bench', 'Swell in your fluid and temperature. Ask the seal maker.'], ['ok', 'Section tolerances match published AS568 tables.']],
-    hinge: [['ok', 'The strip count reproduces a published example.'], ['bench', 'Whether your sheet survives the bend. Nothing here predicts strength.']]
   };
 
   function run(tools) {

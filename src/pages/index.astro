@@ -56,11 +56,11 @@ const person = {
 import fs from 'node:fs';
 // Tool list read from the toolbox source at build time, so this section never drifts from /tools.
 const toolSrc = fs.readFileSync('public/tools/tools.js', 'utf8');
-const toolCats = ['Design', 'Quality', 'Shop', 'Wood', 'Laser', 'Motion', 'Craft', 'Projects'];
+const toolCats = ['Design', 'Quality', 'Shop', 'Motion', 'Craft', 'Projects'];
 const tools = [...toolSrc.matchAll(/id: '([a-z0-9-]+)', cat: '(\w+)',(?! part:)(?: \w+: '[^']*',)* name: '((?:[^'\\]|\\.)*)',\s*blurb: '((?:[^'\\]|\\.)*)'/g)]
   .map((m) => ({ id: m[1], cat: m[2], name: m[3].replace(/\\'/g, "'"), blurb: m[4].replace(/\\'/g, "'") }))
   .sort((a, b) => toolCats.indexOf(a.cat) - toolCats.indexOf(b.cat));
-if (tools.length < 30) throw new Error('Could not read the tool list from public/tools/tools.js');
+if (tools.length < 10) throw new Error('Could not read the tool list from public/tools/tools.js');
 ---
 <Base title="Joshua Duarte · Mechanical engineer and maker" description="Senior Mechanical Engineer on the Drive Unit team at Lucid Motors. I fix processes, not just parts, and build chess robots, furniture and software." facts={person}>
 

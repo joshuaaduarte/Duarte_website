@@ -148,7 +148,8 @@
   /* ------------------------------------------------------------------ tolerance stack */
   PICS.stack = {
     focus: true,
-    views: [['loop', 'Stack loop'], ['odds', 'How the gap varies'], ['share', 'What matters most']],
+    views: [['loop', 'Stack loop'], ['odds', 'How the gap varies'], ['share', 'What matters most'], ['heat', 'Hot and cold']],
+    look: { cold: 'heat', hot: 'heat', m1: 'heat', m2: 'heat', m3: 'heat', m4: 'heat', m5: 'heat', m6: 'heat', m7: 'heat', m8: 'heat' },
     draw: function (v, r, D, W, view, focus) {
       var S = r.stack, rows = S.rows.slice(), wide = W > 500, at = /^[ndvt](\d)$/.exec(focus || ''), hot = at ? +at[1] : 0, p;
       rows = rows.filter(function (x) { return x.sign > 0; }).concat(rows.filter(function (x) { return x.sign < 0; }));
@@ -159,6 +160,23 @@
         if (!by.length) p.text(W / 2, 30, 'No tolerances entered yet', '', 'm');
         by.forEach(function (x, i) { var q = x.tol * x.tol / S.sq, yy = 8 + i * 42, full = W - 70; p.text(6, yy + 13, cut(x.name, W - 130), 't-ink').text(W - 6, yy + 13, '± ' + sig(x.tol, 4), '', 'e').rect(6, yy + 20, full, 10, 'p-zone').rect(6, yy + 20, full * q, 10, i ? 'f-dim' : 'f-acc').text(W - 6, yy + 30, fx(q * 100, 0) + ' %', i ? '' : 't-acc', 'e'); });
         return { svg: p.svg('Share of the variation from each part'), caption: 'Share of the gap’s variation that comes from each part. Tightening the top one does the most good.' };
+      }
+      if (view === 'heat') {
+        /* the gap against temperature: the line is the nominal, the band is every part at its limit */
+        var h = S.heat, flat = h.cold === 20 && h.hot === 20, t0 = Math.min(h.cold, 20) - (flat ? 40 : 0), t1 = Math.max(h.hot, 20) + (flat ? 60 : 0), m = (t1 - t0) * 0.08, G = function (t) { return S.nominal + h.slope * (t - 20); }, x0 = 54, xr = W - 16, yb = 196, yt = 24, all = [G(t0 - m) - S.wc, G(t0 - m) + S.wc, G(t1 + m) - S.wc, G(t1 + m) + S.wc];
+        if (isFinite(S.min)) all.push(S.min); if (isFinite(S.max)) all.push(S.max);
+        var gl = Math.min.apply(null, all), gh = Math.max.apply(null, all), gp = (gh - gl || 1) * 0.12; gl -= gp; gh += gp;
+        var TX = function (t) { return x0 + (t - t0 + m) / (t1 - t0 + 2 * m) * (xr - x0); }, GY = function (q) { return yb - (q - gl) / (gh - gl) * (yb - yt); }, ta = t0 - m, tb = t1 + m;
+        p = new Pic(W, 250);
+        if (isFinite(S.min)) p.rect(x0, GY(S.min), xr - x0, yb - GY(S.min), 'p-badzone'); if (isFinite(S.max)) p.rect(x0, yt, xr - x0, GY(S.max) - yt, 'p-badzone');
+        p.poly([[TX(ta), GY(G(ta) + S.wc)], [TX(tb), GY(G(tb) + S.wc)], [TX(tb), GY(G(tb) - S.wc)], [TX(ta), GY(G(ta) - S.wc)]], 'p-gap').line(TX(ta), GY(G(ta)), TX(tb), GY(G(tb)), 'acc', 'stroke-width="2.5"');
+        if (isFinite(S.min)) p.line(x0, GY(S.min), xr, GY(S.min), 's-bad', 'stroke-width="2"').text(x0 - 6, GY(S.min) + 5, sig(S.min, 3), 't-bad', 'e');
+        if (isFinite(S.max)) p.line(x0, GY(S.max), xr, GY(S.max), 's-bad', 'stroke-width="2"').text(x0 - 6, GY(S.max) + 5, sig(S.max, 3), 't-bad', 'e');
+        p.line(x0, yb, xr, yb, 'dimline');
+        [h.cold, 20, h.hot].filter(function (t, i, q) { return q.indexOf(t) === i && (t === 20 ? q.every(function (o) { return o === 20 || Math.abs(TX(o) - TX(20)) > 56; }) : true); }).forEach(function (t) {
+          p.line(TX(t), yt, TX(t), yb, 'dimline', 'stroke-dasharray="4 4"').circ(TX(t), GY(G(t)), 4, 'f-acc').text(TX(t), yb + 20, sig(t, 4) + ' °C', 't-ink', 'm').text(TX(t), yb + 40, fx(G(t), 3), 't-acc', 'm');
+        });
+        return { svg: p.svg('The gap against temperature, ' + fx(G(h.cold), 3) + ' mm at ' + sig(h.cold, 4) + ' degrees and ' + fx(G(h.hot), 3) + ' mm at ' + sig(h.hot, 4) + ' degrees'), caption: 'The line is the nominal gap in mm as everything warms up, and the band is every part at its limit.' + (isFinite(S.min) || isFinite(S.max) ? ' It fails where the band reaches the red.' : '') + (flat ? ' Set the temperatures and materials under “When it runs hot or cold”.' : '') };
       }
       if (view === 'odds') {
         p = new Pic(W, 236);
@@ -198,36 +216,6 @@
     }
   };
 
-  /* ------------------------------------------------------------------ beam */
-  PICS.beam = {
-    draw: function (v, r, D, W) {
-      var k = v.kind, cant = k.indexOf('cant') === 0, fixed = k.indexOf('ff') === 0, udl = k.indexOf('udl') > 0, wide = W > 500, p = new Pic(W, wide ? 250 : 196), mat = D.MATERIALS[v.mat], F = C.convert(v.load, v.lu, 'N');
-      var s = C.section(v.sec, v.a, v.b), b = C.beam(k, F, v.len, mat[1] * 1000, s.I), ratio = Math.abs(b.moment * s.c / s.I) / mat[2], up = F < 0 ? -1 : 1;
-      var x0 = 40, x1 = wide ? 440 : 246, y0 = wide ? 92 : 78, L = x1 - x0, real = Math.abs(b.deflection) / v.len * L, amp = clamp(real, wide ? 44 : 32, wide ? 96 : 66) * up * (b.deflection ? 1 : 0), th = clamp(L * (v.sec === 'rect' ? v.b : v.a) / v.len, 7, 26);
-      var shape = function (t) { if (k === 'cant-point') return t * t * (3 - t) / 2; if (k === 'cant-udl') return t * t * (6 - 4 * t + t * t) / 3; var u = t <= 0.5 ? t : 1 - t; if (k === 'ss-point') return u * (3 - 4 * u * u); if (k === 'ff-point') return 4 * u * u * (3 - 4 * u); if (k === 'ff-udl') return 16 * t * t * (1 - t) * (1 - t); return 16 / 5 * t * (1 - 2 * t * t + t * t * t); };
-      var mom = function (t) { return k === 'cant-point' ? 1 - t : k === 'cant-udl' ? (1 - t) * (1 - t) : k === 'ss-point' ? 1 - Math.abs(2 * t - 1) : k === 'ff-point' ? Math.abs(1 - 4 * Math.min(t, 1 - t)) : k === 'ff-udl' ? Math.abs(1 - 6 * t * (1 - t)) : 4 * t * (1 - t); };
-      var Y = function (t) { return y0 + amp * shape(t); }, X = function (t) { return x0 + L * t; }, n = 24;
-      p.line(x0, y0, x1, y0, 'dimline', 'stroke-dasharray="4 4"');
-      if (cant) p.rect(x0 - 22, y0 - 42, 22, 96, 'p-a');
-      else if (fixed) p.rect(x0 - 22, y0 - 42, 22, 96, 'p-a').rect(x1, y0 - 42, 22, 96, 'p-a');
-      else [x0, x1].forEach(function (x) { p.poly([[x, y0 + th / 2 + 1], [x - 11, y0 + th / 2 + 20], [x + 11, y0 + th / 2 + 20]], 'p-a'); });
-      for (var i = 0; i < n; i++) { var a = i / n, c = (i + 1) / n + 0.004, q = [[X(a), Y(a) - th / 2], [X(c), Y(Math.min(1, c)) - th / 2], [X(c), Y(Math.min(1, c)) + th / 2], [X(a), Y(a) + th / 2]]; p.poly(q, 'f-part').poly(q, 'f-bad', 'opacity="' + clamp(ratio * mom((i + 0.5) / n), 0, 1).toFixed(2) + '"'); }
-      var arr = function (t, l) { var y = Y(t) - up * (th / 2 + 2); p.arrow(X(t), y - up * l, X(t), y, 'ink', 2); };
-      if (udl) for (i = 0; i <= 6; i++) arr(i / 6, 20); else arr(cant ? 1 : 0.5, 30);
-      p.text(udl || !cant ? (x0 + x1) / 2 : x1, up > 0 ? 18 : p.H - 8, sig(v.load, 3) + ' ' + ({ kgf: 'kg', lbf: 'lb' }[v.lu] || v.lu) + (udl ? ' spread along it' : ''), 't-ink', udl || !cant ? 'm' : 'e');
-      var at = cant ? 1 : 0.5, xm = X(at) + (cant ? 12 : 0), yy = Y(at);
-      if (Math.abs(amp) > 3) p.line(xm, y0, xm, yy, 'acc', 'stroke-width="2"');
-      p.text(cant ? x1 : xm, Math.max(y0, yy) + th / 2 + 22, 'sags ' + sig(Math.abs(b.deflection), 3) + ' mm', 't-acc halo', cant ? 'e' : 'm');
-      /* the section, to scale with itself */
-      var cx = wide ? 560 : 312, cy = y0 + 6, z = (wide ? 70 : 52) / Math.max(v.a, v.sec === 'rect' ? v.b : 0), w = v.a * z, h = (v.sec === 'rect' ? v.b : v.a) * z;
-      if (v.sec === 'round' || v.sec === 'tube') { p.circ(cx, cy, w / 2, 'p-b'); if (v.sec === 'tube') p.circ(cx, cy, v.b * z / 2, 'p-void'); }
-      else if (v.sec === 'own') p.rect(cx - w / 2, cy - h / 2, w, h, 'none ink', 'stroke-dasharray="4 4"');
-      else { p.rect(cx - w / 2, cy - h / 2, w, Math.max(2, h), 'p-b'); if (v.sec === 'rtube') p.rect(cx - w / 2 + v.b * z, cy - w / 2 + v.b * z, w - 2 * v.b * z, w - 2 * v.b * z, 'p-void'); }
-      p.text(cx, cy + Math.max(h / 2, 12) + 20, v.sec === 'own' ? 'I ' + sig(v.b, 3) + ' cm⁴' : v.sec === 'rect' ? sig(v.a, 4) + ' × ' + sig(v.b, 4) : 'Ø'.slice(0, v.sec === 'rtube' ? 0 : 1) + sig(v.a, 4) + (v.sec === 'round' ? '' : v.sec === 'tube' ? ' / ' + sig(v.b, 4) : ' × ' + sig(v.b, 3)), '', 'm').text(cx, cy - Math.max(h / 2, 12) - 10, 'cut through', '', 'm');
-      return { svg: p.svg('Beam bending under load, sagging ' + sig(Math.abs(b.deflection), 3) + ' mm, with stress at ' + fx(ratio * 100, 0) + ' percent of its limit'), caption: 'Redder means more stressed: the worst spot is at ' + sig(ratio * 100, 2) + ' % of what the material takes. ' + (Math.abs(amp) > real * 1.2 ? 'The sag is drawn ' + sig(Math.abs(amp) / (real || 1), 2) + ' times bigger than it is.' : Math.abs(amp) < real * 0.8 ? 'The real sag is bigger than drawn, too much for these formulas.' : 'The sag is drawn to scale.') };
-    }
-  };
-
   /* ------------------------------------------------------------------ press fit */
   PICS.press = {
     draw: function (v, r, D, W) {
@@ -249,43 +237,6 @@
   };
   /* a grey-to-red mix, 0 to 1 */
   function mix(t) { t = clamp(t, 0, 1); var a = [63, 58, 51], b = [229, 112, 95]; return 'rgb(' + a.map(function (x, i) { return Math.round(x + (b[i] - x) * t); }).join(',') + ')'; }
-
-  /* ------------------------------------------------------------------ spring */
-  PICS.spring = {
-    draw: function (v, r, D, W) {
-      var wide = W > 500, p = new Pic(W, wide ? 290 : 234), x = isFinite(v.defl) ? v.defl : 0, N = v.coils + 2, solid = N * v.wire, free = isFinite(v.free) ? v.free : solid * 2, now = free - x, over = now < solid - 1e-9;
-      var base = p.H - 30, z = Math.min((base - 26) / free, (wide ? 130 : 88) / v.od), Dm = v.od - v.wire, k = C.springRate(v.wire, Dm, v.coils, D.WIRE[v.mat][1] * 1000);
-      var coil = function (cx, L, c) {
-        var n = Math.max(2, Math.min(40, Math.round(N))), w = Math.max(1.5, v.wire * z), q = Dm / 2 * z, top = base - L * z + w / 2, step = (L * z - w) / n;
-        for (var i = 0; i < n; i++) p.line(cx + q, top + (i + 0.5) * step, cx - q, top + (i + 1) * step, 'coil-back', 'stroke-width="' + n1(w) + '"');
-        for (i = 0; i < n; i++) p.line(cx - q, top + i * step, cx + q, top + (i + 0.5) * step, c, 'stroke-width="' + n1(w) + '" stroke-linecap="round"');
-      };
-      var a = wide ? 170 : 62, b = wide ? 340 : 176, hw = v.od / 2 * z + 8, tx = b + hw + 14;
-      p.line(a - hw, base, b + hw, base, 'ink', 'stroke-width="2"'); coil(a, free, 'coil'); coil(b, Math.max(now, solid), over ? 'coil-bad' : 'coil');
-      p.line(a + hw, base - free * z, b + hw + 6, base - free * z, 'dimline', 'stroke-dasharray="3 4"').line(b - hw, base - solid * z, tx + 8, base - solid * z, 's-bad', 'stroke-dasharray="3 4"');
-      if (x > 0) p.arrow(b, Math.max(6, base - free * z - 2), b, base - Math.max(now, solid) * z, 'acc', 2.5);
-      p.text(a, base + 20, 'free, ' + sig(free, 4), '', 'm').text(b, base + 20, 'at ' + sig(now, 4) + ' mm', over ? 't-bad' : '', 'm');
-      var top = Math.max(18, Math.min(base - free * z + 14, base - solid * z - 60)); p.text(tx, top, 'Pushes back', '').text(tx, top + 18, sig(k * x, 3) + ' N', 't-acc').text(tx, base - solid * z - 7, over ? 'cannot go below' : 'all coils touch', 't-bad').text(tx, base - solid * z + 17, sig(solid, 3) + ' mm', 't-bad');
-      return { svg: p.svg('The spring free and compressed by ' + sig(x, 3) + ' mm'), caption: over ? 'You asked for more travel than the spring has: the coils touch before it gets there.' : 'Drawn to scale. The red line is where the coils touch and the spring turns into a solid tube.' };
-    }
-  };
-
-  /* ------------------------------------------------------------------ thermal growth */
-  PICS.thermal = {
-    draw: function (v, r, D, W) {
-      var dT = v.t1 - v.t0, g = [v.a, v.b].map(function (m) { return D.CTE[m][1] * v.len / 1000 * dT; }), wide = W > 500, p = new Pic(W, 196), big = Math.max(Math.abs(g[0]), Math.abs(g[1]), 1e-9), room = wide ? 110 : 70, x0 = 10, L = W - 20 - room - (dT < 0 ? 0 : 0), z = room / big * 0.85;
-      if (dT >= 0) L = W - 24 - room;
-      var xe = x0 + L;
-      p.line(xe, 14, xe, 172, 'dimline', 'stroke-dasharray="4 4"');
-      [0, 1].forEach(function (i) {
-        var y = 34 + i * 74, w = L + g[i] * z, hot = dT > 0;
-        p.rect(x0, y, w, 36, i ? 'p-a' : 'p-b'); if (Math.abs(g[i]) > 0) p.rect(Math.min(xe, x0 + w), y, Math.abs(g[i] * z), 36, hot ? 'p-gap' : 'p-cold');
-        p.text(x0 + 8, y + 23, D.CTE[i ? v.b : v.a][0], i ? 't-ink' : 't-dark').text(xe, y - 7, (g[i] > 0 ? '+' : '') + sig(g[i], 3) + ' µm', 't-acc halo', 'm');
-      });
-      p.text(xe, 188, sig(v.len, 5) + ' mm at ' + sig(v.t0, 3) + ' °C', '', 'm');
-      return { svg: p.svg('Two parts of the same length after a change of ' + sig(dT, 3) + ' degrees'), caption: 'Both parts at ' + sig(v.t1, 4) + ' °C. ' + (dT ? 'The change is drawn ' + sig(z / 1000 / (L / v.len) * 1e6 / 1, 2) + ' times bigger than it is.' : '') };
-    }
-  };
 
   /* ------------------------------------------------------------------ O-ring */
   PICS.oring = {
@@ -467,161 +418,49 @@
   PICS.bend = { draw: function (v, r, D, W) { var b = C.bend(v.t, v.r, v.ang, v.k), l1 = isFinite(v.l1) ? v.l1 : 30, l2 = isFinite(v.l2) ? v.l2 : 30, flat = l1 + l2 - b.deduction; if (!(flat > 0)) { var q = new Pic(W, 80); q.text(W / 2, 44, 'The legs are too short to bend', 't-bad', 'm'); return { svg: q.svg('Legs too short') }; } var p = bendPic(W, v.t, v.r, v.ang, v.k, l1, l2, flat, l1 - b.deduction / 2, 'cut the flat ' + fx(flat, 2) + ' mm long'); return { svg: p.svg('Bent part above, flat strip with its bend line below'), caption: 'Top: the bent part. The dashed line inside it keeps its length when it bends, and the K-factor says how deep it sits. Bottom: the strip to cut.' }; } };
   PICS.ktest = { draw: function (v, r, D, W) { var q = C.kFromTest(v.t, v.r, v.ang, v.flat, v.l1, v.l2), k = clamp(q.k, 0, 1), p = bendPic(W, v.t, v.r, v.ang, k, v.l1, v.l2, v.flat, NaN, 'strip before bending, ' + sig(v.flat, 5) + ' mm'); return { svg: p.svg('Bent test strip and its flat length'), caption: 'Measure both legs on the outside, corner to end. Your strip puts the dashed line, the one that keeps its length, ' + fx(q.k * 100, 0) + ' % of the way through from the inside.' }; } };
 
-  /* ------------------------------------------------------------------ wood movement */
-  PICS.wood = {
-    draw: function (v, r, D, W) {
-      var w = C.WOODS[v.sp], c = v.cut === 't' ? w[2] : v.cut === 'r' ? w[1] : (w[1] + w[2]) / 2, T = isFinite(v.temp) ? v.temp : 21, m = C.woodMove(v.w, c, C.emc(v.lo, T), C.emc(v.hi, T)), ex = m > 0 ? Math.max(1, Math.min(40, Math.floor(0.13 * v.w / m) || 1)) : 1, full = W - 24, grow = m * ex / (v.w + m * ex) * full, p = new Pic(W, 202), h = 44, u = v.u === 'in' ? ' in' : ' mm';
-      var board = function (y, len) { p.rect(12, y, len, h, 'p-wood'); var n = Math.max(3, Math.round(len / 34)), i; for (i = 0; i < n; i++) { var x = 12 + (i + 0.5) * len / n, b = len / n; if (v.cut === 'r') for (var j = -1; j < 2; j++) p.line(x + j * b / 3, y + 2, x + j * b / 3, y + h - 2, 'grain'); else p.path('M' + (x - b * 0.48) + ' ' + (y + h - 3) + 'Q' + x + ' ' + (y - h * (v.cut === 'm' ? 0.2 : 0.55)) + ' ' + (x + b * 0.48) + ' ' + (y + h - 3) + 'M' + (x - b * 0.26) + ' ' + (y + h - 3) + 'Q' + x + ' ' + (y + h * 0.1) + ' ' + (x + b * 0.26) + ' ' + (y + h - 3), 'none grain', 'fill="none"'); } };
-      p.text(12, 18, 'Driest, ' + sig(v.lo, 3) + ' % humidity', '').text(12, 104, 'Dampest, ' + sig(v.hi, 3) + ' % humidity', ''); board(26, full - grow); board(112, full);
-      if (grow > 0.5) p.rect(12 + full - grow, 26, grow, h, 'none dimline', 'stroke-dasharray="4 4"').rect(12 + full - grow, 112, grow, h, 'p-gap').line(12 + full - grow, 22, 12 + full - grow, 164, 'dimline', 'stroke-dasharray="3 4"').dim(12 + full - grow, 170, 12 + full, 170, 'acc');
-      p.text(W - 12, 192, 'moves ' + (v.u === 'in' ? fx(m, 3) : fx(m, 2)) + u, 't-acc', 'e');
-      return { svg: p.svg('End grain of the panel when driest and dampest'), caption: 'The same panel from its end, in the driest and dampest air. ' + (ex > 1 ? 'The change is drawn ' + ex + ' times bigger than it is.' : '') + ' Flat, curved rings move the most. Upright rings move least.' };
-    }
-  };
-
-  /* ------------------------------------------------------------------ shelf sag */
-  PICS.shelf = {
-    draw: function (v, r, D, W) {
-      var k = v.u === 'in' ? 25.4 : 1, L = v.span * k, w = C.WOODS[v.mat], E = (w ? w[3] : D.SHEET[v.mat][1]) * 1000, F = C.convert(v.load, v.lu, 'N'), s = C.beam('ss-udl', F, L, E, C.section('rect', v.depth * k, v.thick * k).I).deflection * (v.ends === 'fixed' ? 0.2 : 1), late = s * (w ? 1.5 : D.SHEET[v.mat][2]), lim = L / 384;
-      var wide = W > 500, p = new Pic(W, wide ? 250 : 214), x0 = 26, x1 = W - 26, y0 = wide ? 126 : 104, z = (x1 - x0) / L, want = wide ? 44 : 34, ex = Math.max(1, want / (Math.max(late, lim, 1e-6) * z)), th = clamp(v.thick * k * z, 6, 20), sh = function (t) { return v.ends === 'fixed' ? 16 * t * t * (1 - t) * (1 - t) : 16 / 5 * t * (1 - 2 * t * t + t * t * t); }, X = function (t) { return x0 + t * (x1 - x0); }, S = s * z * ex, Lt = late * z * ex, bad = late > lim * 1.0001, i;
-      p.rect(x0 - 18, y0 - 78, 18, p.H - y0 + 66, 'p-a').rect(x1, y0 - 78, 18, p.H - y0 + 66, 'p-a'); if (v.ends !== 'fixed') p.rect(x0, y0 + th, 10, 6, 'p-c').rect(x1 - 10, y0 + th, 10, 6, 'p-c');
-      if (v.load > 0) { var hs = [50, 60, 44, 56, 64, 48, 58, 40], n = wide ? 26 : 15, bw = (x1 - x0 - 8) / n; for (i = 0; i < n; i++) { var t = (i + 0.5) / n; p.rect(x0 + 4 + i * bw + 1, y0 + S * sh(t) - hs[(i * 5) % 8], bw - 2, hs[(i * 5) % 8], i % 3 ? 'p-book' : 'p-book2'); } }
-      var a = [], b = [], c = []; for (i = 0; i <= 30; i++) { a.push([X(i / 30), y0 + S * sh(i / 30)]); b.unshift([X(i / 30), y0 + th + S * sh(i / 30)]); c.push([X(i / 30), y0 + th + Lt * sh(i / 30)]); }
-      p.poly(a.concat(b), 'p-wood').curve(c, bad ? 's-bad' : 'acc', 'stroke-width="2" stroke-dasharray="6 4"');
-      var ly = y0 + th + lim * z * ex; p.line(x0, ly, x1, ly, 'dimline', 'stroke-dasharray="2 4"').text(x0 + 6, ly + 16, 'limit', ''); var sw = function (q) { return v.u === 'in' ? fx(q / 25.4, 3) + ' in' : fx(q, 2) + ' mm'; };
-      p.text(W / 2, Math.max(ly, y0 + th + Lt) + 20, 'after years, ' + sw(late), bad ? 't-bad halo' : 't-acc halo', 'm'); p.H = Math.max(ly, y0 + th + Lt) + 32;
-      return { svg: p.svg('Loaded shelf, sagging ' + sw(s) + ' at first and ' + sw(late) + ' after years'), caption: 'The board is the sag on day one, the dashed curve is after years of the same load' + (ex > 1.5 ? ', both drawn ' + sig(ex, 2) + ' times deeper than they are.' : '.') };
-    }
-  };
-
-  /* ------------------------------------------------------------------ miter */
-  PICS.miter = {
-    draw: function (v, r, D, W) {
-      var n = Math.round(v.n), corner = v.mode === 'sides' ? 180 - 360 / n : v.corner, q = C.compoundMiter(v.tilt, corner), wide = W > 500, p = new Pic(W, wide ? 220 : 172), cw = W / 3, h = wide ? 130 : 92, y = 30, m = q.miter * P / 180, b = q.bevel * P / 180, i;
-      p.text(cw * 0.5, 16, 'from above', '', 'm').text(cw * 1.5, 16, 'blade from front', '', 'm').text(cw * 2.5, 16, 'put together', '', 'm');
-      /* table seen from above: board, square line, cut line */
-      var cx = cw * 0.5, w = cw * 0.8, bh = h * 0.42, cy = y + h / 2, dx = Math.tan(m) * bh / 2; dx = clamp(dx, -w * 0.4, w * 0.4);
-      p.poly([[cx - w / 2, cy - bh / 2], [cx + dx, cy - bh / 2], [cx - dx, cy + bh / 2], [cx - w / 2, cy + bh / 2]], 'p-wood').line(cx, y, cx, y + h, 'dimline', 'stroke-dasharray="3 4"');
-      var ll = h / 2; p.line(cx + Math.sin(m) * ll, cy - Math.cos(m) * ll, cx - Math.sin(m) * ll, cy + Math.cos(m) * ll, 'acc', 'stroke-width="2.5"');
-      /* blade seen from the front */
-      cx = cw * 1.5; cy = y + h * 0.72; var t = h * 0.24, bx = Math.tan(b) * t; p.poly([[cx - w / 2, cy - t], [cx + Math.min(bx, w * 0.45), cy - t], [cx, cy], [cx - w / 2, cy]], 'p-wood').line(cx - w / 2, cy + 1, cx + w / 2, cy + 1, 'ink', 'stroke-width="2"').line(cx, y, cx, cy, 'dimline', 'stroke-dasharray="3 4"').line(cx - Math.sin(b) * 14, cy + Math.cos(b) * 14, cx + Math.sin(b) * h * 0.72, cy - Math.cos(b) * h * 0.72, 'acc', 'stroke-width="2.5"');
-      /* the finished ring, or the corner */
-      cx = cw * 2.5; cy = y + h / 2; var R = h / 2;
-      if (v.mode === 'sides') { var lean = Math.sin(v.tilt * P / 180), r2 = R * (1 - 0.16 - 0.34 * lean), pt = function (i, l) { var a = (i + 0.5) * 2 * P / n - P / 2; return [cx + l * Math.cos(a), cy + l * Math.sin(a)]; }; for (i = 0; i < n; i++) p.poly([pt(i - 1, R), pt(i, R), pt(i, r2), pt(i - 1, r2)], 'p-wood'); p.line(pt(0, R)[0], pt(0, R)[1], pt(0, r2)[0], pt(0, r2)[1], 'acc', 'stroke-width="3"'); }
-      else { var a2 = corner * P / 360, L = h * 0.8, tk = 16, V = [cx, y + 6], e1 = [Math.sin(a2), Math.cos(a2)], e2 = [-e1[0], e1[1]], in1 = [cx, V[1] + tk / Math.sin(a2)]; L = Math.min(L, (cw * 0.46) / Math.max(0.2, e1[0]), h / Math.max(0.2, e1[1])); [e1, e2].forEach(function (e) { p.poly([V, [V[0] + e[0] * L, V[1] + e[1] * L], [V[0] + e[0] * L - (e[0] > 0 ? 1 : -1) * tk * e1[1], V[1] + e[1] * L + tk * e1[0]], in1], 'p-wood'); }); p.line(V[0], V[1], in1[0], Math.min(in1[1], y + h), 'acc', 'stroke-width="3"'); }
-      p.text(cw * 0.5, p.H - 28, 'turn the table', '', 'm').text(cw * 0.5, p.H - 9, fx(q.miter, 1) + '°', 't-acc', 'm').text(cw * 1.5, p.H - 28, 'tilt the blade', '', 'm').text(cw * 1.5, p.H - 9, fx(q.bevel, 1) + '°', 't-acc', 'm').text(cw * 2.5, p.H - 28, 'corner', '', 'm').text(cw * 2.5, p.H - 9, sig(corner, 4) + '°', 't-ink', 'm');
-      return { svg: p.svg('Saw table turned ' + fx(q.miter, 1) + ' degrees and blade tilted ' + fx(q.bevel, 1) + ' degrees'), caption: 'The dashed lines are the saw at zero. The angles are the real ones for your corner. Check which way each piece leans before you cut.' };
-    }
-  };
-
-  /* ------------------------------------------------------------------ cut list and sheet layout */
-  PICS.cutlist = {
-    draw: function (v, r, D, W) {
-      var g = r.geo, bh = 30, p = new Pic(W, g.boards.length * (bh + 8) + 6), w = W - 34, seen = []; g.boards.forEach(function (b) { b.cuts.forEach(function (c) { if (seen.indexOf(c) < 0) seen.push(c); }); }); seen.sort(function (a, b) { return b - a; });
-      g.boards.forEach(function (b, i) { var x = 26, y = 4 + i * (bh + 8); p.text(6, y + 20, i + 1).rect(26, y, w, bh, 'none dimline', 'stroke-dasharray="3 4"'); b.cuts.forEach(function (c) { var q = c / g.stock * w, k = seen.indexOf(c) % 4, s = sig(c, 5); p.rect(x, y, Math.max(1, q - 0.5), bh, ['p-wood', 'p-c', 'p-woodb', 'p-a'][k]); if (q > s.length * 7 + 6) p.text(x + q / 2, y + 20, s, 't-ink', 'm'); x += (c + g.kerf) / g.stock * w; }); if (w + 26 - x > 46) p.text((x + w + 26) / 2, y + 20, sig(b.left, 4), 't-acc', 'm'); });
-      return { svg: p.svg('Cutting plan for ' + g.boards.length + ' boards'), caption: 'One bar per board, cut from the left. Same colour, same length. The orange number is what is left over.' };
-    }
-  };
-  PICS.sheet = {
-    draw: function (v, r, D, W) {
-      var g = r.geo, N = Math.min(g.sheets.length, 6), wide = W > 500, cols = wide && N > 1 ? 2 : 1, w = (W - 16 - (cols - 1) * 14) / cols, z = Math.min(w / g.w, 330 / g.h), h = g.h * z, p = new Pic(W, Math.ceil(N / cols) * (h + 28) + 4), tones = ['p-wood', 'p-c', 'p-woodb', 'p-a', 'p-book', 'p-book2'];
-      g.sheets.slice(0, N).forEach(function (s, i) { var ox = 8 + (i % cols) * (w + 14), oy = 22 + Math.floor(i / cols) * (h + 28); p.text(ox, oy - 6, 'Sheet ' + (i + 1)).rect(ox, oy, g.w * z, h, 'none dimline', 'stroke-dasharray="3 4"'); s.forEach(function (q) { p.rect(ox + q.x * z, oy + q.y * z, q.w * z, q.h * z, tones[q.name.charCodeAt(0) % 6]); if (q.w * z > 14 && q.h * z > 18) p.text(ox + (q.x + q.w / 2) * z, oy + (q.y + q.h / 2) * z + 5, q.name, 't-ink', 'm'); }); });
-      return { svg: p.svg('Parts laid out on ' + g.sheets.length + ' sheets'), caption: r.caption };
-    }
-  };
-
-  /* ------------------------------------------------------------------ fractions: a piece of tape measure */
-  PICS.fraction = {
-    draw: function (v, r, D, W) {
-      var x = Math.abs(r.geo.inches), wide = W > 500, p = new Pic(W, 150), half = wide ? 1.7 : 0.95, z = (W / 2 - 4) / half, X = function (i) { return W / 2 + (i - x) * z; }, i, a = Math.ceil((x - half) * 32), b = Math.floor((x + half) * 32);
-      p.rect(0, 22, W, 100, 'p-tape');
-      for (i = Math.max(0, a); i <= b; i++) { var big = i % 32 === 0, l = big ? 52 : i % 16 === 0 ? 38 : i % 8 === 0 ? 29 : i % 4 === 0 ? 21 : i % 2 === 0 ? 14 : 8; p.line(X(i / 32), 22, X(i / 32), 22 + l, 'tick', big ? 'stroke-width="2"' : ''); if (big) p.text(X(i / 32) + 4, 72, i / 32, 't-dark'); }
-      for (i = Math.max(0, Math.ceil((x - half) * 25.4)); i <= (x + half) * 25.4; i++) { p.line(X(i / 25.4), 122, X(i / 25.4), 122 - (i % 10 === 0 ? 22 : i % 5 === 0 ? 15 : 8), 'tick'); if (i % 10 === 0) p.text(X(i / 25.4) + 3, 112, i, 't-dark'); }
-      p.line(W / 2, 10, W / 2, 132, 'acc', 'stroke-width="2.5"').poly([[W / 2 - 7, 4], [W / 2 + 7, 4], [W / 2, 18]], 'f-acc').text(W / 2, 146, r.tiles[0].s.replace('nearest 1/32: ', '') + '  or  ' + r.tiles[1].v + ' mm', 't-acc', 'm');
-      return { svg: p.svg('A tape measure with the mark at ' + fx(x, 4) + ' inches'), caption: 'Your measurement on a tape: inches in 1/32 along the top, millimetres along the bottom.' };
-    }
-  };
-
-  /* ------------------------------------------------------------------ dovetails and box joints */
-  PICS.joint = {
-    draw: function (v, r, D, W) {
-      var z = Math.min((W - 24) / v.w, 200 / v.t), w = v.w * z, x0 = (W - w) / 2, d = Math.max(18, Math.min(v.t * z, 170)), y0 = 26, base = y0 + d, H = base + (W > 500 ? 90 : 62), p = new Pic(W, H + 26), X = function (x) { return x0 + x * z; }, i;
-      p.rect(x0, y0, w, d, 'p-a').rect(x0, base, w, H - base, 'p-wood');
-      if (v.kind === 'box') { for (i = 0; i * v.cut < v.w - 1e-6; i += 2) { var a = i * v.cut, b = Math.min(v.w, a + v.cut); p.rect(X(a), y0, X(b) - X(a), d, 'p-wood'); } p.dim(X(v.cut), y0 - 9, X(2 * v.cut), y0 - 9, 'acc'); }
-      else C.dovetail(v.w, Math.round(v.n), v.half, v.gap, v.t, +v.ratio).marks.forEach(function (m, i) { p.poly([[X(m[0]), y0], [X(m[1]), y0], [X(m[3]), base], [X(m[2]), base]], 'p-wood'); if (X(m[1]) - X(m[0]) > 34) p.text((X(m[0]) + X(m[1])) / 2, y0 + d / 2 + 5, 'tail', 't-ink', 'm'); });
-      p.line(x0, base, x0 + w, base, 'acc', 'stroke-width="1.5" stroke-dasharray="6 4"').text(x0 + 4, y0 - 9, 'end of the board', '').text(x0 + w / 2, H - 14, 'this board', 't-ink', 'm').text(x0, H + 18, 'Orange: the baseline, ' + sig(v.t, 4) + ' ' + v.u + ' from the end', 't-acc');
-      return { svg: p.svg('The joint put together, seen from the face of the first board'), caption: 'The joint closed, looking at the face of the first board. The dark pieces are the ends of the other board showing through. Mark every distance from the left edge.' };
-    }
-  };
-
-  /* ------------------------------------------------------------------ laser kerf */
-  PICS.kerf = {
-    views: [['square', 'The test square'], ['slot', 'Slot and tab']], look: { t: 'slot', fit: 'slot', drawn: 'square', part: 'square', hole: 'square' },
+  /* ------------------------------------------------------------------ materials library */
+  var HUES = ['', '#e07a3a', '#3a6fe0', '#3cb0a0', '#a8459f'];
+  var ticks = function (top, want) { var r = top / want, e = Math.pow(10, Math.floor(Math.log(r) / Math.LN10)), s = [1, 2, 5, 10].filter(function (q) { return q * e >= r - 1e-12; })[0] * e, o = []; for (var x = 0; x <= top * 1.0001; x += s) o.push(+x.toPrecision(8)); return o; };
+  PICS.materials = {
+    views: [['full', 'Whole curve'], ['low', 'Up to yield'], ['weight', 'Weight for the job']],
+    look: { job: 'weight' },
     draw: function (v, r, D, W, view) {
-      var k = isFinite(v.hole) ? (v.hole - v.part) / 2 : v.drawn - v.part, wide = W > 500, p = new Pic(W, wide ? 240 : 200), q = 14;
-      if (view === 'slot' && v.t > 0) {
-        var slot = v.t - k - +v.fit, cut = slot + k, u = clamp(q / k, 1, 160), S = wide ? 120 : 84, cx = wide ? 190 : 122, c = cut * 0 + S, y = 26, h = p.H - 52, over = (v.t - cut) * u;
-        /* widths drawn as differences from the slot, magnified the same as the kerf */
-        p.rect(8, y, cx - c / 2 - 8, h, 'p-wood').rect(cx + c / 2, y, 2 * cx - 16 - (cx + c / 2 - 8), h, 'p-wood').rect(cx - c / 2 - over / 2, y - 14, c + over, h * 0.62, 'p-woodb');
-        if (over > 0) p.rect(cx - c / 2 - over / 2, y, over / 2, h * 0.62 - 14, 'p-bad').rect(cx + c / 2, y, over / 2, h * 0.62 - 14, 'p-bad');
-        [-1, 1].forEach(function (s) { p.line(cx + s * (c / 2 - q / 2), y, cx + s * (c / 2 - q / 2), y + h, 'acc', 'stroke-width="2" stroke-dasharray="5 4"'); });
-        var tx = wide ? 400 : 240; p.text(tx, y + 14, 'Draw it', '').text(tx, y + 32, fx(slot, 2) + ' mm', 't-acc').text(tx, y + 62, 'It cuts to', '').text(tx, y + 80, fx(cut, 2) + ' mm', 't-ink').text(tx, y + 110, 'Sheet is', '').text(tx, y + 128, fx(v.t, 2) + ' mm', 't-ink');
-        return { svg: p.svg('A tab pushed into a slot'), caption: 'Dashed orange is the line you draw, and the laser widens it to the slot. ' + (over > 0 ? 'Red is where the tab is squeezed.' : over < 0 ? 'The tab has room to slide.' : 'The tab just fills it.') + ' The differences are drawn ' + sig(u * 1 / (S / v.t) , 2) + ' times too big so you can see them.' };
+      var S = r.mats, pick = S.pick, wide = W > 500, p, badge = function (x, y, n) { p.circ(x, y, 9.5, '', 'style="fill:' + HUES[n] + '"').raw('<text x="' + n1(x) + '" y="' + n1(y + 5) + '" text-anchor="middle" class="t-badge">' + n + '</text>'); };
+      if (view === 'weight') {
+        p = new Pic(W, pick.length * 52 + 12); var base = C.jobWeight(pick[0].m, S.job), rel = pick.map(function (q) { return C.jobWeight(q.m, S.job) / base; }), most = Math.max.apply(null, rel), full = W - 24;
+        pick.forEach(function (q, i) { var y = 8 + i * 52; badge(18, y + 9, q.slot); p.text(36, y + 14, q.m.name, 't-ink').text(W - 10, y + 14, fx(rel[i], 2) + ' ×', 't-ink', 'e').rect(8, y + 24, full, 12, 'p-zone').rect(8, y + 24, full * rel[i] / most, 12, '', 'rx="2" style="fill:' + HUES[q.slot] + '"'); });
+        var best = pick[rel.indexOf(Math.min.apply(null, rel))].m.name;
+        return { svg: p.svg('Weight of the same part in each material'), caption: 'The weight of a part that does the same job, compared with ' + pick[0].m.name + '. Shorter is lighter, so ' + best + ' wins here. The thickness changes to suit each material.' };
       }
-      var s = wide ? 150 : 112, cx2 = wide ? 180 : 104, cy = p.H / 2, e = s / v.drawn, m = q / 2;
-      p.rect(8, 12, 2 * cx2 - 16, p.H - 24, 'p-wood').rect(cx2 - s / 2 - m, cy - s / 2 - m, s + q, s + q, 'p-burn').rect(cx2 - s / 2 + m, cy - s / 2 + m, s - q, s - q, 'p-wood').rect(cx2 - s / 2, cy - s / 2, s, s, 'none acc', 'stroke-width="2" stroke-dasharray="5 4"');
-      p.text(cx2, cy - 4, 'piece', 't-ink', 'm').text(cx2, cy + 14, sig(v.part, 5), 't-ink', 'm'); var x = wide ? 370 : 214; p.text(x, cy - 56, 'You drew', '').text(x, cy - 38, sig(v.drawn, 5) + ' mm', 't-acc').text(x, cy - 8, 'The hole is', '').text(x, cy + 10, isFinite(v.hole) ? sig(v.hole, 5) + ' mm' : 'not measured', 't-ink').text(x, cy + 40, 'The beam burnt', '').text(x, cy + 58, fx(k, 3) + ' mm', 't-acc');
-      return { svg: p.svg('A test square cut by the laser, with the burnt strip around it'), caption: 'The dark strip is what the beam burnt away, half on each side of the line you drew. It is drawn ' + sig(q / k / e, 2) + ' times too wide so you can see it.' };
-    }
-  };
-  /* A laser file shown on the page is in millimetres, so its text is resized to about 14 px. */
-  function bigText(svg, W) { var w = +(/viewBox="\S+ \S+ (\S+)/.exec(svg) || [0, W])[1], n = (14 * w / W).toFixed(1) + 'px'; return svg.replace(/font-size:[\d.]+px/g, 'font-size:' + n); }
-  PICS.coupon = {
-    draw: function (v, r, D, W) {
-      var n = Math.round(v.n), w = [], i; for (i = 0; i < n; i++) w.push(v.t - (isFinite(v.start) ? v.start : 0.3) + i * v.step);
-      var p = new Pic(W, 170), c = (W - 24) / n, y0 = 14, h = 74, x0 = 12, pts = [[x0, y0]], sw = clamp(c * 0.36, 5, 26), last = Math.max.apply(null, w.map(function (x) { return Math.abs(x - v.t); })) || 1;
-      w.forEach(function (x, i) { var cx = x0 + (i + 0.5) * c, s = sw * (1 + 0.35 * (x - v.t) / last) / 2; pts.push([cx - s, y0], [cx - s, y0 + h], [cx + s, y0 + h], [cx + s, y0]); }); pts.push([x0 + n * c, y0], [x0 + n * c, 146], [x0, 146]); p.poly(pts, 'p-wood');
-      w.forEach(function (x, i) { var ex = Math.abs(x - v.t) < 1e-6; if (c > 34 || i % Math.ceil(34 / c) === 0) p.text(x0 + (i + 0.5) * c, y0 + h + 22, fx(x, 2), ex ? 't-acc' : 't-ink', 'm'); if (ex) p.rect(x0 + (i + 0.5) * c - sw / 2, y0, sw, h, 'p-gap'); });
-      p.text(W / 2, 136, 'push an offcut into each slot', '', 'm').text(W / 2, 164, 'orange: drawn at your sheet thickness', 't-acc', 'm');
-      return { svg: p.svg('Test comb with ' + n + ' slots'), caption: 'The comb you will cut. Slot widths are exaggerated here. The one that grips the way you like tells you the width to draw from then on.', more: { svg: bigText(r.figure, W), caption: 'The file itself: orange lines cut, grey numbers engrave. The square at the right is the 20 mm piece for measuring kerf.' } };
-    }
-  };
-
-  /* ------------------------------------------------------------------ finger joint box, put together */
-  PICS.box = {
-    views: [['made', 'Put together'], ['flat', 'Flat panels']],
-    draw: function (v, r, D, W, view) {
-      if (view === 'flat') return { svg: bigText(r.figure, W), caption: 'Orange lines are the cuts, grey names are engraved. In the file they are red and blue. Outlines are already grown by half the kerf.' };
-      var b = C.boxPanels(v.w, v.d, v.h, v.t, v.finger, v.lid === 'lid').fingers, wide = W > 500, H = wide ? 320 : 250, c = Math.cos(P / 6), s = 0.5, z = Math.min((W - 40) / ((v.w + v.d) * c), (H - 40) / ((v.w + v.d) * s + v.h)), p = new Pic(W, H), ox = W / 2 + (v.d - v.w) * c * z / 2 * 1, oy = (H + ((v.w + v.d) * s + v.h) * z) / 2 - 0;
-      ox = (W - (v.w + v.d) * c * z) / 2 + v.w * c * z; /* front bottom corner */
-      var Q = function (x, y, h) { return [ox + (-x + y) * c * z, oy - (x + y) * s * z - h * z]; }; /* x runs along the front, y along the side, both away from the near corner */
-      var t = v.t, face = function (a, k) { p.poly(a.map(function (q) { return Q(q[0], q[1], q[2]); }), k); };
-      if (v.lid !== 'lid') { face([[t, t, v.h], [v.w - t, t, v.h], [v.w - t, v.d - t, v.h], [t, v.d - t, v.h]], 'p-void'); face([[v.w - t, t, v.h], [v.w - t, v.d - t, v.h], [v.w - t, v.d - t, t], [v.w - t, t, t]], 'p-in'); face([[t, v.d - t, v.h], [v.w - t, v.d - t, v.h], [v.w - t, v.d - t, t], [t, v.d - t, t]], 'p-in2'); }
-      face([[0, 0, 0], [v.w, 0, 0], [v.w, 0, v.h], [0, 0, v.h]], 'p-woodb'); face([[0, 0, 0], [0, v.d, 0], [0, v.d, v.h], [0, 0, v.h]], 'p-wood');
-      if (v.lid === 'lid') face([[0, 0, v.h], [v.w, 0, v.h], [v.w, v.d, v.h], [0, v.d, v.h]], 'p-c');
-      else [[[0, 0], [v.w, 0], [v.w - t, t], [t, t]], [[0, 0], [0, v.d], [t, v.d - t], [t, t]], [[v.w, 0], [v.w, v.d], [v.w - t, v.d - t], [v.w - t, t]], [[0, v.d], [v.w, v.d], [v.w - t, v.d - t], [t, v.d - t]]].forEach(function (a) { face(a.map(function (q) { return [q[0], q[1], v.h]; }), 'p-c'); });
-      /* fingers down the near edge: front and side take turns at the corner, starting with the front */
-      var n = Math.round(v.h / b.h), i; for (i = 0; i < n; i++) { var a = i * v.h / n, e = (i + 1) * v.h / n; if (i % 2 === 0) face([[0, 0, a], [0, t, a], [0, t, e], [0, 0, e]], 'p-end'); else face([[0, 0, a], [t, 0, a], [t, 0, e], [0, 0, e]], 'p-end'); }
-      /* and along the bottom, where the base pokes through both walls */
-      n = Math.round(v.w / b.w); for (i = 1; i < n; i += 2) face([[i * v.w / n, 0, 0], [(i + 1) * v.w / n, 0, 0], [(i + 1) * v.w / n, 0, t], [i * v.w / n, 0, t]], 'p-end'); n = Math.round(v.d / b.d); for (i = 1; i < n; i += 2) face([[0, i * v.d / n, 0], [0, (i + 1) * v.d / n, 0], [0, (i + 1) * v.d / n, t], [0, i * v.d / n, t]], 'p-end');
-      var f = Q(v.w / 2, 0, 0), g = Q(0, v.d / 2, 0), k = Q(v.w, 0, v.h / 2); p.text(f[0] - 6, f[1] + 20, sig(v.w, 4), 't-acc', 'e').text(g[0] + 6, g[1] + 20, sig(v.d, 4), 't-acc').text(k[0] - 6, k[1], sig(v.h, 4), 't-acc', 'e');
-      return { svg: p.svg('The box put together, ' + sig(v.w, 4) + ' by ' + sig(v.d, 4) + ' by ' + sig(v.h, 4) + ' mm outside'), caption: 'The finished box to scale, outside sizes in mm. The light patches are the ends of the fingers from the neighbouring panel.' };
-    }
-  };
-
-  /* ------------------------------------------------------------------ living hinge, bent */
-  PICS.hinge = {
-    views: [['bent', 'Bent'], ['flat', 'Cut pattern']],
-    draw: function (v, r, D, W, view) {
-      if (view === 'flat') return { svg: r.figure, caption: r.caption };
-      var n = C.hingeLinks(v.t, v.link, v.kerf, v.ang), a = v.ang * P / 180, w = n * v.link, R = w / a, leg = Math.max(R * 0.7, v.t * 6), o = R + v.t / 2, inn = R - v.t / 2, pts = [[-leg, 0], [0, 0]], wide = W > 500, p = new Pic(W, wide ? 270 : 214), i;
-      var at = function (h, q) { return [q * Math.sin(h), R - q * Math.cos(h) + 0]; }, e = function (q, l) { var b = at(a, q); return [b[0] + l * Math.cos(a), b[1] + l * Math.sin(a)]; };
-      var all = [[-leg, R - o], [0, R - o], e(o, leg), e(inn, leg), at(Math.min(a, P / 2), o), at(a, o)], xs = all.map(function (q) { return q[0]; }), ys = all.map(function (q) { return q[1]; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), z = Math.min((W - 130) / (x1 - x0), (p.H - 28) / (y1 - y0)), X = function (q) { return [14 + (q[0] - x0) * z, p.H - 14 - (q[1] - y0) * z]; };
-      p.poly([[-leg, R - o], [0, R - o], [0, R - inn], [-leg, R - inn]].map(X), 'p-wood').poly([e(o, 0), e(o, leg), e(inn, leg), e(inn, 0)].map(X), 'p-wood');
-      for (i = 0; i < n; i++) { var h0 = a * i / n, h1 = a * (i + 1) / n, g = (h1 - h0) * 0.5 * v.kerf / v.link; p.poly([at(h0 + g, o), at(h1 - g, o), at(h1 - g * 0.1, inn), at(h0 + g * 0.1, inn)].map(X), i % 2 ? 'p-wood' : 'p-woodb'); }
-      var tx = W - 112; if (inn > 0) { var c0 = X([0, R]), mid = X(at(a / 2, inn)); p.line(c0[0], c0[1], mid[0], mid[1], 'acc', 'stroke-width="1.5" stroke-dasharray="4 3"').circ(c0[0], c0[1], 3, 'f-acc'); }
-      p.text(tx, 20, 'Inside radius', '').text(tx, 38, fx(inn, 1) + ' mm', inn > 0 ? 't-acc' : 't-bad').text(tx, 68, n + ' strips', 't-ink').text(tx, 86, fx(w, 1) + ' mm flat', '');
-      return { svg: p.svg('The hinge bent to ' + sig(v.ang, 3) + ' degrees, seen from the end'), caption: 'The bend seen from its end, to scale. The kerf between strips closes up on the inside as it bends. When the strips touch, that is as tight as it goes.' };
+      var low = view === 'low', xm = 0, ym = 0;
+      pick.forEach(function (q) { xm = Math.max(xm, low ? ((q.m.sy || q.m.su) / q.m.E / 1000 + 0.002) * 1.35 : Math.max(q.q.end, q.q.peak) * 1.04); });
+      pick.forEach(function (q) { ym = Math.max(ym, low ? q.q.at(Math.min(xm, q.q.peak)) : q.q.top); }); if (S.s <= ym * 1.6) ym = Math.max(ym, S.s); ym *= 1.1;
+      var x0 = 46, x1 = W - 14, y0 = wide ? 292 : 244, y1 = 24, rows = wide ? Math.ceil(pick.length / 2) : pick.length, X = function (x) { return x0 + x / xm * (x1 - x0); }, Y = function (s) { return y0 - s / ym * (y0 - y1); };
+      p = new Pic(W, y0 + 50 + rows * 24);
+      ticks(ym, 5).forEach(function (s) { p.line(x0, Y(s), x1, Y(s), 'hair').text(x0 - 6, Y(s) + 5, sig(s, 4), '', 'e'); });
+      ticks(xm * 100, wide ? 6 : 4).forEach(function (e) { p.text(X(e / 100), y0 + 18, sig(e, 3), '', 'm'); });
+      p.line(x0, y0, x1, y0, 'dimline').text(6, 14, 'Stress, MPa', '').text(x1, y0 + 36, 'Stretch, %', '', 'e');
+      pick.forEach(function (q) {
+        var st = 'style="stroke:' + HUES[q.slot] + '" stroke-linejoin="round" stroke-width="', pts = [], last = Math.min(xm, q.q.peak), i, e;
+        /* points bunched near zero, where the curve turns */
+        for (i = 0; i <= 90; i++) { e = last * Math.pow(i / 90, 2.4); pts.push([X(e), Y(q.q.at(e))]); }
+        p.curve(pts, 'mat', st + '2.5"');
+        if (q.q.end > q.q.peak + 1e-9 && q.q.peak < xm) { e = Math.min(xm, q.q.end); p.curve([[X(q.q.peak), Y(q.q.top)], [X(e), Y(C.stressAt(q.m, e))]], 'mat', st + '2" stroke-dasharray="5 5"'); }
+        if (!low) { var xe = X(q.q.end), ye = Y(C.stressAt(q.m, q.q.end)), a = 4.5; if (q.m.el) p.line(xe - a, ye - a, xe + a, ye + a, '', st + '2"').line(xe - a, ye + a, xe + a, ye - a, '', st + '2"'); }
+      });
+      if (S.s <= ym) p.line(x0, Y(S.s), x1, Y(S.s), 'ink', 'stroke-width="1.2" stroke-dasharray="2 4"').raw('<text x="' + n1(x1) + '" y="' + n1(Y(S.s) + 17) + '" text-anchor="end" class="t-ink halo">your ' + sig(S.s, 4) + ' MPa</text>');
+      /* number badges, moved along the curve until none overlap */
+      var put = []; pick.forEach(function (q) {
+        var f = low ? [0.9, 0.8, 0.7, 0.6, 0.5, 0.4] : [1, 0.85, 0.7, 0.55, 0.4, 0.3, 0.2], far = Math.min(xm * 0.97, q.q.peak), b;
+        f.some(function (k) { var e = far * k; b = [X(e), Y(q.q.at(e))]; return put.every(function (o) { return Math.hypot(o[0] - b[0], o[1] - b[1]) > 21; }); });
+        put.push(b); badge(b[0], b[1], q.slot);
+      });
+      pick.forEach(function (q, i) { var cx = wide ? x0 + (i % 2) * 300 : 16, cy = y0 + 58 + (wide ? Math.floor(i / 2) : i) * 24; badge(cx, cy, q.slot); p.text(cx + 17, cy + 5, q.m.name, 't-ink'); });
+      return {
+        svg: p.svg('Approximate stress-strain curves of ' + pick.map(function (q) { return q.m.name; }).join(', ')),
+        caption: low ? 'Approximate curves, not test data. The steeper the line, the stiffer the material. Where it bends over, it no longer springs all the way back.' : 'Approximate curves, not test data. The dashed part is a sketch, and × marks where it breaks. Touch or point at the chart to read it.',
+        hover: function (px) { if (px < x0 || px > x1) return null; var e = (px - x0) / (x1 - x0) * xm; return { x: px, y0: y1, y1: y0, title: 'at ' + sig(e * 100, 3) + ' % stretch', rows: pick.map(function (q) { var s = C.stressAt(q.m, e); return { slot: q.slot, value: s ? 'about ' + fx(s, 0) + ' MPa' : q.m.el ? 'broken' : 'no data', text: q.m.name }; }) }; }
+      };
     }
   };
 
@@ -860,11 +699,11 @@
     'fits.size': [3, 120, 1], 'torque.pct': [10, 100, 1], 'torque.eng': [2, 40, 0.5], 'holes.pct': [50, 90, 1],
     'motion.teeth': [10, 60, 1], 'motion.dx': [-100, 100, 5], 'motion.dy': [-100, 100, 5], 'move.d': [1, 400, 1], 'move.v': [10, 400, 5], 'move.a': [100, 6000, 100],
     'drive.t': [0.05, 3, 0.05], 'drive.ratio': [1, 10, 0.5], 'belt.z1': [12, 80, 1], 'belt.z2': [12, 120, 1], 'belt.c': [30, 300, 1],
-    'beam.len': [50, 1200, 10], 'beam.b': [1, 30, 0.5], 'press.imax': [5, 120, 1], 'press.od': [28, 120, 1], 'spring.wire': [0.3, 4, 0.1], 'spring.defl': [0, 30, 0.5], 'thermal.t1': [-40, 200, 5],
+    'press.imax': [5, 120, 1], 'press.od': [28, 120, 1],
     'oring.depth': [2.2, 3.4, 0.05], 'oring.width': [3, 8, 0.1], 'yield.cpk': [0.3, 2, 0.01], 'position.dx': [-0.15, 0.15, 0.005], 'position.dy': [-0.15, 0.15, 0.005], 'position.act': [6, 6.2, 0.005],
     'sample.rel': [80, 99, 1], 'sample.conf': [50, 99, 1], 'compare.conf': [80, 99, 1], 'circle.n': [2, 16, 1], 'circle.start': [0, 180, 5], 'feeds.dia': [1, 16, 0.5], 'feeds.flutes': [1, 6, 1],
-    'bend.ang': [10, 150, 5], 'bend.r': [0.5, 10, 0.5], 'bend.k': [0.3, 0.5, 0.01], 'wood.lo': [5, 60, 1], 'wood.hi': [40, 95, 1], 'miter.tilt': [0, 80, 1], 'joint.n': [1, 8, 1],
-    'box.w': [40, 380, 5], 'box.d': [40, 380, 5], 'box.h': [20, 250, 5], 'box.finger': [5, 30, 1], 'hinge.ang': [10, 180, 5], 'hinge.kerf': [0.05, 0.5, 0.01], 'wire.amps': [0.5, 20, 0.5], 'wire.len': [0.5, 15, 0.5],
+    'materials.stress': [5, 1000, 5], 'bend.ang': [10, 150, 5], 'bend.r': [0.5, 10, 0.5], 'bend.k': [0.3, 0.5, 0.01],
+    'wire.amps': [0.5, 20, 0.5], 'wire.len': [0.5, 15, 0.5],
     'stitch.pitch': [2.5, 6, 0.05], 'flap.n': [10, 64, 1], 'bookcase.n': [0, 8, 1], 'table.lo': [5, 60, 1], 'table.hi': [40, 95, 1], 'journal.th': [3, 40, 1], 'journal.pocket': [25, 85, 1],
     'battery.sec': [1, 60, 1], 'battery.every': [5, 1440, 5], 'mirror.diag': [10, 43, 1], 'rail.n': [1, 12, 1], 'rail.kg': [1, 25, 0.5], 'rail.up': [20, 160, 5]
   };
