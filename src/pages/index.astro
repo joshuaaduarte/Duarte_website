@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import { now, next } from '../lib/bench';
 import Base from '../layouts/Base.astro';
 import Piece from '../components/Piece.astro';
+import Drive from '../components/Drive.astro';
 import portrait from '../../public/media/images/Portraits/josh-cover.jpg';
 import gambit from '../../public/media/images/projects/gambitAssembly.jpg';
 import treadmill from '../../public/media/images/projects/treadmill.jpg';
@@ -196,6 +197,7 @@ try {
 </section>
 </div>
 
+<Drive />
 
 <section id="hardware" style="padding: 104px 40px 0">
 <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 40px">
@@ -232,7 +234,8 @@ try {
 </a>
 <div style="display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 28px; background: #1B1A18">
 <span class="cond" style="font-weight: 600; font-size: 28px; line-height: 1.1; color: #F2EFE8">Lucid drive units</span>
-<span>Production drive unit work is proprietary, so there are no pictures of it here. Ask me about it.</span>
+<span>The work itself is proprietary, so there are no pictures of it here. There is one of the unit, taken apart.</span>
+<a href="#lucid" class="mono" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 16px">See the drive unit ↑</a>
 </div>
 </div>
 </section>
