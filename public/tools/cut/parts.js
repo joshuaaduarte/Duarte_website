@@ -49,7 +49,7 @@
     var c = best.c, s = best.s;
     if (best.h > best.w + 1e-3) { var t = c; c = -s; s = t; }
     var o = turned(outer, c, s), b = box(o), move = function (p) { return p.map(function (q) { return [q[0] - b[0], q[1] - b[1]]; }); };
-    return { outer: move(o), holes: holes.map(function (p) { return move(turned(p, c, s)); }), w: b[2] - b[0], h: b[3] - b[1] };
+    return { outer: move(o), holes: holes.map(function (p) { return move(turned(p, c, s)); }), w: b[2] - b[0], h: b[3] - b[1], c: c, s: s };
   }
 
   /* Every spot on the part is under some upward-facing triangle, so together they are its shadow:
@@ -98,7 +98,7 @@
     /* The face and the whole part are laid down the same way round, straight on the longest side. */
     var net = function (l) { return l.reduce(function (z, q) { return z + area(q); }, 0); }, shut = holes.map(blind), r = settle(outer, holes);
     var same = !shut.some(Boolean) && Math.abs(net(sh) - net([outer]) + holes.reduce(function (z, q) { return z + Math.abs(area(q)); }, 0)) < 0.05 + 2e-4 * area(outer), all = same ? null : settle(big, sh.filter(function (p) { return area(p) < 0; }));
-    return { flat: true, normal: N, deep: -deep, w: r.w, h: r.h, rings: [{ pts: r.outer, blind: false }].concat(r.holes.map(function (p, i) { return { pts: p, blind: shut[i] }; })), all: all ? { w: all.w, h: all.h, rings: [all.outer].concat(all.holes).map(function (p) { return { pts: p, blind: false }; }) } : null };
+    return { flat: true, normal: N, right: U.map(function (x, i) { return r.c * x - r.s * V[i]; }), deep: -deep, w: r.w, h: r.h, rings: [{ pts: r.outer, blind: false }].concat(r.holes.map(function (p, i) { return { pts: p, blind: shut[i] }; })), all: all ? { w: all.w, h: all.h, rings: [all.outer].concat(all.holes).map(function (p) { return { pts: p, blind: false }; }) } : null };
   }
 
   /* One solid in, one flat part out: {w, h, t, outer, holes, area, flat, why, pocket}. */

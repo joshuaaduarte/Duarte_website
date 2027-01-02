@@ -71,24 +71,27 @@
     if (reading) return;
     say('');
     if (st.guessed) { var on = st.parts.filter(used); if (on.length) { st.cut = on.every(function (p) { return p.t <= 10 && !tooBig(p.w, p.h); }) ? 'laser' : 'saw'; st.units = st.cut === 'laser' ? 'mm' : st.units; } }
-    if (added) { added = 0; changed(); if (innerWidth > 900) return; $('cols').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    if (added) { added = 0; changed(); if (innerWidth > 900) return; Ui.go($('cols')); }
   }
-  $('pick').onclick = function () { $('file').click(); };
-  $('file').onchange = function () { take(this.files); this.value = ''; };
+  Ui.drop($('drop'), $('file'), take);
+  /* What can be put back: the parts and everything typed about them. */
+  var edits = 0, upTo = 0; /* An undo is only offered until the next edit, so it can never throw newer work away. */
+  function keep() { upTo = edits + 1; var old = JSON.stringify(st), c = Object.assign({}, choice); return function () { st = JSON.parse(old); changed(); choice = c; }; }
   document.querySelectorAll('[data-example]').forEach(function (b) { b.onclick = function () {
     b.disabled = true; $('errors').textContent = '';
-    fetch(b.dataset.example).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (d) { st.parts = []; st.have = {}; st.guessed = true; take([new File([d], b.dataset.example)]); }).catch(function () { errorLine('Example', 'It did not load. Check the connection and try again.'); }).finally(function () { b.disabled = false; });
+    fetch(b.dataset.example).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (d) {
+      if (st.parts.length) Ui.toast('The example replaced your parts.', keep());
+      st.parts = []; st.have = {}; st.guessed = true; take([new File([d], b.dataset.example)]);
+    }).catch(function () { errorLine('Example', 'It did not load. Check the connection and try again.'); }).finally(function () { b.disabled = false; });
   }; });
-  var depth = 0, hasFiles = function (e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types, 'Files') >= 0; };
-  addEventListener('dragenter', function (e) { if (hasFiles(e)) { depth++; $('over').hidden = false; } });
-  addEventListener('dragleave', function (e) { if (hasFiles(e) && --depth <= 0) { depth = 0; $('over').hidden = true; } });
-  addEventListener('dragover', function (e) { if (hasFiles(e)) e.preventDefault(); });
-  addEventListener('drop', function (e) { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; $('over').hidden = true; take(e.dataTransfer.files); });
 
   /* ---- parts ---- */
   var ring = function (p, flip) { return 'M' + p.map(function (q) { return q[0].toFixed(2) + ' ' + (flip - q[1]).toFixed(2); }).join('L') + 'Z'; };
   var shape = function (p) { return [p.outer].concat(p.holes).map(function (r) { return ring(r, p.h); }).join(''); };
-  function light(id, on) { document.querySelectorAll('[data-part="' + id + '"]').forEach(function (e) { e.classList.toggle('on', on); }); }
+  /* Pointing at a part shows it everywhere. Clicking it on a sheet keeps it shown, which is also how a finger does it. */
+  var pin = null;
+  function light(id, on) { var now = on ? id : pin; document.querySelectorAll('[data-part]').forEach(function (e) { e.classList.toggle('on', e.dataset.part === now); }); var p = now && partById(now); document.querySelectorAll('.who').forEach(function (e) { e.textContent = p && e.closest('figure').querySelector('[data-part="' + now + '"]') ? p.name + ', ' + size(p.w, p.h) : e.dataset.rest; }); }
+  addEventListener('click', function (e) { var g = e.target.closest && e.target.closest('.piece'); if (!g && !pin) return; pin = g && g.dataset.part !== pin ? g.dataset.part : null; light(pin, !!pin); });
   function partRow(p) {
     var number = st.parts.indexOf(p) + 1, pic = p.outer ? sv('svg', { viewBox: '0 0 ' + p.w + ' ' + p.h, 'aria-hidden': 'true' }, sv('path', { d: shape(p), 'fill-rule': 'evenodd' })) : sv('svg', {});
     var facts = p.outer ? size(p.w, p.h) + ', ' + len(p.t) + ' thick' : '', info = el('div', {}, [el('b', { textContent: p.name }), el('small', { textContent: facts })]);
@@ -96,11 +99,28 @@
     else if (p.pocket && p.on) info.append(el('small', { textContent: 'Has pockets or bevels. Only its outline is laid out.' }));
     var li = el('li', { 'data-part': p.id, on: { mouseenter: function () { light(p.id, true); }, mouseleave: function () { light(p.id, false); } } }, [pic, info]);
     if (!p.on) { if (p.outer && p.w < 1e5) li.append(el('button', { type: 'button', textContent: 'Use it', 'aria-label': 'Use ' + p.name, on: { click: function () { p.on = true; if (!p.qty) p.qty = 1; changed(); } } })); return li; }
-    var box = el('input', { value: p.qty, inputMode: 'numeric', 'aria-label': 'How many ' + p.name, on: { change: function () { var n = Math.round(+this.value); set(isFinite(n) && this.value.trim() ? n : p.qty); } } });
-    var set = function (n) { p.qty = Math.max(0, Math.min(500, n)); if (!p.qty) { p.on = false; changed(); } else { box.value = p.qty; changed('qty'); } };
-    li.append(el('div', { className: 'qty' }, [el('button', { type: 'button', textContent: '−', 'aria-label': 'One fewer ' + p.name, on: { click: function () { set(p.qty - 1); } } }), box, el('button', { type: 'button', textContent: '+', 'aria-label': 'One more ' + p.name, on: { click: function () { set(p.qty + 1); } } })]));
-    if (grainOn()) li.append(el('select', { 'aria-label': 'Grain on ' + p.name, on: { change: function () { p.grain = this.value; changed('qty'); } } }, [['along', 'Grain along its length'], ['across', 'Grain across its width'], ['any', 'Grain either way']].map(function (o) { return el('option', { value: o[0], textContent: o[1], selected: o[0] === p.grain }); })));
+    var box = el('input', { value: p.qty, inputMode: 'numeric', autocomplete: 'off', 'data-num': '', 'aria-label': 'How many ' + p.name, on: {
+      change: function () { var n = Math.round(+this.value); set(isFinite(n) && this.value.trim() ? n : p.qty); },
+      keydown: function (e) { var d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); set(Math.max(1, p.qty + d)); box.select(); } } } });
+    var set = function (n) {
+      n = Math.max(0, Math.min(500, n));
+      if (!n) { Ui.toast('Left out ' + p.name + '.', keep()); p.qty = 0; p.on = false; changed(); return; }
+      p.qty = n; box.value = n; less.classList.toggle('last', n === 1); less.setAttribute('aria-label', n === 1 ? 'Leave out ' + p.name : 'One fewer ' + p.name); changed('qty');
+    };
+    var less = el('button', { type: 'button', textContent: '−' }), plus = el('button', { type: 'button', textContent: '+', 'aria-label': 'One more ' + p.name });
+    less.classList.toggle('last', p.qty === 1); less.setAttribute('aria-label', p.qty === 1 ? 'Leave out ' + p.name : 'One fewer ' + p.name);
+    /* Held down, it stops at one: only a press of its own takes the part out. */
+    Ui.hold(less, function (held) { if (held && p.qty <= 1) return false; set(p.qty - 1); }); Ui.hold(plus, function () { set(p.qty + 1); });
+    li.append(el('div', { className: 'qty', role: 'group', 'aria-label': 'How many ' + p.name }, [less, box, plus]));
+    if (grainOn()) li.append(grainPick(p));
     li.title = 'Part ' + number; return li;
+  }
+  var GRAIN = [['along', 'Grain along its length', 'M4 8h16M4 12h16M4 16h16'], ['across', 'Grain across its width', 'M7 6v12M12 6v12M17 6v12'], ['any', 'Grain either way', 'M4 9h10M4 13h7M14 20V10M18 20V7']];
+  function grainPick(p) {
+    var say = el('small', {}), box = el('div', { className: 'grains', role: 'group', 'aria-label': 'Grain on ' + p.name });
+    var show = function () { box.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(GRAIN[i][0] === p.grain)); if (GRAIN[i][0] === p.grain) say.textContent = GRAIN[i][1]; }); };
+    GRAIN.forEach(function (g) { box.append(el('button', { type: 'button', title: g[1], 'aria-label': g[1], on: { click: function () { if (p.grain === g[0]) return; p.grain = g[0]; show(); changed('qty'); } } }, sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('path', { d: g[2] })))); });
+    box.append(say); show(); return box;
   }
   var grainOn = function () { return st.grain && st.cut !== 'laser'; };
   function drawParts() {
@@ -109,33 +129,45 @@
     if (!on.length) $('parts').append(el('li', { style: 'display:block' }, [el('small', { textContent: 'None of these look like flat parts. Look under Left out, or add a part by hand.' })]));
     $('out-box').hidden = !off.length; $('out-title').textContent = 'Left out: ' + off.reduce(function (z, p) { return z + Math.max(1, p.qty); }, 0); $('out').replaceChildren.apply($('out'), off.map(partRow));
   }
-  $('clear').onclick = function () { st.parts = []; st.have = {}; st.guessed = true; $('errors').textContent = ''; changed(); $('pick').focus(); };
+  $('clear').onclick = function () { var n = st.parts.filter(used).reduce(function (z, p) { return z + p.qty; }, 0); Ui.toast('Cleared ' + many(n, 'part') + '.', keep()); st.parts = []; st.have = {}; st.guessed = true; $('errors').textContent = ''; changed(); $('pick').focus(); };
   $('hand').onsubmit = function (e) {
     e.preventDefault(); var f = this, v = {}, bad = '';
     ['w', 'h', 't'].forEach(function (k) { v[k] = F.toMm(f[k].value, st.units); f[k].setAttribute('aria-invalid', String(!v[k])); if (!v[k] && !bad) bad = k; });
-    if (bad) { $('hand-error').textContent = 'Enter a size such as 600, 23 3/4 or 4 ft.'; f[bad].focus(); return; }
+    if (bad) { $('hand-error').textContent = { w: 'Length', h: 'Width', t: 'Thickness' }[bad] + ' needs a size, such as 600, 23 3/4 or 4 ft.'; f[bad].focus(); return; }
     var q = Math.max(1, Math.min(500, Math.round(+f.qty.value) || 1)); $('hand-error').textContent = '';
     /* The length is the way the grain runs, even when it is the shorter side. */
     var flip = v.h > v.w, a = Math.max(v.w, v.h), b = Math.min(v.w, v.h);
-    st.parts.push({ id: 'p' + st.next++, name: f.name.value.trim() || f.elements.name.value.trim() || 'Part ' + (st.parts.length + 1), file: '', w: a, h: b, t: v.t, outer: CutParts.rect(a, b), holes: [], area: a * b, flat: true, why: '', pocket: false, on: true, qty: q, grain: flip ? 'across' : 'along' });
+    st.parts.push({ id: 'p' + st.next++, name: f.elements.name.value.trim() || 'Part ' + (st.parts.length + 1), file: '', w: a, h: b, t: v.t, outer: CutParts.rect(a, b), holes: [], area: a * b, flat: true, why: '', pocket: false, on: true, qty: q, grain: flip ? 'across' : 'along' });
     f.reset(); f.elements.name.focus(); changed();
   };
 
   /* ---- settings ---- */
   function press(box, v) { box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
-  ['cut', 'ask'].forEach(function (k) { $(k).onclick = function (e) { var b = e.target.closest('button'); if (!b || st[k] === b.dataset.v) return; st[k] = b.dataset.v; if (k === 'cut') st.guessed = false; changed(); }; });
+  ['cut', 'ask', 'units'].forEach(function (k) { $(k).onclick = function (e) { var b = e.target.closest('button'); if (!b || st[k] === b.dataset.v) return; st[k] = b.dataset.v; if (k === 'cut') st.guessed = false; changed(); }; });
+  /* A length with its unit in the box. What cannot be read says so, and the last good size stays in use. */
   function lengthBox(label, mm, put, more) {
-    var i = el('input', { value: mm ? len(mm, true) : mm === 0 ? '0' : '', autocomplete: 'off', on: { change: function () { var v = i.value.trim() === '0' ? 0 : F.toMm(i.value, st.units); var ok = v != null && !isNaN(v) && (v || more && more.zero); i.setAttribute('aria-invalid', String(!ok)); if (ok) { i.value = v ? len(v, true) : '0'; put(v); } } } });
-    return el('label', {}, [el('span', { textContent: label + ', ' + st.units }), i, more && more.note ? el('small', { textContent: more.note }) : null]);
+    more = more || {}; var now = mm, bad = el('small', { className: 'wrong', role: 'alert' }), i = el('input', { value: mm ? len(mm, true) : mm === 0 ? '0' : '', autocomplete: 'off', 'data-num': '', on: {
+      input: function () { if (i.getAttribute('aria-invalid') === 'true') read(true); }, change: function () { read(false); } } });
+    function read(quiet) {
+      var v = i.value.trim() === '0' ? 0 : F.toMm(i.value, st.units), ok = v != null && (v > 0 || !!more.zero), cap = more.max && v > more.max;
+      i.setAttribute('aria-invalid', String(!ok)); bad.textContent = ok ? '' : 'Not a size I can read.' + (now || now === 0 ? ' Still using ' + len(now) + '.' : ''); if (!ok || quiet) return;
+      now = cap ? more.max : v; i.value = now ? len(now, true) : '0'; if (cap) bad.textContent = 'The most this takes is ' + len(now) + '.'; put(now);
+    }
+    return el('label', {}, [el('span', { textContent: label }), el('div', { className: 'box' }, [i, el('i', { textContent: st.units, 'aria-hidden': 'true' })]), bad, more.note ? el('small', { textContent: more.note }) : null]);
   }
   function drawStock() {
     var box = $('stock'); box.textContent = '';
     if (st.ask === 'need') {
       var on = st.sizes[kind()];
       box.append(el('p', { className: 'dim', style: 'margin:0 0 10px', textContent: 'Pick the sizes you can buy. It tries each one and suggests the one that uses the least.' }));
-      box.append(el('div', { className: 'chips' }, allSizes().map(function (s) { return el('button', { type: 'button', textContent: s.name, 'aria-pressed': String(on.indexOf(s.id) >= 0), on: { click: function () { var k = on.indexOf(s.id); if (k >= 0) { on.splice(k, 1); if (s.own) st.own[kind()] = st.own[kind()].filter(function (q) { return q.id !== s.id; }); } else on.push(s.id); changed(); } } }); })));
-      var w = el('input', { autocomplete: 'off' }), h = el('input', { autocomplete: 'off' });
-      box.append(el('form', { className: 'size own', on: { submit: function (e) { e.preventDefault(); var a = F.toMm(w.value, st.units), b = F.toMm(h.value, st.units); w.setAttribute('aria-invalid', String(!a)); h.setAttribute('aria-invalid', String(!b)); if (!a || !b) return; var id = 'o' + st.next++; st.own[kind()].push({ id: id, w: a, h: b }); on.push(id); changed(); } } }, [el('label', {}, [el('span', { textContent: 'Other length, ' + st.units }), w]), el('label', {}, [el('span', { textContent: 'Width' }), h]), el('button', { textContent: 'Add size' })]));
+      box.append(el('div', { className: 'chips' }, allSizes().map(function (s) { return el('button', { type: 'button', textContent: s.name, 'aria-pressed': String(on.indexOf(s.id) >= 0), on: { click: function () { var k = on.indexOf(s.id); if (k >= 0) on.splice(k, 1); else on.push(s.id); changed(); } } }); }).map(function (b, i) {
+        var s = allSizes()[i]; if (!s.own) return b;
+        return el('span', { className: 'chip-own' }, [b, el('button', { type: 'button', className: 'x', textContent: '×', 'aria-label': 'Remove ' + s.name, on: { click: function () { Ui.toast('Removed ' + s.name + '.', keep()); st.own[kind()] = st.own[kind()].filter(function (q) { return q.id !== s.id; }); st.sizes[kind()] = on.filter(function (q) { return q !== s.id; }); changed(); } } })]);
+      })));
+      var w = el('input', { autocomplete: 'off', 'data-num': '' }), h = el('input', { autocomplete: 'off', 'data-num': '' }), no = el('small', { className: 'wrong', role: 'alert' }), unit = function (i) { return el('div', { className: 'box' }, [i, el('i', { textContent: st.units, 'aria-hidden': 'true' })]); };
+      box.append(el('form', { className: 'size own', on: { submit: function (e) { e.preventDefault(); var a = F.toMm(w.value, st.units), b = F.toMm(h.value, st.units); w.setAttribute('aria-invalid', String(!a)); h.setAttribute('aria-invalid', String(!b)); no.textContent = ''; if (!a || !b) { no.textContent = 'Enter a length and a width, such as 48 and 2 ft.'; (a ? h : w).focus(); return; }
+        var twin = allSizes().filter(function (s) { return Math.abs(s.w - a) < 0.5 && Math.abs(s.h - b) < 0.5; })[0]; if (twin) { if (on.indexOf(twin.id) < 0) on.push(twin.id); } else { var id = 'o' + st.next++; st.own[kind()].push({ id: id, w: a, h: b }); on.push(id); }
+        changed(); } } }, [el('label', {}, [el('span', { textContent: 'Length' }), unit(w)]), el('label', {}, [el('span', { textContent: 'Width' }), unit(h)]), el('button', { textContent: 'Add size' }), no]));
       return;
     }
     var gs = groups();
@@ -144,8 +176,8 @@
       var rows = st.have[g.id] || (st.have[g.id] = [st.cut === 'laser' ? { w: 300, h: 300, qty: 1 } : { w: 2438.4, h: 1219.2, qty: 1 }]);
       box.append(el('h3', { textContent: 'In ' + thick(g.t) + ' thickness' }));
       rows.forEach(function (r, i) {
-        var q = el('input', { value: r.qty, inputMode: 'numeric', on: { change: function () { r.qty = Math.max(0, Math.min(99, Math.round(+q.value) || 0)); q.value = r.qty; changed('qty'); } } });
-        box.append(el('div', { className: 'size' }, [lengthBox('Length', r.w, function (v) { r.w = v; changed('qty'); }), lengthBox('Width', r.h, function (v) { r.h = v; changed('qty'); }), el('label', {}, [el('span', { textContent: 'Count' }), q]), el('button', { type: 'button', className: 'x', textContent: '×', 'aria-label': 'Remove this piece', on: { click: function () { rows.splice(i, 1); changed(); } } })]));
+        var q = el('input', { value: r.qty, inputMode: 'numeric', autocomplete: 'off', 'data-num': '', on: { change: function () { r.qty = Math.max(0, Math.min(99, Math.round(+q.value) || 0)); q.value = r.qty; changed('qty'); } } });
+        box.append(el('div', { className: 'size' }, [lengthBox('Length', r.w, function (v) { r.w = v; changed('qty'); }), lengthBox('Width', r.h, function (v) { r.h = v; changed('qty'); }), el('label', {}, [el('span', { textContent: 'Count' }), q]), el('button', { type: 'button', className: 'x', textContent: '×', 'aria-label': 'Remove this piece', on: { click: function () { Ui.toast('Removed the ' + size(r.w, r.h) + ' piece.', keep()); rows.splice(i, 1); changed(); } } })]));
       });
       box.append(el('div', { className: 'chips small' }, [el('button', { type: 'button', textContent: 'Add a piece', on: { click: function () { rows.push(rows.length ? Object.assign({}, rows[rows.length - 1], { qty: 1 }) : { w: 600, h: 300, qty: 1 }); changed(); } } })].concat(picked().slice(0, 3).map(function (s) { return el('button', { type: 'button', textContent: '+ ' + s.name, on: { click: function () { rows.push({ w: s.w, h: s.h, qty: 1 }); changed(); } } }); }))));
     });
@@ -154,14 +186,13 @@
   function drawSettings() {
     var c = st.cut, re = function () { changed('qty'); };
     $('settings').replaceChildren.apply($('settings'), [
-      el('label', {}, [el('span', { textContent: 'Units' }), el('select', { on: { change: function () { st.units = this.value; changed(); } } }, [['in', 'Inches'], ['mm', 'Millimetres']].map(function (o) { return el('option', { value: o[0], textContent: o[1], selected: o[0] === st.units }); }))]),
-      lengthBox(c === 'saw' ? 'Blade width' : 'Space between parts', st.gap[c], function (v) { st.gap[c] = Math.min(v, 50); re(); }, { zero: c === 'saw' }),
-      lengthBox('Unusable edge', st.margin[c], function (v) { st.margin[c] = Math.min(v, 200); re(); }, { zero: true, note: 'Kept clear all the way round.' }),
-      c === 'laser' ? lengthBox('Kerf to allow for', st.kerf, function (v) { st.kerf = Math.min(v, 2); save(); }, { zero: true, note: 'Only changes the files. Leave 0 if your laser software does it.' + (sheetNow.kerf ? ' You measured ' + sheetNow.kerf + ' mm on ' + sheetNow.name + '.' : '') }) : null,
+      lengthBox(c === 'saw' ? 'Blade width' : 'Space between parts', st.gap[c], function (v) { st.gap[c] = v; re(); }, { zero: c === 'saw', max: 50 }),
+      lengthBox('Unusable edge', st.margin[c], function (v) { st.margin[c] = v; re(); }, { zero: true, max: 200, note: 'Kept clear all the way round.' }),
+      c === 'laser' ? lengthBox('Kerf to allow for', st.kerf, function (v) { st.kerf = v; save(); }, { zero: true, max: 2, note: 'Only changes the files. Leave 0 if your laser software does it.' + (sheetNow.kerf ? ' You measured ' + sheetNow.kerf + ' mm on ' + sheetNow.name + '.' : '') }) : null,
       c === 'laser' ? lengthBox('Bed length', st.bedW, function (v) { st.bedW = v; changed(); }) : null, c === 'laser' ? lengthBox('Bed width', st.bedH, function (v) { st.bedH = v; changed(); }) : null,
       c !== 'laser' ? tick('Keep the grain in line', 'grain', 'Sheet grain runs along the sheet’s length. Untick for MDF or painted parts.') : null,
       c !== 'saw' ? tick('Try odd angles too', 'fine', 'Slower. Worth it for triangles and slanted parts.') : null].filter(Boolean));
-    $('more').querySelector('summary').textContent = c === 'saw' ? 'Blade, units and grain' : c === 'laser' ? 'Gaps, kerf, bed and units' : 'Gaps, units and grain';
+    $('more').querySelector('summary').textContent = c === 'saw' ? 'Blade and grain' : c === 'laser' ? 'Gaps, kerf and bed' : 'Gaps and grain';
     $('cut-note').textContent = (c === 'saw' ? 'Every cut runs straight from edge to edge.' : c === 'laser' ? 'Parts are nested by their real outline, on sheets that fit a ' + size(st.bedW, st.bedH) + ' bed.' : 'Parts are nested by their real outline, ' + len(st.gap.router) + ' apart for the bit.') + (st.guessed ? ' I picked this from the size of your parts.' : '');
   }
 
@@ -248,7 +279,7 @@
     b.sheets.forEach(function (s) { if (s.left && (!big || s.left.w * s.left.h > big.w * big.h)) big = s.left; });
     if (st.ask === 'need') {
       if (miss) { out.bad = true; out.title = ['No size here is big enough']; out.say = ['These do not fit: ' + missingText(b) + '. Add a bigger size' + (grainOn() ? ', or let the grain run either way on those parts.' : '.')]; }
-      else out.title = ['Get ', el('em', { textContent: tally(b) })];
+      else out.title = ['Get ', el('em', { textContent: tally(b).replace(/ × (\d)/g, '\u00a0×\u00a0$1').replace(/(\d) (ft|in|mm)\b/g, '$1\u00a0$2') })];
     } else if (!miss) out.title = ['It all fits', el('em', { textContent: nb === 1 ? ' on one piece' : ' on ' + nb + ' pieces' })];
     else { out.bad = true; out.title = [el('em', { textContent: miss + ' of ' + total }), (miss === 1 ? ' does' : ' do') + ' not fit']; out.say = ['Still without a place: ' + missingText(b) + '.'];
       var x = r.extra, k = x && Object.keys(x).filter(function (i) { return !x[i].score[0]; }).sort(function (p, q) { return rank(x[p], x[q]); })[0]; if (k) out.say.push(el('b', { textContent: ' Getting ' + tally(x[k].best) + ' would cover the rest.' })); }
@@ -264,23 +295,28 @@
     return out;
   }
   var cards = {};
+  /* The choices keep their places while the search runs, so none moves from under the pointer. */
+  var place = function (id) { return id === 'mix' ? 99 : allSizes().map(function (s) { return s.id; }).indexOf(id); };
   function draw() {
     var box = $('answers'), gs = plan.filter(function (g) { return res[g.id]; }), keep = {};
-    if (!$('acts')) box.append(el('div', { id: 'acts', className: 'acts' }, [el('button', { type: 'button', textContent: 'Keep looking', on: { click: function () { solve(true); } } }), el('button', { type: 'button', textContent: 'Copy the list', on: { click: copy } }), el('button', { type: 'button', textContent: 'Print', on: { click: function () { document.querySelectorAll('details.cuts').forEach(function (d) { d.open = true; }); print(); } } }), el('span', { role: 'status' })]));
+    if (!$('acts')) box.append(el('div', { id: 'acts', className: 'acts' }, [el('button', { type: 'button', textContent: 'Keep looking', title: 'Search again for longer', on: { click: function () { solve(true); } } }), el('button', { type: 'button', textContent: 'Copy the list', on: { click: copy } }), el('button', { type: 'button', textContent: 'Print', on: { click: function () { document.querySelectorAll('details.cuts').forEach(function (d) { d.open = true; }); print(); } } }), el('span', { role: 'status' })]));
     $('acts').hidden = !gs.length; $('acts').firstChild.disabled = !!phase;
     var s = $('acts').lastChild, t = phase ? 'Looking for a tighter layout…' : more ? 'Looked again. This is the best so far.' : ''; if (s.textContent !== t) s.textContent = t; s.className = phase ? 'busy' : '';
     gs.forEach(function (g) {
       keep[g.id] = 1; var c = cards[g.id], a = answer(g), r = res[g.id];
-      if (!c) { c = cards[g.id] = { root: el('section', { className: 'card' }), head: el('header'), opts: el('div', { className: 'options' }), sheets: el('div', { className: 'sheets' }), figs: [] }; c.root.append(c.head, c.opts, c.sheets); }
+      /* While the first new layout is on its way, the old one stays put, dimmed, so the page does not jump. */
+      if (!a.b && phase && c && c.full) { c.root.classList.add('stale'); return; }
+      if (c) { c.root.classList.remove('stale'); c.full = !!a.b; }
+      if (!c) { c = cards[g.id] = { root: el('section', { className: 'card' }), head: el('header'), opts: el('div', { className: 'options' }), sheets: el('div', { className: 'sheets' }), figs: [], full: !!a.b }; c.root.append(c.head, c.opts, c.sheets); }
       box.append(c.root);
       c.head.replaceChildren(el('span', { className: 'of', textContent: label(g) }), el('h2', { className: a.bad ? 'bad' : '' }, a.title));
       if (a.say.length) c.head.append(el('p', { className: 'say' }, a.say));
       a.flags.forEach(function (f) { c.head.append(el('p', { className: 'flag', textContent: f })); });
       var t1 = top(g), ids = st.ask === 'need' ? Object.keys(r.opts).filter(function (k) { return k !== 'mix' || k === t1 || k === a.c; }) : [];
       c.opts.hidden = ids.length < 2; var hold = c.opts.contains(document.activeElement) && document.activeElement.dataset.o;
-      c.opts.replaceChildren.apply(c.opts, ids.sort(function (p, q) { return rank(r.opts[p], r.opts[q]); }).map(function (id) {
+      c.opts.replaceChildren.apply(c.opts, ids.sort(function (p, q) { return place(p) - place(q); }).map(function (id) {
         var b = r.opts[id].best, m = Object.keys(b.missing).length;
-        return el('button', { type: 'button', 'data-o': id, 'aria-pressed': String(id === a.c), on: { click: function () { choice[g.id] = id; draw(); } } }, [id === 'mix' ? 'A mix of sizes' : nameOf(id), el('span', { textContent: m ? 'Too small for some parts' : many(b.sheets.length, /board/.test(nameOf(id)) ? 'board' : 'sheet') + ', ' + Math.round(100 * b.used / b.area) + '% used' })]);
+        return el('button', { type: 'button', 'data-o': id, 'aria-pressed': String(id === a.c), on: { click: function () { choice[g.id] = id; draw(); } } }, [id === 'mix' ? 'A mix of sizes' : nameOf(id), id === t1 && !m ? el('b', { textContent: 'Least waste' }) : null, el('span', { textContent: m ? 'Too small for some parts' : many(b.sheets.length, /board/.test(nameOf(id)) ? 'board' : 'sheet') + ', ' + Math.round(100 * b.used / b.area) + '% used' })]);
       })); if (hold) { var back = c.opts.querySelector('[data-o="' + hold + '"]'); if (back) back.focus(); }
       var list = a.b ? a.b.sheets : []; c.sheets.className = 'sheets' + (list.length > 1 ? ' many' : '');
       while (c.figs.length > list.length) c.figs.pop().root.remove();
@@ -331,8 +367,8 @@
       f.spare.append(sv('rect', { x: q.x, y: H - q.y - q.h, width: q.w, height: q.h })); if (txt.length * 7 * u < room) f.spare.append(sv('text', { 'font-size': 14 * u, transform: 'translate(' + (q.x + q.w / 2) + ' ' + (H - q.y - q.h / 2) + ')' + (up ? ' rotate(-90)' : '') }, txt));
     }
     var cap = (n > 1 ? 'Sheet ' + (i + 1) + ' of ' + n + ', ' : '') + size(W, H) + ', ' + Math.round(100 * sh.used / (W * H)) + '% used', file = F.show(g.t, 'mm', true) + 'mm' + '-sheet-' + (i + 1);
-    f.cap.replaceChildren(el('span', { textContent: cap }));
-    if (st.cut !== 'saw') f.cap.append(el('span', { className: 'btns' }, [['svg', 'image/svg+xml'], ['dxf', 'application/dxf']].map(function (t) { return el('button', { type: 'button', textContent: 'Download ' + t[0].toUpperCase(), on: { click: function () { give(F[t[0]](f.sheet, byId(), st.cut === 'laser' ? st.kerf : 0), file + '.' + t[0], t[1]); } } }); })));
+    f.cap.replaceChildren(el('span', { className: 'who', textContent: cap, 'data-rest': cap }));
+    if (st.cut !== 'saw') f.cap.append(el('span', { className: 'btns' }, [['svg', 'image/svg+xml'], ['dxf', 'application/dxf']].map(function (t) { return el('button', { type: 'button', textContent: 'Download ' + t[0].toUpperCase(), on: { click: function () { Ui.save(F[t[0]](f.sheet, byId(), st.cut === 'laser' ? st.kerf : 0), file + '.' + t[0], t[1], this); } } }); })));
     f.steps.hidden = st.cut !== 'saw' || !sh.cuts || !sh.cuts.length; f.lines.textContent = '';
     if (!f.steps.hidden) {
       f.steps.replaceChildren(el('summary', { textContent: 'Cut order, ' + many(sh.cuts.length, 'cut') }), el('ol', { className: 'steps' }, sh.cuts.map(function (c) {
@@ -345,29 +381,32 @@
     }
   }
   function byId() { var o = {}; st.parts.forEach(function (p) { o[p.id] = p; }); return o; }
-  function give(text, name, type) { var u = URL.createObjectURL(new Blob([text], { type: type })), a = el('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); }
   function copy() {
     var t = plan.map(function (g) {
       var a = answer(g), b = a.b; if (!b) return '';
       return [label(g), st.ask === 'need' ? (a.bad ? a.say[0] : 'Get ' + tally(b)) : a.title.map(function (x) { return x.textContent || x; }).join('')].concat(g.parts.map(function (p) { return '  ' + p.qty + ' × ' + p.name + ', ' + size(p.w, p.h); })).join('\n');
     }).join('\n\n');
-    var b = $('acts').children[1], done = function (w) { b.textContent = w; setTimeout(function () { b.textContent = 'Copy the list'; }, 1800); };
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { done('Copied'); }, function () { give(t, 'cut-list.txt', 'text/plain'); done('Saved as a file'); });
+    var b = $('acts').children[1];
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { Ui.flash(b, 'Copied'); }, function () { Ui.save(t, 'cut-list.txt', 'text/plain', b); });
   }
-  /* On a phone the answer is a long way below the settings, so a short form of it stays at the bottom edge. */
+  /* A short form of the answer stays at the bottom edge whenever the answer itself is out of sight. */
+  var seen = null;
   function bar(gs) {
-    var b = $('bar'); if (!b) { b = el('a', { id: 'bar', href: '#answers', on: { click: function (e) { e.preventDefault(); $('answers').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } } }); document.body.append(b); new IntersectionObserver(function (es) { b.classList.toggle('away', es[0].isIntersecting); }, { rootMargin: '0px 0px -25% 0px' }).observe($('answers')); }
-    b.hidden = !gs.length; b.textContent = ''; gs.slice(0, 3).forEach(function (g) { var a = answer(g); b.append(el('span', {}, [F.show(g.t, 'mm') + ': ', el('b', {}, a.title.map(function (x) { return x.textContent || x; }).join('').replace(/^Get /, ''))])); }); b.append(el('i', { textContent: gs.length > 3 ? 'and ' + (gs.length - 3) + ' more ↓' : '↓', 'aria-hidden': 'true' }));
+    var b = $('bar'), head = document.querySelector('.card header');
+    if (!b) { b = el('button', { id: 'bar', type: 'button', on: { click: function () { Ui.go($('answers')); } } }); document.body.append(b); seen = new IntersectionObserver(function (es) { var e = es[es.length - 1]; b.classList.toggle('away', e.isIntersecting); b.lastChild.textContent = e.boundingClientRect.top < 0 ? '↑' : '↓'; b.up = e.boundingClientRect.top < 0; }); }
+    b.hidden = !gs.length; b.textContent = ''; gs.slice(0, 3).forEach(function (g) { var a = answer(g); b.append(el('span', {}, [F.show(g.t, 'mm') + ': ', el('b', {}, a.title.map(function (x) { return x.textContent || x; }).join('').replace(/^Get /, ''))])); });
+    if (gs.length > 3) b.append(el('span', { textContent: 'and ' + (gs.length - 3) + ' more' })); b.append(el('i', { textContent: b.up ? '↑' : '↓', 'aria-hidden': 'true' }));
+    if (head && b.on !== head) { seen.disconnect(); seen.observe(head); b.on = head; }
   }
 
   /* what === 'qty' leaves the forms alone, so the box being typed in keeps its place. */
-  function changed(what) {
-    var any = st.parts.length > 0; $('cols').hidden = !any;
+  function changed(what) { if (upTo && ++edits > upTo) { Ui.hush(); upTo = 0; } else if (!upTo) edits++;
+    var any = st.parts.length > 0; $('cols').hidden = !any; $('drop').classList.toggle('small', any); $('pick').textContent = any ? 'Add STEP files' : 'Choose STEP files'; $('pick').classList.toggle('main', !any);
     if (!any) { run++; pool.forEach(function (w) { w.postMessage({ type: 'stop' }); }); plan = []; res = {}; phase = 0; draw(); save(); return; }
     if (what !== 'qty') {
-      var a = document.activeElement, where = a && a.closest && a.closest('#stock, #settings'), nth = where ? [].indexOf.call(where.querySelectorAll('button, input, select'), a) : -1;
-      press($('cut'), st.cut); press($('ask'), st.ask); drawParts(); drawStock(); drawSettings(); choice = {};
-      if (nth >= 0) { var again = where.querySelectorAll('button, input, select')[nth]; if (again) again.focus(); }
+      var a = document.activeElement, where = a && a.closest && a.closest('#stock, #settings, #parts, #out'), nth = where ? [].indexOf.call(where.querySelectorAll('button, input, select'), a) : -1;
+      press($('cut'), st.cut); press($('ask'), st.ask); press($('units'), st.units); drawParts(); drawStock(); drawSettings(); choice = {};
+      if (nth >= 0) { var all = where.querySelectorAll('button, input, select'), again = all[Math.min(nth, all.length - 1)]; if (again) again.focus(); }
     } else { var n = st.parts.filter(used).reduce(function (z, p) { return z + p.qty; }, 0); $('parts-title').textContent = many(n, 'part'); }
     save(); clearTimeout(timer); timer = setTimeout(solve, 200);
   }

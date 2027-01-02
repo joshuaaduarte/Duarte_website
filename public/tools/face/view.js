@@ -28,6 +28,10 @@
         if (hot && hot.m === i && !(sel && sel.m === i && sel.f === hot.f)) some(b, hot.f, mix(body, acc, 0.5));
         if (sel && sel.m === i) some(b, sel.f, acc.map(function (x) { return Math.min(1, x * 1.35); })); gl.depthFunc(gl.LESS);
       });
+      /* A picked or pointed-at face that something else covers still shows through, faintly. */
+      gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.4); gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.ZERO, gl.ONE); gl.depthFunc(gl.GREATER); gl.depthMask(false);
+      [sel, hot].forEach(function (x, k) { if (!x || (only >= 0 && x.m !== only) || (k && sel && sel.m === x.m && sel.f === x.f)) return; gl.bindVertexArray(meshes[x.m].vao); some(meshes[x.m], x.f, acc); });
+      gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.depthMask(true);
       gl.useProgram(wire.p); gl.uniformMatrix4fv(wire.u.m, false, m); gl.uniform3fv(wire.u.c, lum > 1.5 ? mix(ink, [0, 0, 0], 0.3) : [0.07, 0.066, 0.062]);
       meshes.forEach(function (b, i) { if (only >= 0 && i !== only) return; gl.bindVertexArray(b.edge); gl.drawArrays(gl.LINES, 0, b.e); }); gl.bindVertexArray(null);
     }
@@ -53,14 +57,24 @@
     me.show = function (i) { only = i; aim = null; hot = null; fit(); ask(); };
     me.select = function (m, f) { sel = m == null ? null : { m: m, f: f }; ask(); };
     me.hot = function () { return hot; };
-    /* 'iso', or a direction to look at from outside. */
-    me.look = function (d) {
+    /* 'iso', or a direction to look at from outside, with the way that points right on the screen. */
+    me.look = function (d, slow, right) {
+      var q0 = q, z0 = zoom, p0 = pan;
       if (d === 'iso') q = norm(mul(about(1, 0, 0, -Math.PI / 2 + 0.55), about(0, 0, 1, -0.65)));
       else { var l = Math.hypot(d[0], d[1], d[2]), n = [d[0] / l, d[1] / l, d[2] / l]; if (n[2] < -0.99999) q = [1, 0, 0, 0]; else q = norm([n[1], -n[0], 0, 1 + n[2]]);
-        /* Keep the model's up pointing up when the face is upright. */
-        if (Math.abs(n[2]) < 0.99) { var r = rows(), t = Math.atan2(r[0][2], r[1][2]); q = norm(mul(about(0, 0, 1, t), q)); } }
-      fit(); ask();
+        /* Turned the same way round as the flat outline beside it. */
+        var r = rows(), along = function (k) { return r[k][0] * right[0] + r[k][1] * right[1] + r[k][2] * right[2]; }; q = norm(mul(about(0, 0, 1, -Math.atan2(along(1), along(0))), q)); }
+      fit(); glide(slow ? [q0, z0, p0] : null);
     };
+    /* A change of view turns there, so it is clear which way the part went. */
+    var ride = 0;
+    function glide(from) {
+      cancelAnimationFrame(ride); if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return ask();
+      var q1 = q, z1 = zoom, p1 = pan, t0 = performance.now(), sign = from[0].reduce(function (s, x, i) { return s + x * q1[i]; }, 0) < 0 ? -1 : 1;
+      (function go(t) { var k = Math.min(1, Math.max(0, (t - t0) / 380)), e = 1 - Math.pow(1 - k, 3), mixed = function (a, b) { return a + (b - a) * e; }; q = norm(from[0].map(function (x, i) { return mixed(x, q1[i] * sign); })); zoom = mixed(from[1], z1); pan = [mixed(from[2][0], p1[0]), mixed(from[2][1], p1[1])]; draw(); if (k < 1) ride = requestAnimationFrame(go); })(t0);
+    }
+    me.zoom = function (k) { near([canvas.clientWidth / 2, canvas.clientHeight / 2], k); ask(); };
+    me.point = function (m, f) { hot = m == null ? null : { m: m, f: f }; ask(); };
     function pick(x, y) {
       var s = scale(), r = rows(), px = ((x / s[2]) * 2 - 1 - pan[0]) / s[0], py = (1 - (y / s[3]) * 2 - pan[1]) / s[1], best = null, far = -1e99;
       var X = r[0], Y = r[1], Z = r[2];
@@ -78,7 +92,7 @@
     me.pick = pick;
     var down = new Map(), moved = 0, at = function (e) { var b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }, last = null;
     var total = function () { return meshes.reduce(function (z, b) { return z + b.n; }, 0); }, wait = 0;
-    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); down.set(e.pointerId, at(e)); if (down.size === 1) moved = 0; else moved = 99; last = null; });
+    canvas.addEventListener('pointerdown', function (e) { cancelAnimationFrame(ride); canvas.setPointerCapture(e.pointerId); down.set(e.pointerId, at(e)); if (down.size === 1) moved = 0; else moved = 99; last = null; });
     canvas.addEventListener('pointermove', function (e) {
       var p = at(e), o = down.get(e.pointerId), s = scale();
       if (!o) { if (e.pointerType === 'mouse' && total() < 900000 && !wait) { wait = requestAnimationFrame(function () { wait = 0; var h = pick(p[0], p[1]); if ((h && h.m + '.' + h.f) !== (hot && hot.m + '.' + hot.f)) { hot = h; canvas.classList.toggle('over-face', !!h); ask(); } }); } return; }

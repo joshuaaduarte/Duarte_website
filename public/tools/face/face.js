@@ -26,37 +26,54 @@
     say(''); meshes = m.parts; file = m.name.replace(/\.(step|stp)$/i, ''); pool = {}; skip = {}; trace = 'face';
     var n = {}; names = meshes.map(function (q, i) { var s = (q.name || (meshes.length > 1 ? 'Part' : file)).trim(); n[s] = (n[s] || 0) + 1; return { s: s, k: n[s] }; }).map(function (q) { return n[q.s] > 1 ? q.s + ' ' + q.k : q.s; });
     $('bench').hidden = false; $('file-name').textContent = file;
-    if (!view) { view = View($('gl'), clicked); if (!view) { $('hint').textContent = 'This browser cannot show 3D, so pick the face from the list below.'; view = { load: function () {}, show: function () {}, select: function () {}, look: function () {}, draw: function () {} }; } }
+    if (!view) { view = View($('gl'), clicked); if (!view) { $('hint').textContent = 'This browser cannot show 3D, so pick the face from the row below.'; view = {}; ['load', 'show', 'select', 'look', 'draw', 'zoom', 'point'].forEach(function (k) { view[k] = function () {}; }); } }
     view.load(meshes);
     $('solo').replaceChildren.apply($('solo'), [new Option('Everything', -1)].concat(names.map(function (s, i) { return new Option(s, i); }))); $('solo-box').hidden = meshes.length < 2;
-    fillFaces(); var first = $('faces').options[0];
+    $('drop').classList.add('small'); $('pick').textContent = 'Open another file'; $('pick').classList.remove('main');
+    fillFaces(); var first = all[0];
     /* One part has an obvious answer, so start with its biggest face already picked. */
-    if (meshes.length === 1 && first) { pickFace(0, +first.value.split('.')[1]); view.look(cur.normal); $('hint').textContent = innerWidth > 900 ? 'The biggest face is picked. Click another to change it.' : 'Tap another face to change it'; }
-    else { sel = cur = null; view.select(null); blank(); $('hint').textContent = first ? 'Click the face you want cut' : 'There are no flat faces in this file'; }
+    if (meshes.length === 1 && first) { pickFace(0, first[2]); view.look(cur.normal, false, cur.right); $('hint').textContent = innerWidth > 900 ? 'The biggest face is picked. Click another to change it.' : 'Tap another face to change it'; }
+    else { sel = cur = null; view.select(null); blank(); mark(); $('hint').textContent = first ? 'Click the face you want cut' : 'There are no flat faces in this file'; }
     if (innerWidth <= 900) $('bench').scrollIntoView({ block: 'start' });
   }
   var face = function (m, f) { var k = m + '.' + f; return pool[k] || (pool[k] = CutParts.face(meshes[m], f)); };
   /* The quick size of a flat face, without working out its holes. */
   function quick(m, f) { var q = meshes[m], F = q.faces[f], P = q.position, I = q.index, s = [0, 0, 0], A = 0; for (var k = F.first; k <= F.last; k++) { var a = 3 * I[3 * k], b = 3 * I[3 * k + 1], c = 3 * I[3 * k + 2], u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], v = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]], x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; A += Math.hypot(x[0], x[1], x[2]) / 2; s[0] += x[0] / 2; s[1] += x[1] / 2; s[2] += x[2] / 2; } return Math.hypot(s[0], s[1], s[2]) > A * 0.99999 && A > 0 ? A : 0; }
+  /* Every flat face as a small drawing of itself. Twelve at a time, since each one has to be traced. */
+  var all = [], shown = 0;
   function fillFaces() {
-    var only = +$('solo').value, list = []; meshes.forEach(function (q, m) { if (only >= 0 && m !== only) return; q.faces.forEach(function (x, f) { var a = quick(m, f); if (a) list.push([a, m, f]); }); });
-    list.sort(function (a, b) { return b[0] - a[0]; }); list = list.slice(0, 60);
-    $('faces').replaceChildren.apply($('faces'), list.map(function (x) { return new Option((meshes.length > 1 ? names[x[1]] + ', ' : '') + (x[0] >= 100 ? Math.round(x[0] / 100) + ' cm²' : mm(x[0]) + ' mm²') + ' face', x[1] + '.' + x[2]); }));
-    $('faces').selectedIndex = -1;
+    var only = +$('solo').value; all = []; meshes.forEach(function (q, m) { if (only >= 0 && m !== only) return; q.faces.forEach(function (x, f) { var a = quick(m, f); if (a) all.push([a, m, f]); }); });
+    all.sort(function (a, b) { return b[0] - a[0]; }); shown = 0; $('faces').textContent = ''; $('faces').scrollLeft = 0; $('faces-title').hidden = $('faces').hidden = !all.length; addFaces();
   }
+  function addFaces() {
+    var box = $('faces'), more = box.querySelector('.more-faces'); if (more) more.remove();
+    all.slice(shown, shown + 12).forEach(function (x) {
+      var d = face(x[1], x[2]); if (!d.flat) return;
+      var b = document.createElement('button'), s = sv('svg', { viewBox: '0 0 ' + d.w + ' ' + d.h, 'aria-hidden': 'true' }), k = x[1] + '.' + x[2];
+      s.append(sv('path', { 'fill-rule': 'evenodd', d: d.rings.map(function (r) { return outline(r, d.h); }).join('') }));
+      b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-pressed', String(!!sel && sel.m + '.' + sel.f === k)); var t = document.createElement('span'); t.textContent = mm(d.w) + ' × ' + mm(d.h); b.append(s, t);
+      if (meshes.length > 1) { var n = document.createElement('small'); n.textContent = names[x[1]]; b.append(n); }
+      b.addEventListener('click', function () { pickFace(x[1], x[2], true); view.look(cur.normal, true, cur.right); $('hint').textContent = 'Drag to turn, ' + (innerWidth > 900 ? 'scroll' : 'pinch') + ' to zoom'; }); ['mouseenter', 'focus'].forEach(function (e) { b.addEventListener(e, function () { view.point(x[1], x[2]); }); }); ['mouseleave', 'blur'].forEach(function (e) { b.addEventListener(e, function () { view.point(null); }); });
+      box.append(b);
+    });
+    shown += 12;
+    if (all.length > shown) { more = document.createElement('button'); more.type = 'button'; more.className = 'more-faces'; more.textContent = (all.length - shown) + ' more'; more.addEventListener('click', function () { var at = box.children.length - 1; addFaces(); if (box.children[at]) box.children[at].focus({ preventScroll: true }); }); box.append(more); }
+  }
+  function mark() { var k = sel ? sel.m + '.' + sel.f : ''; $('faces').querySelectorAll('[data-k]').forEach(function (b) { var on = b.dataset.k === k; b.setAttribute('aria-pressed', String(on)); if (on) { var s = $('faces'), l = b.offsetLeft - s.offsetLeft; if (l < s.scrollLeft || l + b.offsetWidth > s.scrollLeft + s.clientWidth) s.scrollTo({ left: l - 20, behavior: Ui.calm.matches ? 'auto' : 'smooth' }); } }); $('views').querySelectorAll('[data-view=face], [data-view=back]').forEach(function (b) { b.disabled = !sel; }); }
   function clicked(h) {
     if (!h) return; var d = face(h.m, h.f);
     if (!d.flat) { $('hint').textContent = 'That face is curved. Pick a flat one.'; return; }
     pickFace(h.m, h.f);
     if (innerWidth <= 900) $('hint').textContent = names[h.m] + ', ' + mm(d.w) + ' × ' + mm(d.h) + ' mm. File is below ↓'; else $('hint').textContent = 'Drag to turn, scroll to zoom';
   }
-  function pickFace(m, f) { var d = face(m, f); if (!d.flat) return; sel = { m: m, f: f }; cur = d; trace = 'face'; skip = {}; d.rings.forEach(function (r, i) { if (r.blind) skip[i] = true; }); view.select(m, f); $('faces').value = m + '.' + f; paint(); }
+  function pickFace(m, f) { var d = face(m, f); if (!d.flat) return; sel = { m: m, f: f }; cur = d; trace = 'face'; skip = {}; d.rings.forEach(function (r, i) { if (r.blind) skip[i] = true; }); view.select(m, f); mark(); paint(); }
   function blank() { $('title').textContent = 'Pick a face'; $('facts').textContent = 'Its outline will show here, ready to download.'; $('controls').hidden = true; $('flat').textContent = ''; $('flat').setAttribute('viewBox', '0 0 100 60'); }
 
+  var outline = function (r, h) { return 'M' + r.pts.map(function (q) { return q[0].toFixed(3) + ' ' + (h - q[1]).toFixed(3); }).join('L') + 'Z'; };
   var now = function () { return trace === 'all' && cur.all ? cur.all : cur; };
   function rings() { var d = now(); return d.rings.filter(function (r, i) { return trace === 'all' || !skip[i]; }).map(function (r) { return r.pts; }); }
   function paint() {
-    var d = now(), svg = $('flat'), path = function (r) { return 'M' + r.pts.map(function (q) { return q[0].toFixed(3) + ' ' + (d.h - q[1]).toFixed(3); }).join('L') + 'Z'; }, holes = d.rings.length - 1, pockets = d.rings.filter(function (r) { return r.blind; }).length;
+    var d = now(), svg = $('flat'), path = function (r) { return outline(r, d.h); }, holes = d.rings.length - 1, pockets = d.rings.filter(function (r) { return r.blind; }).length;
     $('title').replaceChildren(names[sel.m] + ', ', Object.assign(document.createElement('em'), { textContent: mm(d.w) + ' × ' + mm(d.h) + ' mm' }));
     $('facts').textContent = (holes ? holes + (holes === 1 ? ' hole' : ' holes') + ', ' : 'No holes, ') + 'part is ' + mm(cur.deep) + ' mm thick behind this face';
     $('controls').hidden = false; svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + d.w + ' ' + d.h); svg.setAttribute('aria-label', 'Outline, ' + mm(d.w) + ' by ' + mm(d.h) + ' mm, with ' + holes + ' holes');
@@ -76,12 +93,12 @@
     size();
   }
   function size() { var d = now(); $('check').replaceChildren('The file measures ', Object.assign(document.createElement('b'), { textContent: mm(d.w + kerf) + ' × ' + mm(d.h + kerf) + ' mm' }), kerf ? ' with the kerf added, so the cut part comes out at the drawn size. Check' : '. Check', ' that xTool shows the same after you open it.'); }
-  function give(text, ext, type) { var name = (meshes.length > 1 ? file + ' ' + names[sel.m] : file).replace(/[^\w.-]+/g, '-').replace(/^-|-$/g, '') + '.' + ext, u = URL.createObjectURL(new Blob([text], { type: type })), a = Object.assign(document.createElement('a'), { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); }
+  function give(text, ext, type, b) { Ui.save(text, (meshes.length > 1 ? file + ' ' + names[sel.m] : file).replace(/[^\w.-]+/g, '-').replace(/^-|-$/g, '') + '.' + ext, type, b); }
   /* The kerf pushes the outline out past 0,0, so everything moves in by half of it. */
   function lines() { return F.inOrder(F.grown(rings(), kerf)).map(function (r) { return r.map(function (q) { return [q[0] + kerf / 2, q[1] + kerf / 2]; }); }); }
-  $('svg').onclick = function () { var d = now(); give(F.svgOf(d.w + kerf, d.h + kerf, [lines()]), 'svg', 'image/svg+xml'); };
-  $('dxf').onclick = function () { give(F.dxfOf([lines()]), 'dxf', 'application/dxf'); };
-  $('kerf').onchange = function () { var v = Number(this.value.trim().replace(',', '.')), ok = isFinite(v) && v >= 0 && v <= 2; this.setAttribute('aria-invalid', String(!ok)); if (!ok) return; kerf = v; try { localStorage.setItem('jd-face-kerf', v); } catch (e) {} if (cur) size(); };
+  $('svg').onclick = function () { var d = now(); give(F.svgOf(d.w + kerf, d.h + kerf, [lines()]), 'svg', 'image/svg+xml', this); };
+  $('dxf').onclick = function () { give(F.dxfOf([lines()]), 'dxf', 'application/dxf', this); };
+  $('kerf').onchange = function () { var v = Number(this.value.trim().replace(',', '.')), ok = isFinite(v) && v >= 0 && v <= 2; this.setAttribute('aria-invalid', String(!ok)); $('kerf-bad').textContent = ok ? '' : 'Kerf is a number from 0 to 2. Still using ' + mm(kerf) + ' mm.'; if (!ok) return; kerf = v; this.value = mm(v); try { localStorage.setItem('jd-face-kerf', v); } catch (e) {} if (cur) size(); };
   $('trace').onclick = function (e) { var b = e.target.closest('button'); if (b) { trace = b.dataset.v; paint(); } };
   $('send').onclick = function () {
     var d = now(), r = rings(), s; try { s = JSON.parse(localStorage.getItem('jd-cut-v1')); } catch (e) {}
@@ -91,12 +108,9 @@
     s.parts.push({ id: 'p' + s.next++, name: names[sel.m].slice(0, 60), file: file, w: d.w, h: d.h, t: cur.deep, outer: r[0], holes: r.slice(1).map(function (p) { return CutParts.area(p) > 0 ? p.slice().reverse() : p; }), area: a, flat: true, why: '', pocket: false, on: true, qty: 1, grain: 'along' });
     try { localStorage.setItem('jd-cut-v1', JSON.stringify(s)); location.href = '../cut/'; } catch (e) { fail('This browser would not save the part. Open the STEP file in the cut layout instead.'); }
   };
-  $('solo').onchange = function () { view.show(+this.value); if (sel && +this.value >= 0 && sel.m !== +this.value) { sel = cur = null; view.select(null); blank(); } fillFaces(); if (sel) $('faces').value = sel.m + '.' + sel.f; };
-  $('faces').onchange = function () { var v = this.value.split('.'); pickFace(+v[0], +v[1]); view.look(cur.normal); };
-  $('views').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.view !== 'iso' && !cur) { $('hint').textContent = 'Click a face first'; return; } view.look(b.dataset.view === 'iso' ? 'iso' : b.dataset.view === 'face' ? cur.normal : cur.normal.map(function (x) { return -x; })); };
-  $('pick').onclick = function () { $('file').click(); }; $('file').onchange = function () { open(this.files[0]); this.value = ''; };
+  $('solo').onchange = function () { view.show(+this.value); if (sel && +this.value >= 0 && sel.m !== +this.value) { sel = cur = null; view.select(null); blank(); } fillFaces(); mark(); };
+  $('in').onclick = function () { view.zoom(1.3); }; $('out-z').onclick = function () { view.zoom(1 / 1.3); };
+  $('views').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.view === 'iso') return view.look('iso', true); var k = b.dataset.view === 'face' ? 1 : -1, way = function (x) { return k * x; }; view.look(cur.normal.map(way), true, cur.right.map(way)); };
+  Ui.drop($('drop'), $('file'), function (f) { open(f[0]); if (f.length > 1) Ui.toast('Opened the first of ' + f.length + ' files. Cut layout takes several at once.'); });
   $('example').onclick = function () { var b = this; b.disabled = true; fetch('../cut/example-tray.step').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (d) { open(new File([d], 'desk-tray.step')); }).catch(function () { fail('The example did not load. Check the connection and try again.'); }).finally(function () { b.disabled = false; }); };
-  var depth = 0, has = function (e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types, 'Files') >= 0; };
-  addEventListener('dragenter', function (e) { if (has(e)) { depth++; $('over').hidden = false; } }); addEventListener('dragleave', function (e) { if (has(e) && --depth <= 0) { depth = 0; $('over').hidden = true; } });
-  addEventListener('dragover', function (e) { if (has(e)) e.preventDefault(); }); addEventListener('drop', function (e) { if (!has(e)) return; e.preventDefault(); depth = 0; $('over').hidden = true; open(e.dataTransfer.files[0]); });
 })();

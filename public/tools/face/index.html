@@ -34,7 +34,7 @@
   <section class="drop" id="drop" aria-label="Open a file">
     <input type="file" id="file" hidden>
     <div><button type="button" class="main" id="pick">Choose a STEP file</button><span class="or">or drop it anywhere on this page</span></div>
-    <p class="dim">In Fusion, use File, Export and pick STEP. No file handy? <button type="button" class="text" id="example">Try a desk tray</button>. The file is read on your own device and never sent anywhere.</p>
+    <p class="dim try">In Fusion, use File, Export and pick STEP. No file handy? <button type="button" class="text" id="example">Try a desk tray</button>. The file is read on your own device and never sent anywhere.</p>
     <p id="reading" role="status" hidden></p>
     <p id="error" class="error" role="alert"></p>
   </section>
@@ -42,19 +42,20 @@
   <div class="bench" id="bench" hidden>
     <section class="view">
       <div class="bar"><h2 id="file-name"></h2><label id="solo-box"><span>Show</span><select id="solo"></select></label></div>
-      <div class="stage"><canvas id="gl" tabindex="0" aria-label="3D view of the file. Drag to turn it and click a flat face to pick it. The list of faces below the picture does the same from the keyboard."></canvas><p id="hint">Click the face you want cut</p></div>
+      <div class="stage"><div class="zoom"><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="out-z" aria-label="Zoom out">−</button></div><canvas id="gl" tabindex="0" aria-label="3D view of the file. Drag or use the arrow keys to turn it, and click a flat face to pick it. The row of faces below the picture does the same from the keyboard."></canvas><p id="hint">Click the face you want cut</p></div>
       <div class="chips small" id="views"><button type="button" data-view="iso">Corner</button><button type="button" data-view="face">Straight at the face</button><button type="button" data-view="back">From behind</button></div>
-      <details><summary>Pick from a list</summary><select id="faces" aria-label="Flat faces, biggest first"></select></details>
+      <h3 id="faces-title">Flat faces, biggest first</h3>
+      <div class="strip" id="faces" role="group" aria-labelledby="faces-title"></div>
     </section>
 
-    <section class="out" id="out" aria-live="polite">
+    <section class="out" id="out">
       <h2 id="title">Pick a face</h2>
       <p class="dim" id="facts"></p>
       <div class="flat"><svg id="flat" role="img"></svg></div>
       <div id="controls" hidden>
         <p class="note" id="note" hidden></p>
         <div class="seg" id="trace" role="group" aria-label="What to trace" hidden><button type="button" data-v="face">This face</button><button type="button" data-v="all">Only what goes right through</button></div>
-        <label class="kerf"><span>Kerf, mm</span><input id="kerf" inputmode="decimal" autocomplete="off"><small>Leave 0 for the exact drawn size. To measure it, cut a 20 mm square: kerf is the hole minus the piece, divided by two.</small></label>
+        <label class="kerf"><span>Kerf</span><div class="box"><input id="kerf" inputmode="decimal" autocomplete="off" data-num><i aria-hidden="true">mm</i></div><small>Leave 0 for the exact drawn size. To measure it, cut a 20 mm square: kerf is the hole minus the piece, divided by two.</small><small class="wrong" id="kerf-bad" role="alert"></small></label>
         <div class="get"><button type="button" class="main" id="svg">Download SVG for xTool</button><button type="button" id="dxf">Download DXF</button></div>
         <p class="dim" id="check"></p>
         <p class="dim"><button type="button" class="text" id="send">Add this part to the cut layout</button> to fit it on a sheet with others.</p>
@@ -77,6 +78,7 @@
 <script src="../cut/lib/clipper.js"></script>
 <script src="../cut/parts.js"></script>
 <script src="../cut/files.js"></script>
+<script src="../cut/ui.js"></script>
 <script src="view.js"></script>
 <script src="face.js"></script>
 </body>

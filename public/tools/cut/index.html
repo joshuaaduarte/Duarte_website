@@ -33,7 +33,7 @@
   <section class="drop" id="drop" aria-label="Add parts">
     <input type="file" id="file" multiple hidden>
     <div><button type="button" class="main" id="pick">Choose STEP files</button><span class="or">or drop them anywhere on this page</span></div>
-    <p class="dim">No files handy? Try <button type="button" class="text" data-example="example-bookcase.step">a bookcase in plywood</button> or <button type="button" class="text" data-example="example-tray.step">a laser-cut desk tray</button>. Files are read on your own device and never sent anywhere.</p>
+    <p class="dim try">No files handy? Try <button type="button" class="text" data-example="example-bookcase.step">a bookcase in plywood</button> or <button type="button" class="text" data-example="example-tray.step">a laser-cut desk tray</button>. Files are read on your own device and never sent anywhere.</p>
     <p id="reading" role="status" hidden></p>
     <ul id="errors" class="errors" role="alert"></ul>
   </section>
@@ -41,15 +41,15 @@
   <div class="cols" id="cols" hidden>
     <div class="setup">
       <section>
-        <div class="row-head"><h2 id="parts-title">Parts</h2><button type="button" class="text" id="clear">Clear all</button></div>
+        <div class="row-head"><h2 id="parts-title">Parts</h2><button type="button" class="text" id="clear">Clear all</button><div class="seg mini" id="units" role="group" aria-label="Units"><button type="button" data-v="in">in</button><button type="button" data-v="mm">mm</button></div></div>
         <ul id="parts" class="parts"></ul>
         <details id="byhand"><summary>Add a part by hand</summary>
-          <form id="hand" class="hand">
+          <form id="hand" class="hand" novalidate>
             <label class="wide"><span>Name</span><input name="name" autocomplete="off" placeholder="Shelf"></label>
-            <label><span>Length</span><input name="w" inputmode="text" autocomplete="off" required></label>
-            <label><span>Width</span><input name="h" autocomplete="off" required></label>
-            <label><span>Thickness</span><input name="t" autocomplete="off" required></label>
-            <label><span>How many</span><input name="qty" inputmode="numeric" value="1"></label>
+            <label><span>Length</span><input name="w" autocomplete="off" data-num></label>
+            <label><span>Width</span><input name="h" autocomplete="off" data-num></label>
+            <label><span>Thickness</span><input name="t" autocomplete="off" data-num></label>
+            <label><span>How many</span><input name="qty" inputmode="numeric" value="1" autocomplete="off" data-num></label>
             <button>Add part</button><p class="error" id="hand-error" role="alert"></p>
           </form>
         </details>
@@ -77,7 +77,7 @@
       </section>
     </div>
 
-    <div class="answers" id="answers" aria-live="polite"></div>
+    <div class="answers" id="answers"></div>
   </div>
 
   <section class="notes">
@@ -98,6 +98,7 @@
 <script src="parts.js"></script>
 <script src="nest.js"></script>
 <script src="files.js"></script>
+<script src="ui.js"></script>
 <script src="cut.js"></script>
 </body>
 </html>
