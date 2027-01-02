@@ -15,6 +15,8 @@
 <meta name="theme-color" content="#121110">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-latin-600-normal.woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/controls.css">
+<script src="/controls.js" defer></script>
 <link rel="stylesheet" href="../cut/cut.css">
 <link rel="stylesheet" href="face.css">
 <script>try{var p=localStorage.getItem('jd-paper');if(p==='vellum'||p==='blueprint')document.documentElement.dataset.paper=p}catch(e){}</script>
@@ -31,9 +33,9 @@
     <p>Open a STEP file, click the face you want cut, and download its outline at true size. The SVG opens in xTool's software, and there is a DXF for everything else.</p>
   </div>
 
-  <section class="drop" id="drop" aria-label="Open a file">
+  <section class="k-drop drop" id="drop" aria-label="Open a file">
     <input type="file" id="file" hidden>
-    <div><button type="button" class="main" id="pick">Choose a STEP file</button><span class="or">or drop it anywhere on this page</span></div>
+    <div><button type="button" class="k-btn hot big" id="pick">Choose a STEP file</button><span class="or">or drop it anywhere on this page</span></div>
     <p class="dim try">In Fusion, use File, Export and pick STEP. No file handy? <button type="button" class="text" id="example">Try a desk tray</button>. The file is read on your own device and never sent anywhere.</p>
     <p id="reading" role="status" hidden></p>
     <p id="error" class="error" role="alert"></p>
@@ -41,9 +43,9 @@
 
   <div class="bench" id="bench" hidden>
     <section class="view">
-      <div class="bar"><h2 id="file-name"></h2><label id="solo-box"><span>Show</span><select id="solo"></select></label></div>
-      <div class="stage"><div class="zoom"><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="out-z" aria-label="Zoom out">−</button></div><canvas id="gl" tabindex="0" aria-label="3D view of the file. Drag or use the arrow keys to turn it, and click a flat face to pick it. The row of faces below the picture does the same from the keyboard."></canvas><p id="hint">Click the face you want cut</p></div>
-      <div class="chips small" id="views"><button type="button" data-view="iso">Corner</button><button type="button" data-view="face">Straight at the face</button><button type="button" data-view="back">From behind</button></div>
+      <div class="bar"><h2 id="file-name"></h2><label id="solo-box"><span>Show</span><select class="k-select" id="solo"></select></label></div>
+      <div class="stage"><div class="zoom"><button type="button" class="k-btn" id="in" aria-label="Zoom in">+</button><button type="button" class="k-btn" id="out-z" aria-label="Zoom out">−</button></div><canvas id="gl" tabindex="0" aria-label="3D view of the file. Drag or use the arrow keys to turn it, and click a flat face to pick it. The row of faces below the picture does the same from the keyboard."></canvas><p id="hint">Click the face you want cut</p></div>
+      <div class="chips small" id="views"><button type="button" class="k-btn" data-view="iso">Corner</button><button type="button" class="k-btn" data-view="face">Straight at the face</button><button type="button" class="k-btn" data-view="back">From behind</button></div>
       <h3 id="faces-title">Flat faces, biggest first</h3>
       <div class="strip" id="faces" role="group" aria-labelledby="faces-title"></div>
     </section>
@@ -54,9 +56,9 @@
       <div class="flat"><svg id="flat" role="img"></svg></div>
       <div id="controls" hidden>
         <p class="note" id="note" hidden></p>
-        <div class="seg" id="trace" role="group" aria-label="What to trace" hidden><button type="button" data-v="face">This face</button><button type="button" data-v="all">Only what goes right through</button></div>
-        <label class="kerf"><span>Kerf</span><div class="box"><input id="kerf" inputmode="decimal" autocomplete="off" data-num><i aria-hidden="true">mm</i></div><small>Leave 0 for the exact drawn size. To measure it, cut a 20 mm square: kerf is the hole minus the piece, divided by two.</small><small class="wrong" id="kerf-bad" role="alert"></small></label>
-        <div class="get"><button type="button" class="main" id="svg">Download SVG for xTool</button><button type="button" id="dxf">Download DXF</button></div>
+        <div class="k-segs" id="trace" role="group" aria-label="What to trace" hidden><button type="button" class="k-seg" data-v="face">This face</button><button type="button" class="k-seg" data-v="all">Only what goes right through</button></div>
+        <label class="kerf"><span>Kerf</span><div class="k-field"><input id="kerf" inputmode="decimal" autocomplete="off" data-num><span class="unit" aria-hidden="true">mm</span></div><small>Leave 0 for the exact drawn size. To measure it, cut a 20 mm square: kerf is the hole minus the piece, divided by two.</small><small class="wrong" id="kerf-bad" role="alert"></small></label>
+        <div class="get"><button type="button" class="k-btn hot big" id="svg">Download SVG for xTool</button><button type="button" class="k-btn big" id="dxf">Download DXF</button></div>
         <p class="dim" id="check"></p>
         <p class="dim"><button type="button" class="text" id="send">Add this part to the cut layout</button> to fit it on a sheet with others.</p>
       </div>

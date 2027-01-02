@@ -98,7 +98,7 @@
     if (!p.flat && p.why) info.append(el('small', { className: 'warn', textContent: p.why }));
     else if (p.pocket && p.on) info.append(el('small', { textContent: 'Has pockets or bevels. Only its outline is laid out.' }));
     var li = el('li', { 'data-part': p.id, on: { mouseenter: function () { light(p.id, true); }, mouseleave: function () { light(p.id, false); } } }, [pic, info]);
-    if (!p.on) { if (p.outer && p.w < 1e5) li.append(el('button', { type: 'button', textContent: 'Use it', 'aria-label': 'Use ' + p.name, on: { click: function () { p.on = true; if (!p.qty) p.qty = 1; changed(); } } })); return li; }
+    if (!p.on) { if (p.outer && p.w < 1e5) li.append(el('button', { type: 'button', className: 'k-btn', textContent: 'Use it', 'aria-label': 'Use ' + p.name, on: { click: function () { p.on = true; if (!p.qty) p.qty = 1; changed(); } } })); return li; }
     var box = el('input', { value: p.qty, inputMode: 'numeric', autocomplete: 'off', 'data-num': '', 'aria-label': 'How many ' + p.name, on: {
       change: function () { var n = Math.round(+this.value); set(isFinite(n) && this.value.trim() ? n : p.qty); },
       keydown: function (e) { var d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); set(Math.max(1, p.qty + d)); box.select(); } } } });
@@ -107,20 +107,20 @@
       if (!n) { Ui.toast('Left out ' + p.name + '.', keep()); p.qty = 0; p.on = false; changed(); return; }
       p.qty = n; box.value = n; less.classList.toggle('last', n === 1); less.setAttribute('aria-label', n === 1 ? 'Leave out ' + p.name : 'One fewer ' + p.name); changed('qty');
     };
-    var less = el('button', { type: 'button', textContent: '−' }), plus = el('button', { type: 'button', textContent: '+', 'aria-label': 'One more ' + p.name });
+    var less = el('button', { type: 'button', 'data-own': '', textContent: '−' }), plus = el('button', { type: 'button', 'data-own': '', textContent: '+', 'aria-label': 'One more ' + p.name });
     less.classList.toggle('last', p.qty === 1); less.setAttribute('aria-label', p.qty === 1 ? 'Leave out ' + p.name : 'One fewer ' + p.name);
     /* Held down, it stops at one: only a press of its own takes the part out. */
     Ui.hold(less, function (held) { if (held && p.qty <= 1) return false; set(p.qty - 1); }); Ui.hold(plus, function () { set(p.qty + 1); });
-    li.append(el('div', { className: 'qty', role: 'group', 'aria-label': 'How many ' + p.name }, [less, box, plus]));
+    li.append(el('div', { className: 'k-step qty', role: 'group', 'aria-label': 'How many ' + p.name }, [less, box, plus]));
     if (grainOn()) li.append(grainPick(p));
     li.title = 'Part ' + number; return li;
   }
   var GRAIN = [['along', 'Grain along its length', 'M4 8h16M4 12h16M4 16h16'], ['across', 'Grain across its width', 'M7 6v12M12 6v12M17 6v12'], ['any', 'Grain either way', 'M4 9h10M4 13h7M14 20V10M18 20V7']];
   function grainPick(p) {
-    var say = el('small', {}), box = el('div', { className: 'grains', role: 'group', 'aria-label': 'Grain on ' + p.name });
+    var say = el('small', {}), box = el('div', { className: 'k-segs', role: 'group', 'aria-label': 'Grain on ' + p.name });
     var show = function () { box.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(GRAIN[i][0] === p.grain)); if (GRAIN[i][0] === p.grain) say.textContent = GRAIN[i][1]; }); };
-    GRAIN.forEach(function (g) { box.append(el('button', { type: 'button', title: g[1], 'aria-label': g[1], on: { click: function () { if (p.grain === g[0]) return; p.grain = g[0]; show(); changed('qty'); } } }, sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('path', { d: g[2] })))); });
-    box.append(say); show(); return box;
+    GRAIN.forEach(function (g) { box.append(el('button', { type: 'button', className: 'k-seg', title: g[1], 'aria-label': g[1], on: { click: function () { if (p.grain === g[0]) return; p.grain = g[0]; show(); changed('qty'); } } }, sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('path', { d: g[2] })))); });
+    show(); return el('div', { className: 'grains' }, [box, say]);
   }
   var grainOn = function () { return st.grain && st.cut !== 'laser'; };
   function drawParts() {
@@ -153,21 +153,21 @@
       i.setAttribute('aria-invalid', String(!ok)); bad.textContent = ok ? '' : 'Not a size I can read.' + (now || now === 0 ? ' Still using ' + len(now) + '.' : ''); if (!ok || quiet) return;
       now = cap ? more.max : v; i.value = now ? len(now, true) : '0'; if (cap) bad.textContent = 'The most this takes is ' + len(now) + '.'; put(now);
     }
-    return el('label', {}, [el('span', { textContent: label }), el('div', { className: 'box' }, [i, el('i', { textContent: st.units, 'aria-hidden': 'true' })]), bad, more.note ? el('small', { textContent: more.note }) : null]);
+    return el('label', {}, [el('span', { textContent: label }), el('div', { className: 'k-field' }, [i, el('span', { className: 'unit', textContent: st.units, 'aria-hidden': 'true' })]), bad, more.note ? el('small', { textContent: more.note }) : null]);
   }
   function drawStock() {
     var box = $('stock'); box.textContent = '';
     if (st.ask === 'need') {
       var on = st.sizes[kind()];
       box.append(el('p', { className: 'dim', style: 'margin:0 0 10px', textContent: 'Pick the sizes you can buy. It tries each one and suggests the one that uses the least.' }));
-      box.append(el('div', { className: 'chips' }, allSizes().map(function (s) { return el('button', { type: 'button', textContent: s.name, 'aria-pressed': String(on.indexOf(s.id) >= 0), on: { click: function () { var k = on.indexOf(s.id); if (k >= 0) on.splice(k, 1); else on.push(s.id); changed(); } } }); }).map(function (b, i) {
+      box.append(el('div', { className: 'chips' }, allSizes().map(function (s) { return el('button', { type: 'button', className: 'k-btn', textContent: s.name, 'aria-pressed': String(on.indexOf(s.id) >= 0), on: { click: function () { var k = on.indexOf(s.id); if (k >= 0) on.splice(k, 1); else on.push(s.id); changed(); } } }); }).map(function (b, i) {
         var s = allSizes()[i]; if (!s.own) return b;
-        return el('span', { className: 'chip-own' }, [b, el('button', { type: 'button', className: 'x', textContent: '×', 'aria-label': 'Remove ' + s.name, on: { click: function () { Ui.toast('Removed ' + s.name + '.', keep()); st.own[kind()] = st.own[kind()].filter(function (q) { return q.id !== s.id; }); st.sizes[kind()] = on.filter(function (q) { return q !== s.id; }); changed(); } } })]);
+        return el('span', { className: 'chip-own' }, [b, el('button', { type: 'button', className: 'k-btn x', textContent: '×', 'aria-label': 'Remove ' + s.name, on: { click: function () { Ui.toast('Removed ' + s.name + '.', keep()); st.own[kind()] = st.own[kind()].filter(function (q) { return q.id !== s.id; }); st.sizes[kind()] = on.filter(function (q) { return q !== s.id; }); changed(); } } })]);
       })));
-      var w = el('input', { autocomplete: 'off', 'data-num': '' }), h = el('input', { autocomplete: 'off', 'data-num': '' }), no = el('small', { className: 'wrong', role: 'alert' }), unit = function (i) { return el('div', { className: 'box' }, [i, el('i', { textContent: st.units, 'aria-hidden': 'true' })]); };
+      var w = el('input', { autocomplete: 'off', 'data-num': '' }), h = el('input', { autocomplete: 'off', 'data-num': '' }), no = el('small', { className: 'wrong', role: 'alert' }), unit = function (i) { return el('div', { className: 'k-field' }, [i, el('span', { className: 'unit', textContent: st.units, 'aria-hidden': 'true' })]); };
       box.append(el('form', { className: 'size own', on: { submit: function (e) { e.preventDefault(); var a = F.toMm(w.value, st.units), b = F.toMm(h.value, st.units); w.setAttribute('aria-invalid', String(!a)); h.setAttribute('aria-invalid', String(!b)); no.textContent = ''; if (!a || !b) { no.textContent = 'Enter a length and a width, such as 48 and 2 ft.'; (a ? h : w).focus(); return; }
         var twin = allSizes().filter(function (s) { return Math.abs(s.w - a) < 0.5 && Math.abs(s.h - b) < 0.5; })[0]; if (twin) { if (on.indexOf(twin.id) < 0) on.push(twin.id); } else { var id = 'o' + st.next++; st.own[kind()].push({ id: id, w: a, h: b }); on.push(id); }
-        changed(); } } }, [el('label', {}, [el('span', { textContent: 'Length' }), unit(w)]), el('label', {}, [el('span', { textContent: 'Width' }), unit(h)]), el('button', { textContent: 'Add size' }), no]));
+        changed(); } } }, [el('label', {}, [el('span', { textContent: 'Length' }), unit(w)]), el('label', {}, [el('span', { textContent: 'Width' }), unit(h)]), el('button', { className: 'k-btn', textContent: 'Add size' }), no]));
       return;
     }
     var gs = groups();
@@ -176,10 +176,10 @@
       var rows = st.have[g.id] || (st.have[g.id] = [st.cut === 'laser' ? { w: 300, h: 300, qty: 1 } : { w: 2438.4, h: 1219.2, qty: 1 }]);
       box.append(el('h3', { textContent: 'In ' + thick(g.t) + ' thickness' }));
       rows.forEach(function (r, i) {
-        var q = el('input', { value: r.qty, inputMode: 'numeric', autocomplete: 'off', 'data-num': '', on: { change: function () { r.qty = Math.max(0, Math.min(99, Math.round(+q.value) || 0)); q.value = r.qty; changed('qty'); } } });
-        box.append(el('div', { className: 'size' }, [lengthBox('Length', r.w, function (v) { r.w = v; changed('qty'); }), lengthBox('Width', r.h, function (v) { r.h = v; changed('qty'); }), el('label', {}, [el('span', { textContent: 'Count' }), q]), el('button', { type: 'button', className: 'x', textContent: '×', 'aria-label': 'Remove this piece', on: { click: function () { Ui.toast('Removed the ' + size(r.w, r.h) + ' piece.', keep()); rows.splice(i, 1); changed(); } } })]));
+        var q = el('input', { className: 'k-input', value: r.qty, inputMode: 'numeric', autocomplete: 'off', 'data-num': '', on: { change: function () { r.qty = Math.max(0, Math.min(99, Math.round(+q.value) || 0)); q.value = r.qty; changed('qty'); } } });
+        box.append(el('div', { className: 'size' }, [lengthBox('Length', r.w, function (v) { r.w = v; changed('qty'); }), lengthBox('Width', r.h, function (v) { r.h = v; changed('qty'); }), el('label', {}, [el('span', { textContent: 'Count' }), q]), el('button', { type: 'button', className: 'k-btn x', textContent: '×', 'aria-label': 'Remove this piece', on: { click: function () { Ui.toast('Removed the ' + size(r.w, r.h) + ' piece.', keep()); rows.splice(i, 1); changed(); } } })]));
       });
-      box.append(el('div', { className: 'chips small' }, [el('button', { type: 'button', textContent: 'Add a piece', on: { click: function () { rows.push(rows.length ? Object.assign({}, rows[rows.length - 1], { qty: 1 }) : { w: 600, h: 300, qty: 1 }); changed(); } } })].concat(picked().slice(0, 3).map(function (s) { return el('button', { type: 'button', textContent: '+ ' + s.name, on: { click: function () { rows.push({ w: s.w, h: s.h, qty: 1 }); changed(); } } }); }))));
+      box.append(el('div', { className: 'chips small' }, [el('button', { type: 'button', className: 'k-btn', textContent: 'Add a piece', on: { click: function () { rows.push(rows.length ? Object.assign({}, rows[rows.length - 1], { qty: 1 }) : { w: 600, h: 300, qty: 1 }); changed(); } } })].concat(picked().slice(0, 3).map(function (s) { return el('button', { type: 'button', className: 'k-btn', textContent: '+ ' + s.name, on: { click: function () { rows.push({ w: s.w, h: s.h, qty: 1 }); changed(); } } }); }))));
     });
   }
   function tick(label, k, note) { return el('label', { className: 'tick wide' }, [el('input', { type: 'checkbox', checked: st[k], on: { change: function () { st[k] = this.checked; changed(); } } }), el('span', {}, [label, note ? el('small', { textContent: note }) : null])]); }
@@ -299,7 +299,7 @@
   var place = function (id) { return id === 'mix' ? 99 : allSizes().map(function (s) { return s.id; }).indexOf(id); };
   function draw() {
     var box = $('answers'), gs = plan.filter(function (g) { return res[g.id]; }), keep = {};
-    if (!$('acts')) box.append(el('div', { id: 'acts', className: 'acts' }, [el('button', { type: 'button', textContent: 'Keep looking', title: 'Search again for longer', on: { click: function () { solve(true); } } }), el('button', { type: 'button', textContent: 'Copy the list', on: { click: copy } }), el('button', { type: 'button', textContent: 'Print', on: { click: function () { document.querySelectorAll('details.cuts').forEach(function (d) { d.open = true; }); print(); } } }), el('span', { role: 'status' })]));
+    if (!$('acts')) box.append(el('div', { id: 'acts', className: 'acts' }, [el('button', { type: 'button', className: 'k-btn', textContent: 'Keep looking', title: 'Search again for longer', on: { click: function () { solve(true); } } }), el('button', { type: 'button', className: 'k-btn', textContent: 'Copy the list', on: { click: copy } }), el('button', { type: 'button', className: 'k-btn', textContent: 'Print', on: { click: function () { document.querySelectorAll('details.cuts').forEach(function (d) { d.open = true; }); print(); } } }), el('span', { role: 'status' })]));
     $('acts').hidden = !gs.length; $('acts').firstChild.disabled = !!phase;
     var s = $('acts').lastChild, t = phase ? 'Looking for a tighter layout…' : more ? 'Looked again. This is the best so far.' : ''; if (s.textContent !== t) s.textContent = t; s.className = phase ? 'busy' : '';
     gs.forEach(function (g) {
@@ -316,7 +316,7 @@
       c.opts.hidden = ids.length < 2; var hold = c.opts.contains(document.activeElement) && document.activeElement.dataset.o;
       c.opts.replaceChildren.apply(c.opts, ids.sort(function (p, q) { return place(p) - place(q); }).map(function (id) {
         var b = r.opts[id].best, m = Object.keys(b.missing).length;
-        return el('button', { type: 'button', 'data-o': id, 'aria-pressed': String(id === a.c), on: { click: function () { choice[g.id] = id; draw(); } } }, [id === 'mix' ? 'A mix of sizes' : nameOf(id), id === t1 && !m ? el('b', { textContent: 'Least waste' }) : null, el('span', { textContent: m ? 'Too small for some parts' : many(b.sheets.length, /board/.test(nameOf(id)) ? 'board' : 'sheet') + ', ' + Math.round(100 * b.used / b.area) + '% used' })]);
+        return el('button', { type: 'button', className: 'pick', 'data-o': id, 'aria-pressed': String(id === a.c), on: { click: function () { choice[g.id] = id; draw(); } } }, [id === 'mix' ? 'A mix of sizes' : nameOf(id), id === t1 && !m ? el('b', { textContent: 'Least waste' }) : null, el('span', { textContent: m ? 'Too small for some parts' : many(b.sheets.length, /board/.test(nameOf(id)) ? 'board' : 'sheet') + ', ' + Math.round(100 * b.used / b.area) + '% used' })]);
       })); if (hold) { var back = c.opts.querySelector('[data-o="' + hold + '"]'); if (back) back.focus(); }
       var list = a.b ? a.b.sheets : []; c.sheets.className = 'sheets' + (list.length > 1 ? ' many' : '');
       while (c.figs.length > list.length) c.figs.pop().root.remove();
@@ -326,7 +326,7 @@
     bar(gs);
   }
   function figure() {
-    var f = { svg: sv('svg', { role: 'img' }), cap: el('figcaption'), steps: el('details', { className: 'cuts' }), items: {} };
+    var f = { svg: sv('svg', { role: 'img' }), cap: el('figcaption'), steps: el('details', { className: 'cuts k-fold' }), items: {} };
     f.root = el('figure', {}, [f.svg, f.cap, f.steps]); f.steps.addEventListener('toggle', function () { f.lines.style.display = f.steps.open ? '' : 'none'; }); return f;
   }
   function paint(f, sh, i, n, g) {
@@ -368,7 +368,7 @@
     }
     var cap = (n > 1 ? 'Sheet ' + (i + 1) + ' of ' + n + ', ' : '') + size(W, H) + ', ' + Math.round(100 * sh.used / (W * H)) + '% used', file = F.show(g.t, 'mm', true) + 'mm' + '-sheet-' + (i + 1);
     f.cap.replaceChildren(el('span', { className: 'who', textContent: cap, 'data-rest': cap }));
-    if (st.cut !== 'saw') f.cap.append(el('span', { className: 'btns' }, [['svg', 'image/svg+xml'], ['dxf', 'application/dxf']].map(function (t) { return el('button', { type: 'button', textContent: 'Download ' + t[0].toUpperCase(), on: { click: function () { Ui.save(F[t[0]](f.sheet, byId(), st.cut === 'laser' ? st.kerf : 0), file + '.' + t[0], t[1], this); } } }); })));
+    if (st.cut !== 'saw') f.cap.append(el('span', { className: 'btns' }, [['svg', 'image/svg+xml'], ['dxf', 'application/dxf']].map(function (t) { return el('button', { type: 'button', className: 'k-btn', textContent: 'Download ' + t[0].toUpperCase(), on: { click: function () { Ui.save(F[t[0]](f.sheet, byId(), st.cut === 'laser' ? st.kerf : 0), file + '.' + t[0], t[1], this); } } }); })));
     f.steps.hidden = st.cut !== 'saw' || !sh.cuts || !sh.cuts.length; f.lines.textContent = '';
     if (!f.steps.hidden) {
       f.steps.replaceChildren(el('summary', { textContent: 'Cut order, ' + many(sh.cuts.length, 'cut') }), el('ol', { className: 'steps' }, sh.cuts.map(function (c) {
@@ -401,7 +401,7 @@
 
   /* what === 'qty' leaves the forms alone, so the box being typed in keeps its place. */
   function changed(what) { if (upTo && ++edits > upTo) { Ui.hush(); upTo = 0; } else if (!upTo) edits++;
-    var any = st.parts.length > 0; $('cols').hidden = !any; $('drop').classList.toggle('small', any); $('pick').textContent = any ? 'Add STEP files' : 'Choose STEP files'; $('pick').classList.toggle('main', !any);
+    var any = st.parts.length > 0; $('cols').hidden = !any; $('drop').classList.toggle('small', any); $('pick').textContent = any ? 'Add STEP files' : 'Choose STEP files'; $('pick').classList.toggle('hot', !any); $('pick').classList.toggle('big', !any);
     if (!any) { run++; pool.forEach(function (w) { w.postMessage({ type: 'stop' }); }); plan = []; res = {}; phase = 0; draw(); save(); return; }
     if (what !== 'qty') {
       var a = document.activeElement, where = a && a.closest && a.closest('#stock, #settings, #parts, #out'), nth = where ? [].indexOf.call(where.querySelectorAll('button, input, select'), a) : -1;

@@ -15,6 +15,8 @@
 <meta name="theme-color" content="#121110">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-latin-600-normal.woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/controls.css">
+<script src="/controls.js" defer></script>
 <link rel="stylesheet" href="cut.css">
 <script>try{var p=localStorage.getItem('jd-paper');if(p==='vellum'||p==='blueprint')document.documentElement.dataset.paper=p}catch(e){}</script>
 </head>
@@ -30,9 +32,9 @@
     <p>Drop in the STEP files of what you are building. This finds every flat part, packs them onto sheets with the least waste, and tells you how much to buy or whether what you have is enough.</p>
   </div>
 
-  <section class="drop" id="drop" aria-label="Add parts">
+  <section class="k-drop drop" id="drop" aria-label="Add parts">
     <input type="file" id="file" multiple hidden>
-    <div><button type="button" class="main" id="pick">Choose STEP files</button><span class="or">or drop them anywhere on this page</span></div>
+    <div><button type="button" class="k-btn hot big" id="pick">Choose STEP files</button><span class="or">or drop them anywhere on this page</span></div>
     <p class="dim try">No files handy? Try <button type="button" class="text" data-example="example-bookcase.step">a bookcase in plywood</button> or <button type="button" class="text" data-example="example-tray.step">a laser-cut desk tray</button>. Files are read on your own device and never sent anywhere.</p>
     <p id="reading" role="status" hidden></p>
     <ul id="errors" class="errors" role="alert"></ul>
@@ -41,39 +43,39 @@
   <div class="cols" id="cols" hidden>
     <div class="setup">
       <section>
-        <div class="row-head"><h2 id="parts-title">Parts</h2><button type="button" class="text" id="clear">Clear all</button><div class="seg mini" id="units" role="group" aria-label="Units"><button type="button" data-v="in">in</button><button type="button" data-v="mm">mm</button></div></div>
+        <div class="row-head"><h2 id="parts-title">Parts</h2><button type="button" class="k-btn quiet" id="clear">Clear all</button><div class="k-segs mini" id="units" role="group" aria-label="Units"><button type="button" class="k-seg" data-v="in">in</button><button type="button" class="k-seg" data-v="mm">mm</button></div></div>
         <ul id="parts" class="parts"></ul>
-        <details id="byhand"><summary>Add a part by hand</summary>
+        <details class="k-fold" id="byhand"><summary>Add a part by hand</summary>
           <form id="hand" class="hand" novalidate>
-            <label class="wide"><span>Name</span><input name="name" autocomplete="off" placeholder="Shelf"></label>
-            <label><span>Length</span><input name="w" autocomplete="off" data-num></label>
-            <label><span>Width</span><input name="h" autocomplete="off" data-num></label>
-            <label><span>Thickness</span><input name="t" autocomplete="off" data-num></label>
-            <label><span>How many</span><input name="qty" inputmode="numeric" value="1" autocomplete="off" data-num></label>
-            <button>Add part</button><p class="error" id="hand-error" role="alert"></p>
+            <label class="wide"><span>Name</span><input class="k-input" name="name" autocomplete="off" placeholder="Shelf"></label>
+            <label><span>Length</span><input class="k-input" name="w" autocomplete="off" data-num></label>
+            <label><span>Width</span><input class="k-input" name="h" autocomplete="off" data-num></label>
+            <label><span>Thickness</span><input class="k-input" name="t" autocomplete="off" data-num></label>
+            <label><span>How many</span><input class="k-input" name="qty" inputmode="numeric" value="1" autocomplete="off" data-num></label>
+            <button class="k-btn">Add part</button><p class="error" id="hand-error" role="alert"></p>
           </form>
         </details>
-        <details id="out-box" hidden><summary id="out-title"></summary><ul id="out" class="parts"></ul></details>
+        <details class="k-fold" id="out-box" hidden><summary id="out-title"></summary><ul id="out" class="parts"></ul></details>
       </section>
 
       <section>
         <h2>How are you cutting it?</h2>
-        <div class="seg" id="cut" role="group" aria-label="How are you cutting it?">
-          <button type="button" data-v="saw">Saw</button><button type="button" data-v="laser">Laser</button><button type="button" data-v="router">CNC or jigsaw</button>
+        <div class="k-segs" id="cut" role="group" aria-label="How are you cutting it?">
+          <button type="button" class="k-seg" data-v="saw">Saw</button><button type="button" class="k-seg" data-v="laser">Laser</button><button type="button" class="k-seg" data-v="router">CNC or jigsaw</button>
         </div>
         <p class="dim" id="cut-note"></p>
       </section>
 
       <section>
         <h2>What do you want to know?</h2>
-        <div class="seg" id="ask" role="group" aria-label="What do you want to know?">
-          <button type="button" data-v="need">How much do I need?</button><button type="button" data-v="have">Does it fit what I have?</button>
+        <div class="k-segs" id="ask" role="group" aria-label="What do you want to know?">
+          <button type="button" class="k-seg" data-v="need">How much do I need?</button><button type="button" class="k-seg" data-v="have">Does it fit what I have?</button>
         </div>
         <div id="stock"></div>
       </section>
 
       <section>
-        <details id="more"><summary>Blade, gaps and grain</summary><div class="more" id="settings"></div></details>
+        <details class="k-fold" id="more"><summary>Blade, gaps and grain</summary><div class="more" id="settings"></div></details>
       </section>
     </div>
 

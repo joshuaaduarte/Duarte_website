@@ -29,7 +29,7 @@
     if (!view) { view = View($('gl'), clicked); if (!view) { $('hint').textContent = 'This browser cannot show 3D, so pick the face from the row below.'; view = {}; ['load', 'show', 'select', 'look', 'draw', 'zoom', 'point'].forEach(function (k) { view[k] = function () {}; }); } }
     view.load(meshes);
     $('solo').replaceChildren.apply($('solo'), [new Option('Everything', -1)].concat(names.map(function (s, i) { return new Option(s, i); }))); $('solo-box').hidden = meshes.length < 2;
-    $('drop').classList.add('small'); $('pick').textContent = 'Open another file'; $('pick').classList.remove('main');
+    $('drop').classList.add('small'); $('pick').textContent = 'Open another file'; $('pick').classList.remove('hot', 'big');
     fillFaces(); var first = all[0];
     /* One part has an obvious answer, so start with its biggest face already picked. */
     if (meshes.length === 1 && first) { pickFace(0, first[2]); view.look(cur.normal, false, cur.right); $('hint').textContent = innerWidth > 900 ? 'The biggest face is picked. Click another to change it.' : 'Tap another face to change it'; }
@@ -51,13 +51,13 @@
       var d = face(x[1], x[2]); if (!d.flat) return;
       var b = document.createElement('button'), s = sv('svg', { viewBox: '0 0 ' + d.w + ' ' + d.h, 'aria-hidden': 'true' }), k = x[1] + '.' + x[2];
       s.append(sv('path', { 'fill-rule': 'evenodd', d: d.rings.map(function (r) { return outline(r, d.h); }).join('') }));
-      b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-pressed', String(!!sel && sel.m + '.' + sel.f === k)); var t = document.createElement('span'); t.textContent = mm(d.w) + ' × ' + mm(d.h); b.append(s, t);
+      b.type = 'button'; b.className = 'face'; b.dataset.k = k; b.setAttribute('aria-pressed', String(!!sel && sel.m + '.' + sel.f === k)); var t = document.createElement('span'); t.textContent = mm(d.w) + ' × ' + mm(d.h); b.append(s, t);
       if (meshes.length > 1) { var n = document.createElement('small'); n.textContent = names[x[1]]; b.append(n); }
       b.addEventListener('click', function () { pickFace(x[1], x[2], true); view.look(cur.normal, true, cur.right); $('hint').textContent = 'Drag to turn, ' + (innerWidth > 900 ? 'scroll' : 'pinch') + ' to zoom'; }); ['mouseenter', 'focus'].forEach(function (e) { b.addEventListener(e, function () { view.point(x[1], x[2]); }); }); ['mouseleave', 'blur'].forEach(function (e) { b.addEventListener(e, function () { view.point(null); }); });
       box.append(b);
     });
     shown += 12;
-    if (all.length > shown) { more = document.createElement('button'); more.type = 'button'; more.className = 'more-faces'; more.textContent = (all.length - shown) + ' more'; more.addEventListener('click', function () { var at = box.children.length - 1; addFaces(); if (box.children[at]) box.children[at].focus({ preventScroll: true }); }); box.append(more); }
+    if (all.length > shown) { more = document.createElement('button'); more.type = 'button'; more.className = 'face more-faces'; more.textContent = (all.length - shown) + ' more'; more.addEventListener('click', function () { var at = box.children.length - 1; addFaces(); if (box.children[at]) box.children[at].focus({ preventScroll: true }); }); box.append(more); }
   }
   function mark() { var k = sel ? sel.m + '.' + sel.f : ''; $('faces').querySelectorAll('[data-k]').forEach(function (b) { var on = b.dataset.k === k; b.setAttribute('aria-pressed', String(on)); if (on) { var s = $('faces'), l = b.offsetLeft - s.offsetLeft; if (l < s.scrollLeft || l + b.offsetWidth > s.scrollLeft + s.clientWidth) s.scrollTo({ left: l - 20, behavior: Ui.calm.matches ? 'auto' : 'smooth' }); } }); $('views').querySelectorAll('[data-view=face], [data-view=back]').forEach(function (b) { b.disabled = !sel; }); }
   function clicked(h) {

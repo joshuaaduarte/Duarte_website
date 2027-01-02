@@ -6,7 +6,7 @@
   /* One short message at a time. With an undo it stays longer, and it waits while it is pointed at or focused. */
   function toast(text, undo) {
     var t = $('toast');
-    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.append(Object.assign(document.createElement('span'), {}), Object.assign(document.createElement('button'), { type: 'button', textContent: 'Undo' })); t.firstChild.setAttribute('role', 'status'); document.body.append(t);
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.append(Object.assign(document.createElement('span'), {}), Object.assign(document.createElement('button'), { type: 'button', className: 'k-btn', textContent: 'Undo' })); t.firstChild.setAttribute('role', 'status'); document.body.append(t);
       ['mouseenter', 'focusin'].forEach(function (e) { t.addEventListener(e, function () { clearTimeout(timer); }); }); ['mouseleave', 'focusout'].forEach(function (e) { t.addEventListener(e, function () { later(4000); }); }); }
     t.firstChild.textContent = text; t.lastChild.hidden = !undo; t.lastChild.onclick = function () { hush(); undo(); }; t.classList.add('on'); t.inert = false; later(undo ? 9000 : 3500);
   }
