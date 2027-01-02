@@ -1,6 +1,6 @@
 ---
-// Josh's years at Lucid, told with a drive unit that runs. See src/feel/drive.js.
-const parts = [['inverter', 'Inverter'], ['stator', 'Stator'], ['cooling', 'Oil ring'], ['rotor', 'Rotor'], ['differential', 'Differential'], ['gears', 'Gears'], ['housing', 'Housing']];
+// Josh's years at Lucid, with one picture of a drive unit pulled apart. The picture is rendered
+// from a model built for this site, laid out like the one in Lucid's 2020 press release. It is not their photo.
 ---
 <section id="lucid" class="du" aria-labelledby="lucid-h">
   <div class="du-head">
@@ -10,34 +10,11 @@ const parts = [['inverter', 'Inverter'], ['stator', 'Stator'], ['cooling', 'Oil 
       <p>I joined Lucid in January 2024 to work on the ones in the Air, Gravity and Sapphire. When a unit failed on the line or on the road, I reproduced it on the bench, traced the cause and saw the fix into production.</p>
     </div>
   </div>
-  <div class="du-stage">
-    <img src="/img/lucid/drive-unit.webp" width="1600" height="800" alt="Cutaway model of an electric drive unit: a motor in the middle with a hollow rotor, gears on both sides of it and the inverter on top" loading="lazy" />
-    <canvas aria-hidden="true"></canvas>
-  </div>
-  <div class="du-under">
-    <div class="du-keys">
-      <button type="button" class="du-pedal">Hold to drive</button>
-      <label class="du-steer"><span>Turn left</span><input type="range" min="-100" max="100" value="0" aria-label="Steer the car" aria-valuetext="Straight" /><span>Turn right</span></label>
-      <button type="button" class="du-inside">See the outside</button>
-      <button type="button" class="du-apart">Take it apart</button>
-    </div>
-    <p class="du-say" aria-live="polite">Hold the button and watch the middle. The copper lights up, the rotor chases it, and the gears slow it all down for the wheels.</p>
-    <dl class="du-nums">
-      <div><dt>Left wheel</dt><dd><span data-num>0</span> rpm</dd></div>
-      <div class="mid"><dt>Motor</dt><dd><span data-num>0</span> rpm</dd></div>
-      <div><dt>Right wheel</dt><dd><span data-num>0</span> rpm</dd></div>
-    </dl>
-    <div class="du-parts" role="group" aria-label="Parts of the drive unit">
-      {parts.map(([id, name]) => <button type="button" data-part={id} aria-pressed="false">{name}</button>)}
-    </div>
-  </div>
-  <p class="du-note">Shown 400 times slower than real life. Drawn for this site from <a href="https://www.prnewswire.com/news-releases/lucid-motors-proprietary-electric-drivetrain-technology-powers-record-setting-performance-and-industry-leading-efficiency-in-the-lucid-air-301122827.html">what Lucid has published</a> and its pictures of the Zeus unit. Sizes and tooth counts are made up. The real drawings stay at Lucid.</p>
+  <figure class="du-pic">
+    <img src="/img/lucid/drive-unit.webp" srcset="/img/lucid/drive-unit-small.webp 1100w, /img/lucid/drive-unit.webp 2200w" sizes="(max-width:1440px) 100vw, 1440px" width="2200" height="1056" alt="An electric drive unit pulled apart in a row: the gear housing in front, then the copper-wound stator, the cooling ring, the rotor, the motor housing with the inverter above it, and the far gear set" loading="lazy" />
+    <figcaption>Front to back: gear housing, stator, cooling ring, rotor, motor housing with the inverter above it, and the second gear set. A model, drawn from <a href="https://www.prnewswire.com/news-releases/lucid-motors-proprietary-electric-drivetrain-technology-powers-record-setting-performance-and-industry-leading-efficiency-in-the-lucid-air-301122827.html">what Lucid has published</a>.</figcaption>
+  </figure>
 </section>
-<noscript><style is:inline>.du-keys,.du-parts,.du-nums,.du-say{display:none!important}</style></noscript>
-
-<script>
-  import '../feel/drive.js';
-</script>
 
 <style is:global>
 .du{padding:104px 40px 0}
@@ -46,48 +23,12 @@ const parts = [['inverter', 'Inverter'], ['stator', 'Stator'], ['cooling', 'Oil 
 .du-head h2 span{color:#F0894A;white-space:nowrap}
 .du-head>div{flex:1 1 380px;display:flex;flex-direction:column;gap:14px}
 .du p{margin:0;max-width:603px}
-.du-stage{position:relative;height:clamp(360px,58vh,680px);margin:12px -40px 0;overflow:hidden}
-.du-stage img,.du-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-.du-stage img{object-fit:contain}
-.du-stage canvas{opacity:0;touch-action:pan-y;cursor:grab;transition:opacity .4s}
-.du-stage canvas:active{cursor:grabbing}
-.du.live .du-stage canvas{opacity:1}
-.du.live .du-stage img{opacity:0;transition:opacity .4s .2s}
-.du:not(.live) :is(.du-keys,.du-parts,.du-nums){visibility:hidden}
-.du.still .du-under{display:none}
-.du-under{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 64px;align-items:start}
-.du .du-say{font-size:20px;line-height:1.45;min-height:4.35em;color:#F2EFE8}
-.du-nums{display:grid;grid-template-columns:repeat(3,132px);gap:12px;margin:0;text-align:center}
-.du-nums dt{font-size:15px;color:#A49F96}
-.du-nums dd{margin:0;font-size:15px;color:#A49F96}
-.du-nums dd span{display:block;font:600 40px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;color:#F2EFE8}
-.du-nums .mid dd span{color:#F0894A}
-.du-keys{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px}
-.du-keys button{min-height:56px;padding:0 32px;font:600 18px Barlow,sans-serif;cursor:pointer}
-.du-pedal{min-width:240px;border:0;background:#F0894A;color:#121110;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s}
-.du-pedal.down{transform:translateY(3px) scale(.985);background:#FFB27F}
-:is(.du-apart,.du-inside){min-width:190px;border:1px solid #5A564F;background:none;color:#F2EFE8}
-:is(.du-apart,.du-inside):hover{border-color:#F0894A;color:#F0894A}
-.du-steer{flex:1 1 300px;display:flex;align-items:center;gap:14px;font-size:16px;color:#D8D3CA}
-.du-steer span{flex:none}
-.du-steer input{flex:1;min-width:0;height:44px;margin:0;accent-color:#F0894A;cursor:pointer}
-.du-parts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 28px}
-.du-parts button{min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;font:500 17px Barlow,sans-serif;color:#A49F96;cursor:pointer}
-.du-parts button:hover{color:#F2EFE8}
-.du-parts button[aria-pressed="true"]{color:#F0894A;border-color:#F0894A}
-.du .du-note{max-width:none;margin-top:20px;font-size:15px;color:#A49F96}
-@media (max-width:1040px){.du-under{grid-template-columns:minmax(0,1fr)}}
+.du-pic{margin:24px -40px 0}
+.du-pic img{display:block;width:100%;max-width:1440px;height:auto;margin:0 auto}
+.du-pic figcaption{max-width:760px;margin:16px 40px 0;font-size:15px;line-height:1.5;color:#A49F96}
 @media (max-width:760px){
 .du{padding:80px 20px 0}
-.du-stage{height:min(340px,46svh);margin:8px -20px 0}
-.du-under{gap:16px}
-.du .du-say{font-size:17px;min-height:5.8em}
-.du-nums{grid-template-columns:repeat(3,minmax(0,1fr))}
-.du-nums dd span{font-size:32px}
-.du-keys{gap:12px}
-.du-pedal,.du-apart,.du-inside{flex:1 1 0;min-width:0;padding:0 12px!important}
-.du-pedal{flex-basis:100%}
-.du-pedal{order:-2}.du-steer{order:-1;flex:1 0 100%}
-.du-parts{gap:0 22px}
+.du-pic{margin:20px -20px 0}
+.du-pic figcaption{margin:14px 20px 0}
 }
 </style>
